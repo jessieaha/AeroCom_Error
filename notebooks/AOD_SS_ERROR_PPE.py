@@ -148,7 +148,8 @@ availability = [c for c in ["MEC_ss", "MEC", "MAC", "SSA", "AE", "lifetime_ss",
                             "lifetime_mass", "precip"] if c in model_seasonal_df.columns]
 print(model_seasonal_df.groupby(["ppe_id", "region"])[availability].count())
 
-aerocom_path = project_root / "tables" / "aerocom_ss_seasonal.parquet"
+# [2026-11-24 storage, old] aerocom_path = project_root / "tables" / "aerocom_ss_seasonal.parquet"
+aerocom_path = project_root / "Data" / "tables" / "aerocom_ss_seasonal.parquet"
 if aerocom_path.is_file():
     aerocom_df = pd.read_parquet(aerocom_path)
     aerocom_df = aerocom_df.loc[aerocom_df["region"].isin(ANALYSIS_REGIONS)].copy()

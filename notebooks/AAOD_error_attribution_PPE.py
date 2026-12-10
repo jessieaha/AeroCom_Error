@@ -319,7 +319,8 @@ for pid, obs in obs_tables.items():
 # -----------------------------------------------------------------------------
 # AeroCom AP3 (2010) regional seasonal table for overlay
 # -----------------------------------------------------------------------------
-AEROCOM_AGG_PARQUET = project_root / "tables" / "regional_seasonal_aggregates.parquet"
+# [2026-11-24 storage, old] AEROCOM_AGG_PARQUET = project_root / "tables" / "regional_seasonal_aggregates.parquet"
+AEROCOM_AGG_PARQUET = project_root / "Data" / "tables" / "regional_seasonal_aggregates.parquet"
 AEROCOM_EXCLUDE_MODELS = pg.AEROCOM_EXCLUDE_MODELS
 # Parquet lifetime_BC_OA is load/deposition. Default overlays use emission,
 # the same definition as the PPE (load / emission).

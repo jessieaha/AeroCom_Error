@@ -81,7 +81,8 @@ OUTFLOW_SOURCE = reg.REGIONS[OUTFLOW_REGION]["source"]
 ANALYSIS_REGIONS = SOURCE_REGIONS + [OUTFLOW_REGION]
 LIFETIME_REGIONS = list(SOURCE_REGIONS)
 
-AEROCOM_PARQUET = project_root / "tables" / "regional_seasonal_aggregates_du.parquet"
+# [2026-11-24 storage, old] AEROCOM_PARQUET = project_root / "tables" / "regional_seasonal_aggregates_du.parquet"
+AEROCOM_PARQUET = project_root / "Data" / "tables" / "regional_seasonal_aggregates_du.parquet"
 AEROCOM_EXCLUDE_MODELS = [
     "GISS-ModelE2p1p1-OMA_AP3-CTRL-2010",
     "GISS-ModelE2p1p1-MATRIX_AP3-CTRL-2010",

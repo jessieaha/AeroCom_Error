@@ -40,6 +40,21 @@
       border: 1px solid var(--border); font-size: 0.75rem; font-weight: 700; cursor: pointer;
       display: inline-flex; align-items: center; justify-content: center; padding: 0;
     }
+    /* [AUDIT 2026-11 Step 4] presets with observations */
+    #presets { margin: 4px 18px 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); }
+    #presets h2 { font-size: 0.95rem; margin: 0 0 8px; }
+    #presets .row { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
+    #presets .chk { display: flex; gap: 10px; flex-wrap: wrap; font-size: 0.82rem; }
+    #presets .chk label { color: var(--text); display: flex; gap: 4px; align-items: center; margin: 0; font-size: 0.82rem; }
+    #presets .hint { color: var(--muted); font-size: 0.78rem; margin-top: 6px; max-width: 80rem; }
+    #constrained { margin: 0 18px 12px; font-size: 0.78rem; border-collapse: collapse; }
+    #constrained td, #constrained th { border: 1px solid var(--border); padding: 3px 6px; }
+    /* [2026-11-24] fit statistics of every drawn line */
+    #fitstats-box { margin: 0 18px 12px; font-size: 0.78rem; }
+    #fitstats { border-collapse: collapse; }
+    #fitstats td, #fitstats th { border: 1px solid var(--border); padding: 3px 6px; text-align: right; }
+    #fitstats td:nth-child(-n+4), #fitstats th { text-align: left; }
+    #fitstats tr.weak td { opacity: 0.55; }
     #marine-pop {
       display: none; position: absolute; z-index: 5; max-width: 22rem; padding: 10px 12px;
       background: #0f1419; border: 1px solid var(--border); border-radius: 8px;
@@ -49,7 +64,7 @@
 </head>
 <body>
   <header>
-    <h1>Lifetime and optics (monthly)</h1>
+    <h1>Lifetime and optics <a href="/compare" style="font-size:0.8rem;color:var(--accent);margin-left:12px">→ one-region comparison (interactive)</a></h1>
     <p>
       Saved figures for the selected species are shown below and are not redrawn.
       Pick an x column and a y column, then Draw, to make one new scatter.
@@ -102,13 +117,71 @@
       <div id="months"></div>
     </div>
     <div>
-      <label>Region boxes</label>
+      <label>Region boxes
+        <!-- [2026-11-23] select-all tick box and reset -->
+        <span style="margin-left:10px"><input type="checkbox" id="regions-all" style="vertical-align:middle" /> select all</span>
+        <button type="button" id="regions-reset" class="secondary" style="padding:2px 8px;margin-left:6px">Reset</button>
+      </label>
       <div id="regions">Loading…</div>
     </div>
     <button id="draw" type="button">Draw this x–y</button>
     <button id="save" class="secondary" type="button">Save to folder</button>
   </div>
+  <section id="presets">
+    <h2>Species presets with observations (seasonal tables, one point per member / model)</h2>
+    <div class="row">
+      <div>
+        <label for="p-kind">Preset</label>
+        <select id="p-kind">
+          <option value="mac_ssa">MAC [m² g⁻¹] vs 1 − SSA [–]</option>
+          <option value="mec_ae">MEC vs AE</option>
+          <option value="lifetime_ae">Lifetime vs AE</option>
+          <option value="lifetime_ae_pr">Lifetime vs AE and precipitation (plane fit)</option>
+          <option value="model_obs">Model vs observations (AOD, AAOD, 1−SSA, AE, Pr)</option>
+        </select>
+      </div>
+      <div>
+        <label for="p-ae">Ångström pair</label>
+        <select id="p-ae"></select>
+      </div>
+      <div>
+        <label for="p-inv">Lifetime axis</label>
+        <select id="p-inv"><option value="1">1/τ [day⁻¹]</option><option value="0">τ [day]</option></select>
+      </div>
+      <div>
+        <label for="p-pr">Precipitation</label>
+        <select id="p-pr"></select>
+      </div>
+      <div>
+        <label>Sources</label>
+        <div class="chk" id="p-sources"></div>
+      </div>
+      <div>
+        <label>Observation layers</label>
+        <div class="chk">
+          <label><input type="checkbox" value="band" checked /> obs ± uncertainty</label>
+          <label><input type="checkbox" value="homog" checked /> raw + homogenised</label>
+          <label><input type="checkbox" value="constrained" checked /> constrained point</label>
+        </div>
+      </div>
+      <button id="p-draw" type="button">Draw preset</button>
+      <button id="p-save" class="secondary" type="button">Save preset (PNG + CSV)</button>
+    </div>
+    <div class="hint" id="p-hint">
+      Pairings: ECHAM 2024-25 and ICON 2024-25 with SPEXone; ECHAM 2010 and AeroCom with POLDER-GRASP 2010; precipitation with GPCP V3.3.
+      Homogenised obs = (obs − b)/a from sampled = a·regional + b across members (Zhong et al. 2022). Constrained = value on each source's fit at the
+      (homogenised) observation; range 16–84 % from fit covariance and retrieval uncertainty (AOD 10 %, AAOD 27 %, SSA 0.022, AE 0.22, GPCP 9 %).
+      A source without the chosen Ångström pair is left out (listed under the figure).
+    </div>
+  </section>
   <div id="status"></div>
+  <table id="constrained" hidden></table>
+  <div id="fitstats-box" hidden>
+    <b>Fit statistics</b> (one row per drawn line). r = Pearson correlation of the points;
+    R² = 1 − Σ(y−ŷ)²/Σ(y−ȳ)² of the drawn line (through the origin it can be well below r²);
+    RMSE in the units of y; faded rows: slope p ≥ 0.05.
+    <table id="fitstats"></table>
+  </div>
   <div id="gallery"></div>
   <figure id="live" hidden>
     <figcaption id="caption">Drawn plot</figcaption>
@@ -299,6 +372,143 @@
       }
     }
 
+    // ---- [AUDIT 2026-11 Step 4] presets with observations ----
+    async function loadPresetOptions() {
+      const res = await fetch("/api/obsplot_options");
+      if (!res.ok) throw new Error(await res.text());
+      const o = await res.json();
+      const ae = document.getElementById("p-ae");
+      ae.innerHTML = "";
+      for (const [k, v] of Object.entries(o.ae_pairs)) {
+        const opt = document.createElement("option"); opt.value = k; opt.textContent = v; ae.appendChild(opt);
+      }
+      ae.value = o.default_ae[document.getElementById("species").value] || "AE_440_550";
+      ae.dataset.defaults = JSON.stringify(o.default_ae);
+      const pr = document.getElementById("p-pr");
+      pr.innerHTML = "";
+      for (const [k, v] of Object.entries(o.precip_cols)) {
+        const opt = document.createElement("option"); opt.value = k; opt.textContent = v; pr.appendChild(opt);
+      }
+      const box = document.getElementById("p-sources");
+      box.innerHTML = "";
+      for (const s of o.sources) {
+        const l = document.createElement("label");
+        l.innerHTML = `<input type="checkbox" value="${s}" checked /> ${s} <small>(${o.pairing[s]})</small>`;
+        box.appendChild(l);
+      }
+    }
+
+    async function addDrawnPolygons() {
+      const res = await fetch("/api/polygons");
+      if (!res.ok) return;
+      const box = document.getElementById("regions");
+      const have = new Set([...box.querySelectorAll("input")].map((el) => el.value));
+      for (const p of (await res.json()).polygons) {
+        if (!p.has_tables || have.has(p.name)) continue;
+        const label = document.createElement("label");
+        const input = document.createElement("input");
+        input.type = "checkbox"; input.value = p.name; input.checked = preset.has(p.name);
+        label.appendChild(input);
+        label.appendChild(document.createTextNode(p.name + " (drawn" + (p.has_obs ? ", obs" : "") + ")"));
+        box.appendChild(label);
+      }
+    }
+
+    function presetQuery(save) {
+      const names = chosen();
+      if (!names.length) throw new Error("Select at least one region.");
+      const pick = (sel) => [...document.querySelectorAll(sel + " input:checked")].map((el) => el.value);
+      return new URLSearchParams({
+        kind: document.getElementById("p-kind").value,
+        species: document.getElementById("species").value,
+        regions: names.join(","),
+        ae_pair: document.getElementById("p-ae").value,
+        sources: pick("#p-sources").join(","),
+        layers: pick("#presets .chk:not(#p-sources)").join(","),
+        inverse: document.getElementById("p-inv").value,
+        precip_col: document.getElementById("p-pr").value,
+        save: save ? "1" : "0",
+      });
+    }
+
+    function showConstrained(header) {
+      const table = document.getElementById("constrained");
+      table.innerHTML = "";
+      if (!header) { table.hidden = true; return; }
+      let rows = [];
+      try { rows = JSON.parse(header); } catch (e) { table.hidden = true; return; }
+      if (!rows.length) { table.hidden = true; return; }
+      const cols = ["region", "source", "obs", "x_used", "x_obs", "pr_obs", "y", "y_constrained", "y_lo", "y_hi", "r2", "n"]
+        .filter((c) => rows.some((r) => r[c] !== undefined));
+      const fmt = (v) => (typeof v === "number" ? (Math.abs(v) < 1e-3 || Math.abs(v) > 1e4 ? v.toExponential(3) : v.toPrecision(4)) : (v ?? ""));
+      table.innerHTML = "<tr>" + cols.map((c) => `<th>${c}</th>`).join("") + "</tr>" +
+        rows.map((r) => "<tr>" + cols.map((c) => `<td>${fmt(r[c])}</td>`).join("") + "</tr>").join("");
+      table.hidden = false;
+    }
+
+    async function showFitStats(token) {
+      const box = document.getElementById("fitstats-box");
+      const table = document.getElementById("fitstats");
+      box.hidden = true;
+      if (!token) return;
+      let rows = [];
+      try { const r = await fetch("/api/fitstats/" + token); if (r.ok) rows = await r.json(); } catch (e) { return; }
+      rows = rows.filter((r) => r.n);
+      if (!rows.length) return;
+      const cols = ["region", "source", "x", "y", "n", "slope", "intercept", "r", "r2", "rmse", "p"];
+      const head = { r2: "R²", rmse: "RMSE", p: "p(slope)" };
+      const fmt = (c, v) => {
+        if (v === null || v === undefined) return "–";
+        if (typeof v !== "number") return v;
+        if (c === "n") return v;
+        if (c === "r" || c === "r2") return v.toFixed(2);
+        if (c === "p") return v < 1e-3 ? "<0.001" : v.toFixed(3);
+        return Math.abs(v) < 1e-3 || Math.abs(v) > 1e4 ? v.toExponential(2) : v.toPrecision(3);
+      };
+      table.innerHTML = "<tr>" + cols.map((c) => `<th>${head[c] || c}</th>`).join("") + "</tr>" +
+        rows.map((r) => `<tr class="${r.p !== null && r.p >= 0.05 ? "weak" : ""}">` +
+          cols.map((c) => `<td>${fmt(c, r[c])}</td>`).join("") + "</tr>").join("");
+      box.hidden = false;
+    }
+
+    async function drawPreset(save) {
+      let q;
+      try { q = presetQuery(save); } catch (e) { setStatus(e.message); return; }
+      document.getElementById("live").hidden = false;
+      setStatus(save ? "Saving…" : "Drawing preset…");
+      try {
+        const res = await fetch("/api/obsplot.png?" + q.toString());
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({ detail: res.statusText }));
+          throw new Error(err.detail || res.statusText);
+        }
+        showConstrained(res.headers.get("X-Constrained"));
+        showFitStats(res.headers.get("X-Fit-Token"));
+        const saved = await showBlob(res, `${q.get("kind")} · ${q.get("species")} · ${q.get("ae_pair")}`);
+        setStatus(saved ? "Saved " + saved + " (+ .csv of constrained values)" : "Drawn.");
+        if (saved) loadGallery().catch((err) => setStatus(err.message));
+      } catch (e) {
+        setStatus("Preset failed: " + e.message);
+      }
+    }
+    document.getElementById("regions-all").addEventListener("change", (e) => {
+      document.querySelectorAll("#regions input").forEach((el) => { el.checked = e.target.checked; });
+    });
+    document.getElementById("regions-reset").addEventListener("click", () => {
+      document.querySelectorAll("#regions input").forEach((el) => { el.checked = preset.size ? preset.has(el.value) : false; });
+      document.getElementById("regions-all").checked = false;
+    });
+    document.getElementById("regions").addEventListener("change", () => {
+      const all = [...document.querySelectorAll("#regions input")];
+      document.getElementById("regions-all").checked = all.length > 0 && all.every((el) => el.checked);
+    });
+    document.getElementById("p-draw").addEventListener("click", () => drawPreset(false));
+    document.getElementById("p-save").addEventListener("click", () => drawPreset(true));
+    document.getElementById("species").addEventListener("change", () => {
+      const ae = document.getElementById("p-ae");
+      try { ae.value = JSON.parse(ae.dataset.defaults)[document.getElementById("species").value] || ae.value; } catch (e) {}
+    });
+
     document.getElementById("marine-info").addEventListener("click", (e) => {
       const pop = document.getElementById("marine-pop");
       pop.textContent =
@@ -313,7 +523,8 @@
       Promise.all([loadColumns(), loadGallery()]).catch((e) => setStatus(e.message));
     });
     paintMonths();
-    Promise.all([loadRegions(), loadColumns(), loadGallery()]).catch((e) => setStatus(e.message));
+    Promise.all([loadRegions().then(addDrawnPolygons), loadColumns(), loadGallery(), loadPresetOptions()])
+      .catch((e) => setStatus(e.message));
   </script>
 </body>
 </html>

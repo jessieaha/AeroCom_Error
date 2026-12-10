@@ -92,7 +92,8 @@ SPECIES: Dict[str, dict] = {
 }
 
 FIGURE_DIR = project_root / "figure"/"dep"
-TABLE_DIR = project_root / "tables"
+# [2026-11-24 storage, old] TABLE_DIR = project_root / "tables"
+TABLE_DIR = project_root / "Data" / "tables"
 DATA_DIR = project_root / "Data" / "AP3_processed_monthly"
 REGION_VIEW = setup.ALL_REGIONS
 

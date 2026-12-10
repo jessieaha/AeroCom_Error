@@ -36,6 +36,28 @@ PROJECT_ROOT = cfg.PROJECT_ROOT
 SPEXONE_GLOB = str(
     PROJECT_ROOT / "Data" / "SPEXone_regridded" / "SPEXone_L2_regridded_{year}_{month:02d}_v4_0.parquet"
 )
+SPEXONE_DIR = PROJECT_ROOT / "Data" / "SPEXone_regridded"
+
+
+def spexone_file(year: int, month: int, res: float = 1.0) -> Optional[Path]:
+    """[AUDIT 2026-11 #16] One regridded SPEXone file per month.
+
+    The regrid script now writes ``..._{YYYY}_{MM}_{res}deg_v4_0.parquet``.
+    Older 1-degree files have no resolution token. For 1 degree the token file
+    wins and the legacy file of the same month is never read as well (they hold
+    identical rows for 2025, so reading both would count each pixel twice).
+    """
+    tag = f"{res:g}deg"
+    new = SPEXONE_DIR / f"SPEXone_L2_regridded_{year}_{month:02d}_{tag}_v4_0.parquet"
+    if new.is_file():
+        return new
+    if float(res) == 1.0:
+        legacy = Path(SPEXONE_GLOB.format(year=year, month=month))
+        if legacy.is_file():
+            return legacy
+    return None
+
+
 POLDER_PATH = (
     PROJECT_ROOT / "Data" / "AP3_POLDER_Collocated"
     / "POLDER_GRASP_coloc_3h_AP3_2010_lon0_10.0_lat0_10.0.parquet"
@@ -139,6 +161,15 @@ def add_budget_columns(df: pd.DataFrame, mask_outflow_lifetimes: bool = True) ->
     if mask_outflow_lifetimes and "region" in df.columns:
         outflow = df["region"].map(lambda r: reg.REGIONS.get(r, {}).get("role") == "outflow")
         df.loc[outflow.fillna(False).astype(bool), list(LIFETIME_DEFS)] = np.nan
+    # [AUDIT 2026-11 #21] runs whose gas burdens are known to be off (pd2010
+    # burden stream, ~250x low) get NaN for lifetimes that use burden_SO2/DMS.
+    if "ppe_id" in df.columns:
+        bad = [pid for pid in df["ppe_id"].dropna().unique()
+               if pid in cfg.PPE_RUNS and not cfg.PPE_RUNS[pid].get("gas_burden_valid", True)]
+        if bad:
+            gas_lt = [n for n, (lw, _e, _l) in LIFETIME_DEFS.items() if set(lw) & set(GAS_LOAD)]
+            rows = df["ppe_id"].isin(bad)
+            df.loc[rows, gas_lt + [lifetime_load_key(n) for n in gas_lt]] = np.nan
     return df
 
 
@@ -284,7 +315,15 @@ _SAMPLE_RECIPES = {
     "AAOD": ("od550aer", "abs550aer"),
     "SSA": ("od550aer", "abs550aer"),
     "AE": ("od550aer", "od440aer"),
+    "AE_440_550": ("od550aer", "od440aer"),  # [AUDIT 2026-11 #8]
+    "AE_550_865": ("od550aer", "od865aer"),
     "AOD_du": ("od550dust",),
+}
+
+# [AUDIT 2026-11 #9] obs column whose valid rows the model is sampled at.
+SAMPLE_OBS_COL = {
+    "AOD": "AOD_550", "AAOD": "AAOD_550", "SSA": "SSA", "AE": "AE",
+    "AE_440_550": "AE_440_550", "AE_550_865": "AE_550_865", "AOD_du": "AOD_550",
 }
 
 
@@ -297,9 +336,12 @@ def _point_values(ds: xr.Dataset, quantity: str) -> xr.DataArray:
             **QUALITY_FILTER_PARAMS,
         )
         return aaod_f if quantity == "AAOD" else ssa
-    if quantity == "AE":
+    if quantity in ("AE", "AE_440_550"):
         aod = ds["od550aer"].where(ds["od550aer"] > QUALITY_FILTER_PARAMS["min_aod"])
         return -np.log(aod / ds["od440aer"]) / np.log(550.0 / 440.0)
+    if quantity == "AE_550_865":
+        aod = ds["od550aer"].where(ds["od550aer"] > QUALITY_FILTER_PARAMS["min_aod"])
+        return -np.log(aod / ds["od865aer"]) / np.log(550.0 / 865.0)
     if quantity == "AOD_du":
         return ds["od550dust"]
     raise KeyError(quantity)
@@ -334,7 +376,13 @@ def sample_at_obs(ppe_id: str, obs: pd.DataFrame, quantity: str,
     """
     if obs.empty:
         return pd.Series(dtype=float)
-    sub = obs.dropna(subset=["latitude", "lon360", "date"])
+    # [AUDIT 2026-11 #9, old] sampled at every obs row, also rows where the
+    # obs value itself was filtered out, so model and obs means used different
+    # samples.
+    # sub = obs.dropna(subset=["latitude", "lon360", "date"])
+    obs_col = SAMPLE_OBS_COL.get(quantity)
+    need = ["latitude", "lon360", "date"] + ([obs_col] if obs_col in obs.columns else [])
+    sub = obs.dropna(subset=need)
     if len(sub) > max_points:
         sub = sub.sample(n=max_points, random_state=0)
     ds = cached_gridded(ppe_id, _SAMPLE_RECIPES[quantity])
@@ -351,7 +399,10 @@ def sample_at_obs(ppe_id: str, obs: pd.DataFrame, quantity: str,
         sub = sub.loc[ok]
         t_idx = t_idx[ok]
         y_idx = np.abs(lat[:, None] - sub["latitude"].to_numpy()[None, :]).argmin(axis=0)
-        x_idx = np.abs(lon[:, None] - sub["lon360"].to_numpy()[None, :]).argmin(axis=0)
+        # [AUDIT 2026-11 #9, old] no wrap: 359.5E matched 358.1E instead of 0E
+        # x_idx = np.abs(lon[:, None] - sub["lon360"].to_numpy()[None, :]).argmin(axis=0)
+        dlon = np.abs(lon[:, None] - sub["lon360"].to_numpy()[None, :]) % 360.0
+        x_idx = np.minimum(dlon, 360.0 - dlon).argmin(axis=0)
         pts = xr.Dataset({
             "t": ("pt", t_idx), "y": ("pt", y_idx), "x": ("pt", x_idx),
         })
@@ -381,20 +432,100 @@ def _finish_obs(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
-def load_spexone(year_months: Sequence[Tuple[int, int]], ae_pair: str = "440_550",
-                 wvl: str = "550nm") -> pd.DataFrame:
-    """SPEXone L2 regridded (1 deg, daily) with AOD/AAOD/SSA/AE columns.
+# [AUDIT 2026-11 #7/#8] Observation AE: the old loaders (commented below)
+# computed AE before the quality filter, so obs AE used rows with AOD < 0.01
+# while model AE did not; and POLDER's "550_865" was really 550/870 nm.
+# The new loaders compute AE from the filtered AOD_550 and name every pair by
+# its true wavelengths. ``AE`` is kept for the notebooks and ``AE_pair`` says
+# which pair it holds.
+# [AUDIT 2026-11 #7/#8, old] def load_spexone(year_months: Sequence[Tuple[int, int]], ae_pair: str = "440_550",
+# [AUDIT 2026-11 #7/#8, old]                  wvl: str = "550nm") -> pd.DataFrame:
+# [AUDIT 2026-11 #7/#8, old]     """SPEXone L2 regridded (1 deg, daily) with AOD/AAOD/SSA/AE columns.
+#
+# [AUDIT 2026-11 #7/#8, old]     ``ae_pair`` "440_550" (AAOD convention) or "550_865" (sea salt).
+# [AUDIT 2026-11 #7/#8, old]     """
+# [AUDIT 2026-11 #7/#8, old]     files = [Path(SPEXONE_GLOB.format(year=y, month=m)) for y, m in year_months]
+# [AUDIT 2026-11 #7/#8, old]     present = [f for f in files if f.is_file()]
+# [AUDIT 2026-11 #7/#8, old]     for f in files:
+# [AUDIT 2026-11 #7/#8, old]         if not f.is_file():
+# [AUDIT 2026-11 #7/#8, old]             print(f"  SPEXone missing: {f.name}")
+# [AUDIT 2026-11 #7/#8, old]     if not present:
+# [AUDIT 2026-11 #7/#8, old]         raise FileNotFoundError("No SPEXone monthly parquet files for the requested months.")
+# [AUDIT 2026-11 #7/#8, old]     df = pd.concat([pd.read_parquet(f) for f in present], ignore_index=True)
+# [AUDIT 2026-11 #7/#8, old]     df["date"] = pd.to_datetime(df["date"], utc=True).dt.tz_localize(None)
+# [AUDIT 2026-11 #7/#8, old]     df["month"] = df["date"].dt.to_period("M")
+# [AUDIT 2026-11 #7/#8, old]     df["lon360"] = (df["lon_bin"].astype(float) + 360.0) % 360.0
+# [AUDIT 2026-11 #7/#8, old]     df["latitude"] = df["lat_bin"].astype(float)
+# [AUDIT 2026-11 #7/#8, old]     df["AOD_550"] = df.get(f"aod_{wvl}", np.nan)
+# [AUDIT 2026-11 #7/#8, old]     df["AAOD_550"] = df.get(f"aaod_{wvl}", np.nan)
+# [AUDIT 2026-11 #7/#8, old]     with np.errstate(divide="ignore", invalid="ignore"):
+# [AUDIT 2026-11 #7/#8, old]         df["SSA"] = df[f"ssa_{wvl}"] if f"ssa_{wvl}" in df.columns else 1.0 - df["AAOD_550"] / df["AOD_550"]
+# [AUDIT 2026-11 #7/#8, old]         if ae_pair == "550_865" and "aod_865nm" in df.columns:
+# [AUDIT 2026-11 #7/#8, old]             df["AE"] = -np.log(df["AOD_550"] / df["aod_865nm"]) / np.log(550.0 / 865.0)
+# [AUDIT 2026-11 #7/#8, old]         elif "aod_440nm" in df.columns:
+# [AUDIT 2026-11 #7/#8, old]             df["AE"] = -np.log(df["AOD_550"] / df["aod_440nm"]) / np.log(550.0 / 440.0)
+# [AUDIT 2026-11 #7/#8, old]         else:
+# [AUDIT 2026-11 #7/#8, old]             df["AE"] = np.nan
+# [AUDIT 2026-11 #7/#8, old]     df = _finish_obs(df)
+# [AUDIT 2026-11 #7/#8, old]     print(f"SPEXone rows: {len(df):,}  valid AOD+AAOD+SSA: "
+# [AUDIT 2026-11 #7/#8, old]           f"{df[['AOD_550', 'AAOD_550', 'SSA']].notna().all(axis=1).sum():,}")
+# [AUDIT 2026-11 #7/#8, old]     return df
+#
+#
+# [AUDIT 2026-11 #7/#8, old] def load_polder(ae_pair: str = "440_550") -> pd.DataFrame:
+# [AUDIT 2026-11 #7/#8, old]     """POLDER-GRASP 2010 (3-hourly collocation file) in the SPEXone layout."""
+# [AUDIT 2026-11 #7/#8, old]     cols = ["time", "longitude", "latitude", "AOD_550", "AAOD_550", "AOD_440", "AOD_870"]
+# [AUDIT 2026-11 #7/#8, old]     df = pd.read_parquet(POLDER_PATH, columns=cols)
+# [AUDIT 2026-11 #7/#8, old]     df["date"] = pd.to_datetime(df["time"])
+# [AUDIT 2026-11 #7/#8, old]     df["month"] = df["date"].dt.to_period("M")
+# [AUDIT 2026-11 #7/#8, old]     df["lon360"] = df["longitude"].astype(float) % 360.0
+# [AUDIT 2026-11 #7/#8, old]     df["latitude"] = df["latitude"].astype(float)
+# [AUDIT 2026-11 #7/#8, old]     with np.errstate(divide="ignore", invalid="ignore"):
+# [AUDIT 2026-11 #7/#8, old]         df["SSA"] = 1.0 - df["AAOD_550"] / df["AOD_550"]
+# [AUDIT 2026-11 #7/#8, old]         if ae_pair == "550_865":
+# [AUDIT 2026-11 #7/#8, old]             df["AE"] = -np.log(df["AOD_550"] / df["AOD_870"]) / np.log(550.0 / 870.0)
+# [AUDIT 2026-11 #7/#8, old]         else:
+# [AUDIT 2026-11 #7/#8, old]             df["AE"] = -np.log(df["AOD_550"] / df["AOD_440"]) / np.log(550.0 / 440.0)
+# [AUDIT 2026-11 #7/#8, old]     df = _finish_obs(df)
+# [AUDIT 2026-11 #7/#8, old]     print(f"POLDER rows: {len(df):,}")
+# [AUDIT 2026-11 #7/#8, old]     return df
 
-    ``ae_pair`` "440_550" (AAOD convention) or "550_865" (sea salt).
+
+def _angstrom(a, b, wa: float, wb: float):
+    with np.errstate(divide="ignore", invalid="ignore"):
+        return -np.log(a / b) / np.log(wa / wb)
+
+
+def _set_ae(df: pd.DataFrame, pairs: Dict[str, Tuple[str, float, str, float]],
+            ae_pair: str, alias: Dict[str, str]) -> pd.DataFrame:
+    """Add AE_<pair> columns from the (already filtered) AOD columns."""
+    for name, (ca, wa, cb, wb) in pairs.items():
+        if ca in df.columns and cb in df.columns:
+            df[name] = _angstrom(df[ca].astype(float), df[cb].astype(float), wa, wb)
+    want = alias.get(ae_pair, f"AE_{ae_pair}")
+    if want != f"AE_{ae_pair}":
+        print(f"  note: requested AE {ae_pair} is not available; using {want}")
+    df["AE"] = df[want] if want in df.columns else np.nan
+    df["AE_pair"] = want
+    return df
+
+
+def load_spexone(year_months: Sequence[Tuple[int, int]], ae_pair: str = "440_550",
+                 wvl: str = "550nm", res: float = 1.0) -> pd.DataFrame:
+    """SPEXone L2 regridded (1 deg bins, 3-hourly rounded) with AOD/AAOD/SSA/AE.
+
+    AE columns: AE_440_550, AE_550_865, AE_440_670, AE_440_865 (where the
+    wavelengths exist). ``AE`` = ``AE_<ae_pair>``.
     """
-    files = [Path(SPEXONE_GLOB.format(year=y, month=m)) for y, m in year_months]
-    present = [f for f in files if f.is_file()]
-    for f in files:
-        if not f.is_file():
-            print(f"  SPEXone missing: {f.name}")
-    if not present:
+    files, missing = [], []
+    for y, m in year_months:
+        f = spexone_file(y, m, res)
+        (files if f is not None else missing).append(f if f is not None else f"{y}-{m:02d}")
+    for tag in missing:
+        print(f"  SPEXone missing: {tag}")
+    if not files:
         raise FileNotFoundError("No SPEXone monthly parquet files for the requested months.")
-    df = pd.concat([pd.read_parquet(f) for f in present], ignore_index=True)
+    df = pd.concat([pd.read_parquet(f) for f in files], ignore_index=True)
     df["date"] = pd.to_datetime(df["date"], utc=True).dt.tz_localize(None)
     df["month"] = df["date"].dt.to_period("M")
     df["lon360"] = (df["lon_bin"].astype(float) + 360.0) % 360.0
@@ -403,20 +534,24 @@ def load_spexone(year_months: Sequence[Tuple[int, int]], ae_pair: str = "440_550
     df["AAOD_550"] = df.get(f"aaod_{wvl}", np.nan)
     with np.errstate(divide="ignore", invalid="ignore"):
         df["SSA"] = df[f"ssa_{wvl}"] if f"ssa_{wvl}" in df.columns else 1.0 - df["AAOD_550"] / df["AOD_550"]
-        if ae_pair == "550_865" and "aod_865nm" in df.columns:
-            df["AE"] = -np.log(df["AOD_550"] / df["aod_865nm"]) / np.log(550.0 / 865.0)
-        elif "aod_440nm" in df.columns:
-            df["AE"] = -np.log(df["AOD_550"] / df["aod_440nm"]) / np.log(550.0 / 440.0)
-        else:
-            df["AE"] = np.nan
     df = _finish_obs(df)
+    df = _set_ae(df, {
+        "AE_440_550": ("aod_440nm", 440.0, "AOD_550", 550.0),
+        "AE_550_865": ("AOD_550", 550.0, "aod_865nm", 865.0),
+        "AE_440_670": ("aod_440nm", 440.0, "aod_670nm", 670.0),
+        "AE_440_865": ("aod_440nm", 440.0, "aod_865nm", 865.0),
+    }, ae_pair, alias={})
     print(f"SPEXone rows: {len(df):,}  valid AOD+AAOD+SSA: "
           f"{df[['AOD_550', 'AAOD_550', 'SSA']].notna().all(axis=1).sum():,}")
     return df
 
 
 def load_polder(ae_pair: str = "440_550") -> pd.DataFrame:
-    """POLDER-GRASP 2010 (3-hourly collocation file) in the SPEXone layout."""
+    """POLDER-GRASP 2010 (3-hourly collocation file) in the SPEXone layout.
+
+    POLDER has 440/550/870 nm, so the long-wave pair is AE_550_870. Asking for
+    "550_865" returns AE_550_870 in ``AE`` and says so (``AE_pair``).
+    """
     cols = ["time", "longitude", "latitude", "AOD_550", "AAOD_550", "AOD_440", "AOD_870"]
     df = pd.read_parquet(POLDER_PATH, columns=cols)
     df["date"] = pd.to_datetime(df["time"])
@@ -425,11 +560,12 @@ def load_polder(ae_pair: str = "440_550") -> pd.DataFrame:
     df["latitude"] = df["latitude"].astype(float)
     with np.errstate(divide="ignore", invalid="ignore"):
         df["SSA"] = 1.0 - df["AAOD_550"] / df["AOD_550"]
-        if ae_pair == "550_865":
-            df["AE"] = -np.log(df["AOD_550"] / df["AOD_870"]) / np.log(550.0 / 870.0)
-        else:
-            df["AE"] = -np.log(df["AOD_550"] / df["AOD_440"]) / np.log(550.0 / 440.0)
     df = _finish_obs(df)
+    df = _set_ae(df, {
+        "AE_440_550": ("AOD_440", 440.0, "AOD_550", 550.0),
+        "AE_550_870": ("AOD_550", 550.0, "AOD_870", 870.0),
+        "AE_440_870": ("AOD_440", 440.0, "AOD_870", 870.0),
+    }, ae_pair, alias={"550_865": "AE_550_870"})
     print(f"POLDER rows: {len(df):,}")
     return df
 
@@ -454,8 +590,12 @@ def obs_in_region(df: pd.DataFrame, region: str,
     sub = df.loc[inside & df["date"].dt.month.isin(months).to_numpy()]
     if period is not None:
         t0, t1 = period
+        # [AUDIT 2026-11 #10, old] "<= t1 + 1 day" kept 00:00 of the day after
+        # the period (POLDER 2011-01-01 00:00 landed in a 2010 season).
+        # sub = sub.loc[(sub["date"] >= pd.Timestamp(t0))
+        #               & (sub["date"] <= pd.Timestamp(t1) + pd.Timedelta(days=1))]
         sub = sub.loc[(sub["date"] >= pd.Timestamp(t0))
-                      & (sub["date"] <= pd.Timestamp(t1) + pd.Timedelta(days=1))]
+                      & (sub["date"] < pd.Timestamp(t1) + pd.Timedelta(days=1))]
     return sub
 
 
@@ -472,7 +612,10 @@ def obs_region_means(obs: pd.DataFrame, region_names: Sequence[str],
     out = {}
     for region in region_names:
         sub = obs_in_region(obs, region, period)
-        out[region] = {c: weighted_mean(sub, c) for c in ("AOD_550", "AAOD_550", "SSA", "AE")}
+        # [AUDIT 2026-11 #8] also report every named AE pair present
+        cols = ["AOD_550", "AAOD_550", "SSA", "AE"] + [
+            c for c in obs.columns if c.startswith("AE_") and c != "AE_pair"]
+        out[region] = {c: weighted_mean(sub, c) for c in cols}
         out[region]["n"] = int(len(sub))
     return out
 
@@ -520,6 +663,21 @@ def add_lifetime_drivers(df: pd.DataFrame) -> pd.DataFrame:
         return df[name].astype(float)
 
     so4_src = _col("emi_SO4") + w_so2 * _col("emiso2") + w_dms * _col("emi_DMS")
+    # [AUDIT 2026-11 #26] ECHAM "precip" = precip_na * 86400, where precip_na
+    # is "precipitation at surface (non-accumulated)": the monthly mean of
+    # output-time snapshots. aprl + aprc (large-scale + convective) are
+    # accumulated over each output interval, i.e. the true monthly mean rate.
+    # Keep both; precip_acc is the accumulated one (mm/day). For ICON and
+    # AeroCom "precip" is already a monthly-mean flux, so precip_acc = precip.
+    if {"aprl", "aprc"} <= set(df.columns):
+        acc = (_col("aprl") + _col("aprc")) * 86400.0
+        df["precip_acc"] = acc.where(acc.notna(), _col("precip") if "ppe_id" not in df.columns
+                                     else _col("precip").where(~df["ppe_id"].isin(["pd2024", "pd2010"])))
+    elif "precip" in df.columns:
+        if "ppe_id" in df.columns:
+            df["precip_acc"] = _col("precip").where(~df["ppe_id"].isin(["pd2024", "pd2010"]))
+        else:
+            df["precip_acc"] = _col("precip")
     df["load_marine"] = _col("loadss") + _col("loadso4")
     df["emi_marine"] = _col("emiss") + so4_src
     with np.errstate(divide="ignore", invalid="ignore"):

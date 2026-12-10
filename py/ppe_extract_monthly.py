@@ -3,7 +3,7 @@
 
 Read-only over the Pace PPE experiment tree. Per-member extracts and the
 ensemble group NetCDFs land on scratch under
-``/scratch-shared/jzhang1/PPE/<ppe_id>/`` (see ``PPE_set.run_dirs``).
+``Data/PPE_ensemble/<ppe_id>/`` (see ``PPE_set.run_dirs``; moved from /scratch-shared on 2026-11-24).
 Never writes into the source directory. No pickle.
 
     python py/ppe_extract_monthly.py --ppe pd2010 --workers 8
@@ -255,6 +255,10 @@ def resolve_variable(
     preferred = cfg.preferred_group(ppe_id, aerocom_name)
     groups: List[str] = [preferred] + [g for g in cfg.SOURCE_FALLBACK if g != preferred]
     groups = [g for g in groups if g in globs]
+    # [AUDIT 2026-11 #15] strict variables are read only from their preferred
+    # stream (no fallback to a stream with a different scale).
+    if aerocom_name in run.get("strict_vars", ()):
+        groups = [preferred] if preferred in globs else []
     surface_level = aerocom_name == "relhum_sfc"
     for group in groups:
         path = find_source_file(ens_dir, group, globs, run.get("group_roots"))

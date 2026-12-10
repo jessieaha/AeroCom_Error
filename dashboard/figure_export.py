@@ -138,8 +138,14 @@ def render_figure(
     vmax: float,
     ens: Optional[int] = None,
     model: Optional[str] = None,
+    cmap: str = "default",
+    spex_mode: str = "regridded",
+    spex_res: float = 1.0,
+    spex_year: Optional[int] = None,
 ) -> bytes:
-    payload = D.field_payload(dataset, var, months=list(months), ens=ens, model=model)
+    # [2026-11-21] same colour map and SPEXone mode / resolution as the map view
+    payload = D.field_payload(dataset, var, months=list(months), ens=ens, model=model,
+                              spex_mode=spex_mode, spex_res=spex_res, spex_year=spex_year)
     raw = base64.b64decode(payload["values_b64"])
     data = np.frombuffer(raw, dtype="<f4").reshape(payload["shape"]).astype(float)
     lon = np.asarray(payload["lon"], dtype=float)
@@ -157,7 +163,9 @@ def render_figure(
     ax = fig.add_axes([0.06, 0.20, 0.90, 0.70])
     cax = fig.add_axes([0.18, 0.07, 0.64, 0.035])
     norm = Normalize(vmin=float(vmin), vmax=float(vmax))
-    mesh = ax.pcolormesh(lon, lat, data, cmap=CMAP, norm=norm, shading="auto")
+    import matplotlib
+    use_cmap = CMAP if cmap in (None, "", "default") else matplotlib.colormaps[cmap]
+    mesh = ax.pcolormesh(lon, lat, data, cmap=use_cmap, norm=norm, shading="auto")
     _coast(ax)
     for item in rings:
         _plot_ring(ax, item.get("ring") or [], item.get("color") or "#ffffff", item.get("name") or "")
@@ -166,6 +174,10 @@ def render_figure(
     ax.set_aspect("auto")
     ax.set_xlabel("Longitude")
     ax.set_ylabel("Latitude")
+    if dataset == "spexone" and spex_mode == "native" and len(months) == 1:
+        # [2026-11-21] native = one overpass month of one year, not every year
+        m0 = int(months[0])
+        when = f"{int(spex_year or (2024 if m0 >= 6 else 2025))}-{m0:02d}"
     ax.set_title(f"{legend}\n{when}", fontsize=11)
     ax.set_facecolor("#0a0e14")
     cbar = fig.colorbar(mesh, cax=cax, orientation="horizontal", extend="both")

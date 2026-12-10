@@ -5,7 +5,8 @@ names in Pace PPE NetCDF streams. Several PPEs are registered in ``PPE_RUNS``;
 each has its own read-only source root, file globs, period and burden scale.
 
 Storage:
-  * large, regenerable gridded data -> ``/scratch-shared/jzhang1/PPE/<ppe_id>/``
+  * large, regenerable gridded data -> ``Data/PPE_ensemble/<ppe_id>/``
+    ([2026-11-24] moved from ``/scratch-shared/jzhang1/PPE/``; scratch is purged)
     (``members/`` per-member extracts, ``ensemble/`` group NetCDFs with
     dims ens, time, lat, lon, ``provenance.csv``)
   * small regional tables -> ``Data/PPE_regional/`` in the project (see
@@ -27,13 +28,24 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 SRON_DRIVE = Path("/gpfs/work3/0/prjs1474")
 PACE_PPE_OUTPUT = SRON_DRIVE / "ybhatti" / "Pace_PPE_Output"
 PPE_2024_ROOT = PACE_PPE_OUTPUT / "PPE_Experiments"
-PPE_2010_ROOT = PACE_PPE_OUTPUT / "2010_PPE" / "Collaboration" / "Processing"
+# [AUDIT 2026-11 #14, old] members live under Processing/PD, not Processing
+# PPE_2010_ROOT = PACE_PPE_OUTPUT / "2010_PPE" / "Collaboration" / "Processing"
+PPE_2010_ROOT = PACE_PPE_OUTPUT / "2010_PPE" / "Collaboration" / "Processing" / "PD"
 PPE_PATTERN = "PPE_ENS_*"
 
-SCRATCH_ROOT = Path("/scratch-shared/jzhang1/PPE")
-SCRATCH_LOGS = SCRATCH_ROOT / "logs"
-# Fallback when scratch is not writable (local meteo-only extracts land here).
-LOCAL_SCRATCH = PROJECT_ROOT / "Data" / "PPE_scratch"
+# [2026-11-24] old storage: intermediate files on scratch-shared and in the repo
+# SCRATCH_ROOT = Path("/scratch-shared/jzhang1/PPE")
+# SCRATCH_LOGS = SCRATCH_ROOT / "logs"
+# # Fallback when scratch is not writable (local meteo-only extracts land here).
+# LOCAL_SCRATCH = PROJECT_ROOT / "Data" / "PPE_scratch"
+# [2026-11-24] every intermediate file lives under Data/ (home quota 200 GiB)
+DATA_DIR = PROJECT_ROOT / "Data"
+SCRATCH_ROOT = DATA_DIR / "PPE_ensemble"   # gridded ensemble extracts per PPE
+LOG_DIR = DATA_DIR / "logs"                # SLURM and extract logs
+SCRATCH_LOGS = LOG_DIR
+LOCAL_SCRATCH = SCRATCH_ROOT                # the old fallback tree is merged into it
+CACHE_DIR = DATA_DIR / "cache"             # dashboard map / field caches
+TABLES_DIR = DATA_DIR / "tables"           # AeroCom and legacy regional tables
 
 REGIONAL_DIR = PROJECT_ROOT / "Data" / "PPE_regional"
 REGIONAL_MONTHLY = REGIONAL_DIR / "ppe_regional_monthly.parquet"
@@ -66,7 +78,16 @@ FILE_GLOBS_2024 = {
     "hifreq": "PPE_ENS_*[0-9]_hifreq.nc",
 }
 
-# 2010 PPE: cdo monmean of the 2010 streams; no hifreq / vphysc / echam.
+# 2010 PPE: cdo monmean of the 2010 streams; no vphysc / echam.
+# [AUDIT 2026-11 #15] A per-member PPE_ENS_*_2010_monthly_hifreq.nc exists
+# (220/221 members, not PPE_ENS_71) with burden_*, TAU/ABS_2D_550nm,
+# TAU_2D_865nm and ANG_550nm_865nm, so the old "no hifreq" note was wrong.
+# It is NOT used: per-cell correlation (PPE_ENS_1, 12 months) is
+#   hifreq TAU_2D_550nm vs rad TAU_2D_550nm      r = 0.43 (any month shift <= 0.43)
+#   hifreq burden_DU   vs burden-stream DU        r = 0.27
+#   rad TAU_COMP_DU    vs burden-stream DU        r = 0.996
+# so rad and burden streams belong together and hifreq does not match them
+# (in pd2024 hifreq vs rad od550 is r = 0.99). Open question for the PPE owner.
 FILE_GLOBS_2010 = {
     "burden": "PPE_ENS_*_2010_monthly_burden.nc",
     "emi": "PPE_ENS_*_2010_monthly_emi.nc",
@@ -136,7 +157,14 @@ PPE_RUNS: Dict[str, dict] = {
         has_precip=False,
         # Burden stream only (cdo monmean; correlates 0.997 with dust AOD):
         # calibrated with the pd2024 stream factor.
+        # [AUDIT 2026-11 #21] The factor covers aerosol loads only. In pd2010
+        # the burden stream is ~250x low for the gases as well (PPE_ENS_1
+        # global SO2 0.0047 Tg, DMS 0.0016 Tg; pd2024 burden stream: 1.25 /
+        # 0.63 Tg), so pd2010 lifetime_S / lifetime_naive (which use
+        # burden_SO2 / burden_DMS) are not physical. No factor is applied here
+        # because none is verified for 2010 gases; see gas_burden_valid.
         burden_scale=dict(BURDEN_STREAM_FACTOR),
+        gas_burden_valid=False,
         obs="POLDER",
         color="#1f77b4",
         marker="s",
@@ -149,8 +177,14 @@ PPE_RUNS: Dict[str, dict] = {
     "icon2025": dict(
         label="ICON-HAM 2024-25 (hjia)",
         root=Path("/projects/0/prjs1474/shared/tmp/for_jessie/ICON-HAM-PPE_24_25/PD"),
-        period=("2024-06-01", "2025-08-31"),
-        year_months=[(2024, m) for m in range(6, 13)] + [(2025, m) for m in range(1, 9)],
+        # [AUDIT 2026-11 #5, old] whole run incl. 3 spin-up months
+        # period=("2024-06-01", "2025-08-31"),
+        # year_months=[(2024, m) for m in range(6, 13)] + [(2025, m) for m in range(1, 9)],
+        # Analysis window = last 12 months (user decision 2026-11-21); the
+        # file holds 2024-06 .. 2025-08 (icon_regional.keep_last_months).
+        period=("2024-09-01", "2025-08-31"),
+        year_months=[(2024, m) for m in range(9, 13)] + [(2025, m) for m in range(1, 9)],
+        file_months=[(2024, m) for m in range(6, 13)] + [(2025, m) for m in range(1, 9)],
         file_globs={},
         has_precip=True,
         burden_scale=1.0,

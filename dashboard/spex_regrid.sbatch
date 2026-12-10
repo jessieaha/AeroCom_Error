@@ -6,8 +6,10 @@
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=16G
 #SBATCH -t 04:00:00
-#SBATCH -o /scratch-shared/jzhang1/logs/spexregrid-%A_%a.out
-#SBATCH -e /scratch-shared/jzhang1/logs/spexregrid-%A_%a.err
+# [2026-11-24 storage, old] #SBATCH -o /scratch-shared/jzhang1/logs/spexregrid-%A_%a.out
+#SBATCH -o /gpfs/home4/jzhang1/AeroCom_Error/Data/logs/spexregrid-%A_%a.out
+# [2026-11-24 storage, old] #SBATCH -e /scratch-shared/jzhang1/logs/spexregrid-%A_%a.err
+#SBATCH -e /gpfs/home4/jzhang1/AeroCom_Error/Data/logs/spexregrid-%A_%a.err
 #SBATCH --array=1-12
 
 # Regrid one month of SPEXone L2 to a regular grid (SPEX_RES degrees).
@@ -21,8 +23,12 @@ set -euo pipefail
 
 PROJECT_ROOT="/home/jzhang1/AeroCom_Error"
 VENV="${PROJECT_ROOT}/.venv-1"
-YEAR="${SPEX_YEAR:-2025}"
-RES="${SPEX_RES:-1.0}"
+# [2026-11-21, old] YEAR="${SPEX_YEAR:-2025}" / RES="${SPEX_RES:-1.0}": the
+# SPEX_* environment did not reach the job here (log said res=1.0 for a 0.5°
+# request), so every regrid ran at 1°. Positional arguments win:
+#   sbatch --array=3,4 dashboard/spex_regrid.sbatch <year> <res>
+YEAR="${1:-${SPEX_YEAR:-2025}}"
+RES="${2:-${SPEX_RES:-1.0}}"
 MONTH="${SLURM_ARRAY_TASK_ID:?array task id is the month}"
 
 if [[ -n "${LD_LIBRARY_PATH:-}" ]]; then

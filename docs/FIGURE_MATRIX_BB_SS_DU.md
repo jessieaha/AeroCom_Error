@@ -9,7 +9,7 @@ diagnostics (`*_homog_*`). Dimensionless quantities use **`[-]`** (not `(1)`).
 | --- | --- | --- | --- | --- | --- |
 | `pd2024` | ECHAM-HAM PPE (YBHATTI) | `/gpfs/work3/0/prjs1474/ybhatti/Pace_PPE_Output/PPE_Experiments` | Aug 2024 – Jul 2025 | SPEXone | **In** regional parquet + combined figures |
 | `pd2010` | ECHAM-HAM PPE 2010 (YBHATTI) | `/gpfs/work3/0/prjs1474/ybhatti/Pace_PPE_Output/2010_PPE/Collaboration/Processing/PD` | 2010 | POLDER-GRASP | **In** (no precip stream yet) |
-| `icon2025` | ICON-HAM PPE (hjia) | `/projects/0/prjs1474/shared/tmp/for_jessie/ICON-HAM-PPE_24_25/PD` | Jun 2024 – Aug 2025 (15 monthly steps, R2B4) | SPEXone period, no T63 collocation | **In** regional tables from `py/icon_regional.py` (native cell weights) |
+| `icon2025` | ICON-HAM PPE (hjia) | `/projects/0/prjs1474/shared/tmp/for_jessie/ICON-HAM-PPE_24_25/PD` | file: Jun 2024 – Aug 2025 (15 steps, R2B4); **analysis: last 12 months, Sep 2024 – Aug 2025** (first 3 = spin-up, 2026-11-21) | SPEXone (raw only, no homogenisation) | **In** regional tables from `py/icon_regional.py` (native cell weights) |
 | AeroCom | AP3 CTRL (~27 models) | `Data/AP3_processed_monthly/` | 2010 | POLDER / GPCP | Open diamonds on combined panels |
 
 Plot markers (from `PPE_set.PPE_RUNS` / `ppe_plots.AEROCOM_STYLE`):
@@ -19,7 +19,7 @@ Plot markers (from `PPE_set.PPE_RUNS` / `ppe_plots.AEROCOM_STYLE`):
 - ICON-HAM 2024-25 (hjia) — green triangles  
 - AeroCom AP3 — white diamonds with black edge  
 
-ICON BB/DU Angstrom is the archived **440–670 nm** exponent, stored in `AE_440_550`. Sea salt uses **550–865 nm**. ICON has dry deposition only (no wetdep), so dry/total bars stay AeroCom. ICON has no dust absorption, so `MAC_du` / dust SSA points are absent.
+[AUDIT 2026-11 #4] ICON has no 440 / 865 nm AOD, so no AE can be computed from AODs. Its archived exponents are now stored under their own names, `ANG_440nm_670nm_f` and `ANG_550nm_865nm_f` (AOD > 0.01). It no longer writes `AE_440_550` / `AE_550_865`, so ICON drops out of AE_440_550 plots unless the archived pair is chosen. ECHAM also carries `ANG_550nm_865nm_f` for a like-for-like comparison. ~~ICON BB/DU Angstrom is the archived 440–670 nm exponent, stored in `AE_440_550`.~~ Sea salt uses **550–865 nm**. ICON has dry deposition only (no wetdep), so dry/total bars stay AeroCom. ICON has no dust absorption, so `MAC_du` / dust SSA points are absent.
 
 ---
 
@@ -81,8 +81,11 @@ python py/box_sensitivity.py                    # AeroCom overlay parquet
 - `Data/PPE_regional/icon2025_regional_seasonal.parquet`
 
 `ppe_io.load_regional` appends those tables when `icon2025` is requested. The
-ECHAM scratch ensemble is unchanged. Homogenization is skipped for ICON because
-there is no T63 gridded ensemble to sample at SPEXone/POLDER points.
+ECHAM scratch ensemble is unchanged. Homogenization is skipped for ICON: the
+native-grid pipeline has no gridded ensemble to sample at SPEXone points.
+[AUDIT 2026-11 #25] `/scratch-shared/jzhang1/PPE/hjia2024/ensemble/` holds ICON
+regridded to 96×192 (deposition, emi, optical, precip; no burden), which would
+allow AOD/AAOD/SSA sampling at SPEXone pixels; not wired in yet.
 
 ---
 

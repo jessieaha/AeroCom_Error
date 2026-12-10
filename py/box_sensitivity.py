@@ -63,7 +63,8 @@ AEROCOM_EXTRA = {
 }
 
 PPE_SEASONAL = cfg.REGIONAL_DIR / "box_sensitivity_seasonal.parquet"
-AEROCOM_SEASONAL = PROJECT_ROOT / "tables" / "aerocom_box_sensitivity_seasonal.parquet"
+# [2026-11-24 storage, old] AEROCOM_SEASONAL = PROJECT_ROOT / "tables" / "aerocom_box_sensitivity_seasonal.parquet"
+AEROCOM_SEASONAL = PROJECT_ROOT / "Data" / "tables" / "aerocom_box_sensitivity_seasonal.parquet"
 DEFS_JSON = cfg.REGIONAL_DIR / "box_sensitivity_defs.json"
 
 MONTHLY_DIR = PROJECT_ROOT / "Data" / "AP3_processed_monthly"

@@ -21,6 +21,7 @@ from matplotlib.path import Path as MplPath
 import PPE_set as cfg
 import cameo_toolbox as ct
 import regions as reg
+import regional_aggregates as ra
 from regional_aggregates import apply_burden_scale, regional_means
 
 log = logging.getLogger("dashboard")
@@ -36,8 +37,13 @@ RAW_VARS = (
     "emidust", "emiss",
     "loaddust", "loadss", "loadbc", "loadoa", "loadso4",
     "ANG_550nm_865nm",
+    # [AUDIT 2026-11 D5] precipitation and the remaining emissions
+    "precip", "emibc", "emioa", "emiso2",
 )
-DERIVED_VARS = ("AE_440_550", "AE_550_865", "SSA")
+# [AUDIT 2026-11 D7, old] DERIVED_VARS = ("AE_440_550", "AE_550_865", "SSA")
+# AE_550_865 is computed from od865 only; AE_550_870 (AeroCom, POLDER) is its
+# own variable. Derived fields use the pipeline quality filter by default.
+DERIVED_VARS = ("AE_440_550", "AE_550_865", "AE_550_870", "SSA")
 ALL_VARS = RAW_VARS + DERIVED_VARS
 
 VAR_LABELS = {
@@ -61,7 +67,11 @@ VAR_LABELS = {
     "ANG_550nm_865nm": "AE 550–865 (archived)",
     "AE_440_550": "AE 440–550",
     "AE_550_865": "AE 550–865",
+    "AE_550_870": "AE 550–870",
     "AE_440_670": "AE 440–670 (ICON)",
+    "ANG_440nm_670nm": "AE 440–670 (archived)",
+    "precip": "Precipitation",
+    "emibc": "BC emission", "emioa": "OA emission", "emiso2": "SO$_2$ emission",
     "SSA": "Column SSA",
 }
 
@@ -72,6 +82,7 @@ GROUP_BY_VAR = {
     "od550ss": "optical", "od550bc": "optical", "od550oa": "optical", "od550so4": "optical",
     "od440aer": "optical", "od865aer": "optical", "ANG_550nm_865nm": "optical",
     "emidust": "emi", "emiss": "emi",
+    "emibc": "emi", "emioa": "emi", "emiso2": "emi", "precip": "precip",
     "loaddust": "burden", "loadss": "burden", "loadbc": "burden",
     "loadoa": "burden", "loadso4": "burden",
 }
@@ -82,6 +93,11 @@ def _lon360(lon: np.ndarray) -> np.ndarray:
 
 
 def aerocom_models() -> List[str]:
+    """[AUDIT 2026-11] shared model list / exclude set (regional_aggregates)."""
+    return ra.aerocom_model_names()
+
+
+def _aerocom_models_old() -> List[str]:  # [AUDIT 2026-11, old] local copy of the exclude list
     vdir = AEROCOM_DIR / "od550aer"
     if not vdir.is_dir():
         return []
@@ -119,6 +135,17 @@ def _open_group(ppe_id: str, group: str) -> xr.Dataset:
 
 @functools.lru_cache(maxsize=8)
 def _open_aerocom_var(model: str, var: str) -> Optional[xr.DataArray]:
+    """[AUDIT 2026-11] same reader as the tables (preprocess + grid alignment)."""
+    da = ra._open_aerocom_var(model, var)
+    if da is None:
+        return None
+    da = da.load()
+    if "time" in da.dims:
+        da = da.assign_coords(time=pd.to_datetime(da.time.values))
+    return da
+
+
+def _open_aerocom_var_old(model: str, var: str) -> Optional[xr.DataArray]:  # [AUDIT 2026-11, old]
     path = AEROCOM_DIR / var / f"{model}_{var}_processed.nc"
     if not path.is_file():
         return None
@@ -136,9 +163,10 @@ def ppe_var_available(ppe_id: str, var: str) -> bool:
     if var in DERIVED_VARS:
         if var == "AE_440_550":
             return ppe_var_available(ppe_id, "od550aer") and ppe_var_available(ppe_id, "od440aer")
-        if var == "AE_550_865":
-            return (ppe_var_available(ppe_id, "ANG_550nm_865nm")
-                    or (ppe_var_available(ppe_id, "od550aer") and ppe_var_available(ppe_id, "od865aer")))
+        if var == "AE_550_865":  # [AUDIT 2026-11 D7] computed only, no archived fallback
+            return ppe_var_available(ppe_id, "od550aer") and ppe_var_available(ppe_id, "od865aer")
+        if var == "AE_550_870":
+            return False
         if var == "SSA":
             return ppe_var_available(ppe_id, "od550aer") and ppe_var_available(ppe_id, "abs550aer")
         return False
@@ -159,10 +187,10 @@ def aerocom_var_available(model: str, var: str) -> bool:
     if var in DERIVED_VARS:
         if var == "AE_440_550":
             return aerocom_var_available(model, "od550aer") and aerocom_var_available(model, "od440aer")
-        if var == "AE_550_865":
-            return aerocom_var_available(model, "od550aer") and (
-                aerocom_var_available(model, "od865aer") or aerocom_var_available(model, "od870aer")
-            )
+        if var == "AE_550_865":  # [AUDIT 2026-11 D7] 865 only
+            return aerocom_var_available(model, "od550aer") and aerocom_var_available(model, "od865aer")
+        if var == "AE_550_870":
+            return aerocom_var_available(model, "od550aer") and aerocom_var_available(model, "od870aer")
         if var == "SSA":
             return aerocom_var_available(model, "od550aer") and aerocom_var_available(model, "abs550aer")
         return False
@@ -171,22 +199,58 @@ def aerocom_var_available(model: str, var: str) -> bool:
     return (AEROCOM_DIR / var / f"{model}_{var}_processed.nc").is_file()
 
 
-def _derive(ds_or_fields: Dict[str, xr.DataArray], var: str) -> xr.DataArray:
+# [AUDIT 2026-11 D7, old] def _derive(ds_or_fields: Dict[str, xr.DataArray], var: str) -> xr.DataArray:
+# [AUDIT 2026-11 D7, old]     with np.errstate(divide="ignore", invalid="ignore"):
+# [AUDIT 2026-11 D7, old]         if var == "AE_440_550":
+# [AUDIT 2026-11 D7, old]             aod, od440 = ds_or_fields["od550aer"], ds_or_fields["od440aer"]
+# [AUDIT 2026-11 D7, old]             return -np.log(aod / od440) / np.log(550.0 / 440.0)
+# [AUDIT 2026-11 D7, old]         if var == "AE_550_865":
+# [AUDIT 2026-11 D7, old]             if "ANG_550nm_865nm" in ds_or_fields and ds_or_fields["ANG_550nm_865nm"] is not None:
+# [AUDIT 2026-11 D7, old]                 return ds_or_fields["ANG_550nm_865nm"]
+# [AUDIT 2026-11 D7, old]             aod = ds_or_fields["od550aer"]
+# [AUDIT 2026-11 D7, old]             if "od865aer" in ds_or_fields and ds_or_fields["od865aer"] is not None:
+# [AUDIT 2026-11 D7, old]                 return -np.log(aod / ds_or_fields["od865aer"]) / np.log(550.0 / 865.0)
+# [AUDIT 2026-11 D7, old]             if "od870aer" in ds_or_fields and ds_or_fields["od870aer"] is not None:
+# [AUDIT 2026-11 D7, old]                 return -np.log(aod / ds_or_fields["od870aer"]) / np.log(550.0 / 870.0)
+# [AUDIT 2026-11 D7, old]             raise KeyError("no 865/870 nm field for AE_550_865")
+# [AUDIT 2026-11 D7, old]         if var == "SSA":
+# [AUDIT 2026-11 D7, old]             return (1.0 - ds_or_fields["abs550aer"] / ds_or_fields["od550aer"]).clip(0.0, 1.0)
+# [AUDIT 2026-11 D7, old]     raise KeyError(var)
+
+
+QUALITY = ra.QUALITY_FILTER_PARAMS
+
+
+def _filtered_aod(f: Dict[str, xr.DataArray], quality: bool):
+    aod = f["od550aer"]
+    return aod.where(aod > QUALITY["min_aod"]) if quality else aod
+
+
+def _derive(ds_or_fields: Dict[str, xr.DataArray], var: str, quality: bool = True) -> xr.DataArray:
+    """Derived optical fields per cell and month.
+
+    [AUDIT 2026-11 D7] With ``quality`` (default) the same filter as the
+    regional tables (``regional_aggregates.quality_filter``): AOD > 0.01 for
+    AE; AOD/AAOD/SSA limits for SSA. Each AE pair uses only its own
+    wavelengths; there is no fallback between 865, 870 and archived values.
+    """
+    f = ds_or_fields
     with np.errstate(divide="ignore", invalid="ignore"):
-        if var == "AE_440_550":
-            aod, od440 = ds_or_fields["od550aer"], ds_or_fields["od440aer"]
-            return -np.log(aod / od440) / np.log(550.0 / 440.0)
-        if var == "AE_550_865":
-            if "ANG_550nm_865nm" in ds_or_fields and ds_or_fields["ANG_550nm_865nm"] is not None:
-                return ds_or_fields["ANG_550nm_865nm"]
-            aod = ds_or_fields["od550aer"]
-            if "od865aer" in ds_or_fields and ds_or_fields["od865aer"] is not None:
-                return -np.log(aod / ds_or_fields["od865aer"]) / np.log(550.0 / 865.0)
-            if "od870aer" in ds_or_fields and ds_or_fields["od870aer"] is not None:
-                return -np.log(aod / ds_or_fields["od870aer"]) / np.log(550.0 / 870.0)
-            raise KeyError("no 865/870 nm field for AE_550_865")
         if var == "SSA":
-            return (1.0 - ds_or_fields["abs550aer"] / ds_or_fields["od550aer"]).clip(0.0, 1.0)
+            if quality:
+                _aod, _aaod, ssa = ra.quality_filter(f["od550aer"], f["abs550aer"])
+                return ssa
+            return (1.0 - f["abs550aer"] / f["od550aer"]).clip(0.0, 1.0)
+        pairs = {"AE_440_550": ("od440aer", 440.0, True), "AE_550_865": ("od865aer", 865.0, False),
+                 "AE_550_870": ("od870aer", 870.0, False)}
+        if var in pairs:
+            other, wl, short = pairs[var]
+            if f.get(other) is None:
+                raise KeyError(f"no {other} field for {var}")
+            aod = _filtered_aod(f, quality)
+            if short:
+                return -np.log(aod / f[other]) / np.log(550.0 / 440.0)
+            return -np.log(aod / f[other]) / np.log(550.0 / wl)
     raise KeyError(var)
 
 
@@ -209,7 +273,8 @@ def _get_ppe_field(ppe_id: str, var: str) -> xr.DataArray:
     if var in DERIVED_VARS:
         need = {
             "AE_440_550": ("od550aer", "od440aer"),
-            "AE_550_865": ("od550aer", "od865aer", "ANG_550nm_865nm"),
+            "AE_550_865": ("od550aer", "od865aer"),
+            "AE_550_870": ("od550aer", "od870aer"),
             "SSA": ("od550aer", "abs550aer"),
         }[var]
         return _derive({k: _var_array(ppe_id, k) for k in need}, var)
@@ -224,16 +289,14 @@ def _get_aerocom_field(model: str, var: str) -> xr.DataArray:
         if var == "AE_440_550":
             fields = {"od550aer": _open_aerocom_var(model, "od550aer"),
                       "od440aer": _open_aerocom_var(model, "od440aer")}
-        elif var == "AE_550_865":
-            fields = {
-                "od550aer": _open_aerocom_var(model, "od550aer"),
-                "od865aer": _open_aerocom_var(model, "od865aer"),
-                "od870aer": _open_aerocom_var(model, "od870aer"),
-            }
+        elif var in ("AE_550_865", "AE_550_870"):
+            other = "od865aer" if var == "AE_550_865" else "od870aer"
+            fields = {"od550aer": _open_aerocom_var(model, "od550aer"),
+                      other: _open_aerocom_var(model, other)}
         else:
             fields = {"od550aer": _open_aerocom_var(model, "od550aer"),
                       "abs550aer": _open_aerocom_var(model, "abs550aer")}
-        if any(v is None for k, v in fields.items() if k in ("od550aer", "od440aer", "abs550aer")):
+        if any(v is None for v in fields.values()):
             raise KeyError(f"missing inputs for {var} in {model}")
         return _derive(fields, var)
     da = _open_aerocom_var(model, var)
@@ -377,10 +440,62 @@ def field_payload(
         spex_mode=spex_mode, spex_res=spex_res, spex_year=spex_year,
     )
     with _FIELD_LOCK:
-        if len(_FIELD_CACHE) >= 24:
+        if len(_FIELD_CACHE) >= 64:  # [2026-11-23] room for slider months
             _FIELD_CACHE.pop(next(iter(_FIELD_CACHE)))
         _FIELD_CACHE[key] = payload
     return payload
+
+
+def field_stack(dataset: str, var: str, ens: Optional[int] = None, model: Optional[str] = None,
+                spex_mode: str = "regridded", spex_res: float = 1.0, spex_year: Optional[int] = None) -> dict:
+    """[2026-11-23] Every available month of one field, for the map's month slider.
+
+    ``fields[month]`` is a normal map payload; ``zmin``/``zmax`` is one colour
+    range over all months so the months can be compared. Each month is also
+    put in the single-field cache. Native SPEXone is not stacked (one overpass
+    month is ~5 MB); the slider loads those one at a time.
+    """
+    if dataset == "spexone" and spex_mode == "native":
+        raise ValueError("native SPEXone: the slider loads one month at a time")
+    fields = {}
+    if dataset in ("pd2024", "pd2010"):
+        from dashboard import nc_reader
+        lon, lat, months, maps = nc_reader.map_month_fields(dataset, var, ens=ens)
+        for m in sorted(set(int(x) for x in months)):
+            with np.errstate(all="ignore"):
+                grid = np.nanmean(maps[months == m], axis=0)
+            fields[m] = pack_field(dataset=dataset, var=var, lon=lon, lat=lat, data=grid,
+                                   months=[m], ens=ens, model=model)
+    elif dataset == "icon2025":
+        from dashboard import iconmap
+        from dashboard.grid import LAT, LON
+        for m, grid in iconmap.gridded_all_months(var, ens).items():
+            fields[int(m)] = pack_field(dataset=dataset, var=var, lon=LON, lat=LAT, data=grid,
+                                        months=[int(m)], ens=ens, label=VAR_LABELS.get(var, var))
+    else:
+        meta = next((d for d in meta_payload()["datasets"] if d["id"] == dataset), {})
+        for m in meta.get("months") or range(1, 13):
+            try:
+                fields[int(m)] = field_payload(dataset, var, months=[int(m)], ens=ens, model=model,
+                                               spex_mode=spex_mode, spex_res=spex_res, spex_year=spex_year)
+            except (ValueError, KeyError):
+                continue
+    with _FIELD_LOCK:
+        for m, payload in fields.items():
+            key = (dataset, var, (m,), ens, model or "", spex_mode, float(spex_res), spex_year or 0)
+            _FIELD_CACHE[key] = payload
+            while len(_FIELD_CACHE) > 64:
+                _FIELD_CACHE.pop(next(iter(_FIELD_CACHE)))
+    vals = []
+    for p in fields.values():
+        arr = np.frombuffer(base64.b64decode(p["values_b64"]), dtype="<f4")
+        vals.append(arr[np.isfinite(arr)])
+    allv = np.concatenate(vals) if vals else np.array([0.0, 1.0])
+    zmin, zmax = (float(np.percentile(allv, 2)), float(np.percentile(allv, 98))) if allv.size else (0.0, 1.0)
+    if not zmax > zmin:
+        zmax = zmin + 1.0
+    return {"dataset": dataset, "var": var, "months": sorted(fields), "zmin": zmin, "zmax": zmax,
+            "fields": {str(m): p for m, p in fields.items()}}
 
 
 def _field_payload(

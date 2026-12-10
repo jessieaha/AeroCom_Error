@@ -19,20 +19,32 @@ import pandas as pd
 
 import ppe_io
 from dashboard import data as D
-from dashboard.grid import LAT, LON, bin_indices
+from dashboard.grid import LAT, LON, bin_indices, bin_indices_res, grid_for
 
-CACHE = Path(__file__).resolve().parent / "cache"
+# CACHE = Path(__file__).resolve().parent / "cache"  # [2026-11-24 storage, old]
+CACHE = Path(__file__).resolve().parent.parent / "Data" / "cache" / "dashboard"
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 SPEX_REGRID_DIR = PROJECT_ROOT / "Data" / "SPEXone_regridded"
 SPEX_NATIVE_DIR = PROJECT_ROOT / "Data" / "SPEXone"
-VARS = ("od550aer", "abs550aer", "SSA", "AE_440_550", "AE_550_865")
+# [AUDIT 2026-11 #8] the long-wave slot "ae865" holds 550/865 nm for SPEXone
+# and 550/870 nm for POLDER; the variable name now says which (_var_key).
+VARS = ("od550aer", "abs550aer", "SSA", "AE_440_550", "AE_550_865", "AE_550_870")
 VAR_KEY = {
     "od550aer": "aod",
     "abs550aer": "aaod",
     "SSA": "ssa",
     "AE_440_550": "ae440",
     "AE_550_865": "ae865",
+    "AE_550_870": "ae865",
 }
+
+
+def _var_key(dataset: str, var: str) -> str:
+    if dataset == "polder" and var == "AE_550_865":
+        raise KeyError("POLDER has 870 nm, not 865 nm: use AE_550_870")
+    if dataset == "spexone" and var == "AE_550_870":
+        raise KeyError("SPEXone long-wave pair is AE_550_865")
+    return VAR_KEY[var]
 
 # Filename patterns. Legacy files without a resolution token are 1°.
 _REGRID_RES = re.compile(
@@ -43,8 +55,23 @@ _REGRID_LEGACY = re.compile(
 )
 
 
-def _empty():
-    return {k: [] for k in ("aod", "aaod", "ssa", "ae440", "ae865", "year", "month")}
+# [2026-11-21] Display grid. The old code re-binned every input to 1°, so
+# 0.5° / 0.1° regrids and the native overpass looked identical to 1°.
+# 1° and 0.5° are shown on their own grid; 0.1° files and native pixels on
+# 0.25° (a global 0.1° field would be ~26 MB per request).
+NATIVE_DISPLAY_RES = 0.25
+
+
+def display_res(res: float = 1.0, mode: str = "regridded") -> float:
+    if mode == "native":
+        return NATIVE_DISPLAY_RES
+    return float(res) if float(res) >= 0.5 else NATIVE_DISPLAY_RES
+
+
+def _empty(dres: float = 1.0):
+    out = {k: [] for k in ("aod", "aaod", "ssa", "ae440", "ae865", "year", "month")}
+    out["dres"] = float(dres)
+    return out
 
 
 def _quality(aod, aaod):
@@ -73,11 +100,13 @@ def _accumulate(store, year, month, lon, lat, aod, aaod, ae440, ae865):
     ae865 = np.where(np.isfinite(aod), np.asarray(ae865, float), np.nan)
     fields = {"aod": aod, "aaod": aaod, "ssa": ssa, "ae440": ae440, "ae865": ae865}
     finite = np.isfinite(lon) & np.isfinite(lat)
-    iy, ix = bin_indices(lon[finite], lat[finite])
+    dres = float(store.get("dres", 1.0))
+    lat_c, lon_c = grid_for(dres)
+    iy, ix = bin_indices_res(lon[finite], lat[finite], dres)
     packed = {}
     for key, values in fields.items():
-        acc = np.zeros((LAT.size, LON.size))
-        cnt = np.zeros((LAT.size, LON.size))
+        acc = np.zeros((lat_c.size, lon_c.size))
+        cnt = np.zeros((lat_c.size, lon_c.size))
         v = values[finite]
         ok = np.isfinite(v)
         np.add.at(acc, (iy[ok], ix[ok]), v[ok])
@@ -107,6 +136,21 @@ def list_spex_resolutions() -> List[float]:
 
 
 def _spex_files_for_res(res: float) -> List[Path]:
+    """[AUDIT 2026-11 D8] one file per month (``ppe_io.spexone_file`` rule).
+
+    The old version (``_spex_files_for_res_old``) returned both the legacy and
+    the ``_1deg_`` file of a 2025 month, which hold identical rows.
+    """
+    months = set()
+    for path in SPEX_REGRID_DIR.glob("SPEXone_L2_regridded_*_v4_0.parquet"):
+        hit = _REGRID_RES.search(path.name) or _REGRID_LEGACY.search(path.name)
+        if hit:
+            months.add((int(hit.group(1)), int(hit.group(2))))
+    files = [ppe_io.spexone_file(y, m, res) for y, m in sorted(months)]
+    return [f for f in files if f is not None]
+
+
+def _spex_files_for_res_old(res: float) -> List[Path]:  # [AUDIT 2026-11 D8, old]
     files = []
     if not SPEX_REGRID_DIR.is_dir():
         return files
@@ -124,7 +168,7 @@ def _build_spex(res: float = 1.0) -> dict:
     files = _spex_files_for_res(res)
     if not files:
         raise FileNotFoundError(f"no SPEXone regrid files at {res}° under {SPEX_REGRID_DIR}")
-    store = _empty()
+    store = _empty(display_res(res))
     for path in files:
         hit = _REGRID_RES.search(path.name) or _REGRID_LEGACY.search(path.name)
         year, month = int(hit.group(1)), int(hit.group(2))
@@ -153,7 +197,7 @@ def _build_spex_native(year: int, month: int) -> dict:
         raise FileNotFoundError(
             f"no native SPEXone L2 files for {year}-{month:02d} in {SPEX_NATIVE_DIR}"
         )
-    store = _empty()
+    store = _empty(NATIVE_DISPLAY_RES)
     frames = [pd.read_parquet(path) for path in files]
     df = pd.concat(frames, ignore_index=True)
     lon = df["longitude"].to_numpy() if "longitude" in df.columns else df["lon"].to_numpy()
@@ -204,15 +248,24 @@ def _stack(store: dict) -> dict:
     }
     for key in ("aod", "aaod", "ssa", "ae440", "ae865"):
         out[key] = np.stack(store[key])[order]
+    lat_c, lon_c = grid_for(store.get("dres", 1.0))
+    out["lat"], out["lon"] = lat_c, lon_c
     return out
+
+
+def coords(data: dict):
+    """(lat, lon) of a cube; old caches without them are on the 1° grid."""
+    return (np.asarray(data["lat"]) if "lat" in data else LAT,
+            np.asarray(data["lon"]) if "lon" in data else LON)
 
 
 def _cache_path(dataset: str, res: float = 1.0, native: bool = False, year: int = 0, month: int = 0) -> Path:
     CACHE.mkdir(parents=True, exist_ok=True)
+    # [2026-11-21] names carry the display grid (old 1°-only caches are ignored)
     if native:
-        return CACHE / f"spexone_native_{year}_{month:02d}.npz"
+        return CACHE / f"spexone_native_{year}_{month:02d}_g{NATIVE_DISPLAY_RES:g}.npz"
     if dataset == "spexone":
-        return CACHE / f"spexone_{res:g}deg.npz"
+        return CACHE / f"spexone_{res:g}deg_g{display_res(res):g}.npz"
     return CACHE / f"{dataset}_1deg.npz"
 
 
@@ -242,6 +295,10 @@ def cube(
             out = {k: np.array(loaded[k]) for k in loaded.files}
         elif dataset == "spexone":
             path = _cache_path("spexone", res=res)
+            # [AUDIT 2026-11 D8] rebuild when the cache predates a source file
+            srcs = _spex_files_for_res(res)
+            if path.is_file() and srcs and max(f.stat().st_mtime for f in srcs) > path.stat().st_mtime:
+                path.unlink()
             if not path.is_file():
                 built = _build_spex(res)
                 np.savez_compressed(path, **built)
@@ -277,7 +334,7 @@ def gridded(dataset: str, var: str, months: Sequence[int],
             year_months: Optional[Sequence[Tuple[int, int]]] = None,
             res: float = 1.0, mode: str = "regridded",
             year: Optional[int] = None, month: Optional[int] = None) -> np.ndarray:
-    key = VAR_KEY[var]
+    key = _var_key(dataset, var)
     data, keep = _select(dataset, months, year_months, res=res, mode=mode, year=year, month=month)
     with np.errstate(all="ignore"):
         with warnings.catch_warnings():
@@ -343,16 +400,22 @@ def field_payload(
     months = list(months) if months else list(range(1, 13))
     if dataset == "spexone" and mode == "native":
         if len(months) != 1:
-            raise ValueError("native SPEXone overpass uses one calendar month")
+            raise ValueError("Native SPEXone shows one overpass month: pick a single month "
+                             "(and the year) instead of the annual mean")
         month = int(months[0])
-        year = int(year or (2024 if month >= 7 else 2025))
+        year = int(year or (2024 if month >= 6 else 2025))
         grid = gridded(dataset, var, [month], res=res, mode="native", year=year, month=month)
-        label = f"{D.VAR_LABELS.get(var, var)} (native {year}-{month:02d})"
+        lat_c, lon_c = coords(cube(dataset, res=res, mode="native", year=year, month=month))
+        label = f"{D.VAR_LABELS.get(var, var)} (native pixels {year}-{month:02d}, binned {NATIVE_DISPLAY_RES:g}°)"
     else:
         grid = gridded(dataset, var, months, res=res, mode="regridded")
-        label = f"{D.VAR_LABELS.get(var, var)} ({res:g}°)" if dataset == "spexone" else D.VAR_LABELS.get(var, var)
+        lat_c, lon_c = coords(cube(dataset, res=res))
+        dres = display_res(res) if dataset == "spexone" else 1.0
+        label = (f"{D.VAR_LABELS.get(var, var)} ({res:g}° files"
+                 + ("" if dres == res else f", shown on {dres:g}°") + ")"
+                 if dataset == "spexone" else D.VAR_LABELS.get(var, var))
     return D.pack_field(
-        dataset=dataset, var=var, lon=LON, lat=LAT, data=grid, months=months,
+        dataset=dataset, var=var, lon=lon_c, lat=lat_c, data=grid, months=months,
         label=label,
     )
 
@@ -368,7 +431,8 @@ def region_value(
 ) -> float:
     grid = gridded(dataset, var, months, year_months=year_months, res=res)
     import xarray as xr
-    da = xr.DataArray(grid, coords={"lat": LAT, "lon": LON}, dims=("lat", "lon"))
+    lat_c, lon_c = coords(cube(dataset, res=res))
+    da = xr.DataArray(grid, coords={"lat": lat_c, "lon": lon_c}, dims=("lat", "lon"))
     weights = D.region_weights_polygon(da, ring, surface_type=surface_type)
     return D._weighted_mean_2d(grid, np.asarray(weights.values, dtype=float))
 
@@ -380,12 +444,14 @@ def region_mean_payload(dataset, var, ring, months=None, surface_type="all",
     months = list(months) if months else list(range(1, 13))
     if mode == "native":
         month = int(months[0])
-        year = int(year or (2024 if month >= 7 else 2025))
+        year = int(year or (2024 if month >= 6 else 2025))
         grid = gridded(dataset, var, [month], res=res, mode="native", year=year, month=month)
+        lat_c, lon_c = coords(cube(dataset, res=res, mode="native", year=year, month=month))
     else:
         grid = gridded(dataset, var, months, res=res)
+        lat_c, lon_c = coords(cube(dataset, res=res))
     import xarray as xr
-    da = xr.DataArray(grid, coords={"lat": LAT, "lon": LON}, dims=("lat", "lon"))
+    da = xr.DataArray(grid, coords={"lat": lat_c, "lon": lon_c}, dims=("lat", "lon"))
     weights = D.region_weights_polygon(da, ring, surface_type=surface_type)
     w = np.asarray(weights.values, dtype=float)
     return {

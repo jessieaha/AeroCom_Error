@@ -150,7 +150,9 @@ def build_region_weights(root: Path) -> Dict[str, dict]:
     land = _land_mask(lon, lat)
     names = []
     for species in ("bb", "ss", "du"):
-        names.extend(reg.regions_for_species(species))
+        # [AUDIT 2026-11 #2] table builder keeps dashboard boxes
+        # names.extend(reg.regions_for_species(species))
+        names.extend(reg.regions_for_species(species, include_dashboard=True))
     names = list(dict.fromkeys(names))
     weights = {}
     for name in names:
@@ -160,6 +162,8 @@ def build_region_weights(root: Path) -> Dict[str, dict]:
         lon_ok = (lon >= lo0) & (lon <= lo1) if lo0 <= lo1 else (lon >= lo0) | (lon <= lo1)
         lat_ok = (lat >= min(la0, la1)) & (lat <= max(la0, la1))
         mask = lon_ok & lat_ok
+        if box.get("ring"):  # [AUDIT 2026-11 D4] drawn polygon, not its bbox
+            mask = reg.ring_contains(lon, lat, box["ring"])
         surface = box.get("surface_type", "all")
         if surface == "ocean":
             mask = mask & ~land
@@ -225,11 +229,22 @@ def _ratios(fields: Dict[str, np.ndarray]) -> Dict[str, np.ndarray]:
     out["MEC_ss"] = ratio(fields.get("od550ss"), fields.get("loadss"), fields.get("od550ss"))
     out["MEC_so4"] = ratio(fields.get("od550so4"), fields.get("loadso4"), fields.get("od550so4"))
     out["MEC_du"] = ratio(fields.get("od550dust"), fields.get("loaddust"), fields.get("od550dust"))
+    # [AUDIT 2026-11 #4, old] The archived 440-670 nm value was stored under the
+    # 440-550 name, and the archived 550-865 value (time mean of the model's
+    # instantaneous AE) under the name ECHAM uses for AE computed from monthly
+    # mean AODs. ICON native output has no od440/od865, so neither AE_440_550
+    # nor a computed AE_550_865 can be formed.
+    # if fields.get("ANG_440nm_670nm") is not None:
+    #     # Closest archived Angstrom; BB/DU notebooks read this as AE_440_550.
+    #     out["AE_440_550"] = np.where(aod_ok, fields["ANG_440nm_670nm"], np.nan)
+    # if fields.get("ANG_550nm_865nm") is not None:
+    #     out["AE_550_865"] = np.where(aod_ok, fields["ANG_550nm_865nm"], np.nan)
+    # [AUDIT 2026-11 #4] Keep the archived values under their own names, masked
+    # by the same AOD filter (the raw ANG_* columns stay unmasked in EXTENSIVE).
     if fields.get("ANG_440nm_670nm") is not None:
-        # Closest archived Angstrom; BB/DU notebooks read this as AE_440_550.
-        out["AE_440_550"] = np.where(aod_ok, fields["ANG_440nm_670nm"], np.nan)
+        out["ANG_440nm_670nm_f"] = np.where(aod_ok, fields["ANG_440nm_670nm"], np.nan)
     if fields.get("ANG_550nm_865nm") is not None:
-        out["AE_550_865"] = np.where(aod_ok, fields["ANG_550nm_865nm"], np.nan)
+        out["ANG_550nm_865nm_f"] = np.where(aod_ok, fields["ANG_550nm_865nm"], np.nan)
     if od is not None and fields.get("od550dust") is not None:
         out["dust_frac"] = np.where(aod_ok, fields["od550dust"] / od, np.nan)
     return {k: v for k, v in out.items() if v is not None}
@@ -275,6 +290,20 @@ def _one_member(args) -> List[dict]:
                 row[name] = float(values[i]) if np.isfinite(values[i]) else np.nan
             rows.append(row)
     return rows
+
+
+ICON_N_MONTHS = 12  # [AUDIT 2026-11 #5] analysis window = last 12 months
+
+
+def keep_last_months(monthly: pd.DataFrame, n: int = ICON_N_MONTHS) -> pd.DataFrame:
+    """Rows in the last ``n`` distinct months of ``monthly['time']``."""
+    times = pd.to_datetime(monthly["time"])
+    months = sorted(times.dt.to_period("M").unique())
+    if len(months) <= n:
+        return monthly
+    keep = set(months[-n:])
+    log.info("ICON window %s .. %s (dropped %d spin-up months)", months[-n], months[-1], len(months) - n)
+    return monthly.loc[times.dt.to_period("M").isin(keep)].reset_index(drop=True)
 
 
 def _seasonal(monthly: pd.DataFrame) -> pd.DataFrame:
@@ -337,6 +366,10 @@ def extract(members: Optional[Sequence[str]] = None, workers: int = 8,
     monthly = pd.DataFrame(rows)
     if monthly.empty:
         raise SystemExit("ICON extract produced no rows")
+    # [AUDIT 2026-11 #5] The ICON run has 15 months (2024-06 .. 2025-08). The
+    # first 3 are spin-up (user decision 2026-11-21): keep the last 12 only, so
+    # each calendar month appears once in the seasonal mean.
+    monthly = keep_last_months(monthly, ICON_N_MONTHS)
     seasonal = _seasonal(monthly)
     mon_path = cfg.REGIONAL_DIR / "icon2025_regional_monthly.parquet"
     sea_path = cfg.REGIONAL_DIR / "icon2025_regional_seasonal.parquet"

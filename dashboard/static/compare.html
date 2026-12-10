@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Region comparison</title>
+  <!-- [2026-11-23] One-region model-vs-observation comparison. Offline SVG, hover tooltips. -->
+  <style>
+    :root { --bg: #0f1419; --panel: #1a2332; --border: #2d3a4d; --text: #e7ecf3; --muted: #9aa8bc; --accent: #3d8bfd; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); }
+    header { padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
+    header h1 { font-size: 1rem; margin: 0 12px 4px 0; }
+    label.l { display: block; font-size: 0.72rem; color: var(--muted); margin-bottom: 3px; }
+    select, button { background: #0f1419; color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; font-size: 0.85rem; }
+    button { background: var(--accent); border-color: transparent; font-weight: 600; cursor: pointer; }
+    button.sec { background: #243044; }
+    .chk { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 0.82rem; align-items: center; }
+    .chk label { display: flex; gap: 4px; align-items: center; }
+    section { margin: 12px 16px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+    section h2 { font-size: 0.9rem; margin: 0 0 4px; }
+    section p.cap { font-size: 0.76rem; color: var(--muted); margin: 0 0 8px; }
+    .scroll { overflow-x: auto; }
+    svg text { font-family: system-ui, sans-serif; }
+    #tip { position: fixed; z-index: 20; pointer-events: none; display: none; max-width: 30rem; background: #0b1016;
+           border: 1px solid var(--border); border-radius: 6px; padding: 7px 9px; font-size: 0.76rem; line-height: 1.4; }
+    #tip b { color: #fff; }
+    .grid { display: flex; flex-wrap: wrap; gap: 10px; }
+    #key { font-size: 0.74rem; color: var(--muted); columns: 4 16rem; margin-top: 6px; }
+    #notes { font-size: 0.76rem; color: #f0a020; margin: 6px 16px 0; }
+    .hi { stroke-width: 3 !important; stroke-opacity: 1 !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Region comparison: models vs observations</h1>
+    <div><label class="l" for="region">Region</label><select id="region"></select></div>
+    <div><label class="l" for="ae">Ångström pair</label><select id="ae"></select></div>
+    <div><label class="l" for="pr">Precipitation</label><select id="pr"></select></div>
+    <div>
+      <label class="l">Sources</label>
+      <div class="chk" id="sources">
+        <label><input type="checkbox" id="src-all" checked /> <b>select all</b></label>
+      </div>
+    </div>
+    <div>
+      <label class="l">Variables</label>
+      <div class="chk" id="vars"></div>
+    </div>
+    <button id="go" type="button">Draw</button>
+    <button id="reset" class="sec" type="button">Reset</button>
+    <a href="/" style="color:var(--accent);font-size:0.8rem">← map</a>
+    <a href="/plots" style="color:var(--accent);font-size:0.8rem">aggregate plots</a>
+  </header>
+  <div id="notes"></div>
+
+  <section>
+    <h2>Bias heatmap (seasonal mean over the region's season)</h2>
+    <p class="cap">Cell = (model − observation) / observation. PPE columns use the ensemble median; each AeroCom model has its own column (number → name below).
+      Observation = homogenised value when its across-model fit is significant, else raw. Hover a cell for values, the 16–84 % range and the share of members within the retrieval uncertainty.</p>
+    <div class="scroll"><svg id="heat"></svg></div>
+    <div id="key"></div>
+  </section>
+
+  <section>
+    <h2>Monthly cycle</h2>
+    <p class="cap">PPE: median (line) and 16–84 % of members (band) per calendar month. AeroCom: one thin line per model (hover to highlight). Observations: raw monthly regional means
+      (SPEXone Aug 2024–Jul 2025 ●, POLDER 2010 ■, GPCP ▲). Shaded months = analysis season.</p>
+    <div class="grid" id="monthly"></div>
+  </section>
+
+  <section>
+    <h2>Monthly model vs observation</h2>
+    <p class="cap">One point per calendar month. x = paired observation (SPEXone for 2024-25 runs, POLDER for 2010 runs and AeroCom, GPCP for precipitation), y = model.
+      PPE points show the median with the 16–84 % range; AeroCom models are individual points. Dashed = 1:1.</p>
+    <div class="grid" id="scatter"></div>
+  </section>
+  <div id="tip"></div>
+
+  <script>
+    const COLORS = { pd2024: "#d62728", icon2025: "#2ca02c", pd2010: "#1f77b4", AeroCom: "#8a8f98" };
+    const OBSCOL = { SPEXone: "#e6550d", POLDER: "#756bb1", GPCP: "#3182bd" };
+    const PAIR = { pd2024: "SPEXone", icon2025: "SPEXone", pd2010: "POLDER", AeroCom: "POLDER" };
+    const MON = "JFMAMJJASOND";
+    const params = new URLSearchParams(location.search);
+    let data = null;
+    const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    const fmt = (x) => x == null || !Number.isFinite(x) ? "—" : (Math.abs(x) >= 100 || (Math.abs(x) < 0.001 && x !== 0) ? x.toExponential(2) : x.toPrecision(3));
+
+    // ---------------- tooltip
+    const tip = document.getElementById("tip");
+    document.addEventListener("mousemove", (ev) => {
+      const t = ev.target.closest && ev.target.closest("[data-tip]");
+      if (!t) { tip.style.display = "none"; return; }
+      tip.innerHTML = t.getAttribute("data-tip");
+      tip.style.display = "block";
+      const x = Math.min(ev.clientX + 14, window.innerWidth - tip.offsetWidth - 8);
+      const y = Math.min(ev.clientY + 14, window.innerHeight - tip.offsetHeight - 8);
+      tip.style.left = x + "px"; tip.style.top = y + "px";
+    });
+
+    // ---------------- controls
+    function picked(id) { return [...document.querySelectorAll(`#${id} input[data-v]:checked`)].map((e) => e.dataset.v); }
+    function addChecks(boxId, items, labels) {
+      const box = document.getElementById(boxId);
+      for (const it of items) {
+        const l = document.createElement("label");
+        l.innerHTML = `<input type="checkbox" data-v="${it}" checked /> ${esc(labels[it] || it)}`;
+        box.appendChild(l);
+      }
+    }
+    async function init() {
+      const [meta, polys, opts] = await Promise.all([
+        fetch("/api/meta").then((r) => r.json()),
+        fetch("/api/polygons").then((r) => r.json()).catch(() => ({ polygons: [] })),
+        fetch("/api/obsplot_options").then((r) => r.json()),
+      ]);
+      const reg = document.getElementById("region");
+      for (const r of meta.regions) if (r.name !== "global") reg.add(new Option(`${r.name} (${r.surface_type}, months ${r.season_months.join(",")})`, r.name));
+      for (const p of polys.polygons) if (p.has_tables && !meta.regions.some((r) => r.name === p.name)) reg.add(new Option(`${p.name} (drawn)`, p.name));
+      if (params.get("region")) reg.value = params.get("region");
+      const ae = document.getElementById("ae");
+      for (const [k, v] of Object.entries(opts.ae_pairs)) ae.add(new Option(v, k));
+      const pr = document.getElementById("pr");
+      for (const [k, v] of Object.entries(opts.precip_cols)) pr.add(new Option(v, k));
+      addChecks("sources", ["pd2024", "icon2025", "pd2010", "AeroCom"],
+        { pd2024: "ECHAM 2024-25", icon2025: "ICON 2024-25", pd2010: "ECHAM 2010", AeroCom: "AeroCom models" });
+      addChecks("vars", ["AOD", "AAOD", "SSA", "AE", "Pr"], {});
+      const varsBox = document.getElementById("vars");
+      const vAll = document.createElement("label");
+      vAll.innerHTML = '<input type="checkbox" id="var-all" checked /> <b>select all</b>';
+      varsBox.prepend(vAll);
+      // select-all tick boxes
+      for (const [allId, box] of [["src-all", "sources"], ["var-all", "vars"]]) {
+        const all = document.getElementById(allId);
+        all.addEventListener("change", () => {
+          document.querySelectorAll(`#${box} input[data-v]`).forEach((e) => { e.checked = all.checked; });
+          redraw();
+        });
+        document.querySelectorAll(`#${box} input[data-v]`).forEach((e) => e.addEventListener("change", () => {
+          const items = [...document.querySelectorAll(`#${box} input[data-v]`)];
+          all.checked = items.every((x) => x.checked);
+          redraw();
+        }));
+      }
+      document.getElementById("reset").addEventListener("click", () => {
+        document.querySelectorAll("header input[type=checkbox]").forEach((e) => { e.checked = true; });
+        ae.value = "AE_440_550"; pr.value = "precip_acc";
+        load();
+      });
+      document.getElementById("go").addEventListener("click", load);
+      reg.addEventListener("change", load);
+      ae.addEventListener("change", load);
+      pr.addEventListener("change", load);
+      load();
+    }
+
+    async function load() {
+      const q = new URLSearchParams({ region: document.getElementById("region").value,
+        ae_pair: document.getElementById("ae").value, precip_col: document.getElementById("pr").value });
+      document.getElementById("notes").textContent = "Loading…";
+      const res = await fetch("/api/region_compare?" + q);
+      if (!res.ok) { document.getElementById("notes").textContent = (await res.json()).detail; return; }
+      data = await res.json();
+      history.replaceState(null, "", "?region=" + encodeURIComponent(data.region));
+      document.getElementById("notes").textContent = (data.notes || []).join(" · ");
+      redraw();
+    }
+
+    function redraw() {
+      if (!data) return;
+      const src = picked("sources"), vars = picked("vars");
+      drawHeat(src, vars);
+      drawMonthly(src, vars);
+      drawScatter(src, vars);
+    }
+
+    // ---------------- colour scale for bias
+    function biasColor(b) {
+      if (b == null) return "#2a3342";
+      const t = Math.max(-1, Math.min(1, b / 100));
+      const blue = [33, 102, 172], white = [247, 247, 247], red = [178, 24, 43];
+      const c = t < 0 ? blue : red, u = Math.abs(t);
+      return `rgb(${white.map((w, i) => Math.round(w + u * (c[i] - w))).join(",")})`;
+    }
+
+    // ---------------- heatmap
+    function drawHeat(src, vars) {
+      const svg = document.getElementById("heat");
+      const cols = data.columns.filter((c) => src.includes(c.id.split(":")[0]));
+      const rows = data.variables.filter((v) => vars.includes(v.key));
+      const cw = 30, ch = 34, left = 170, top = 54;
+      const w = left + cols.length * cw + 80, h = top + rows.length * ch + 60;
+      svg.setAttribute("width", w); svg.setAttribute("height", h);
+      const cellBy = {};
+      for (const c of data.cells) cellBy[c.var + "|" + c.col] = c;
+      let s = "";
+      cols.forEach((c, j) => {
+        const x = left + j * cw + cw / 2;
+        const pid = c.id.split(":")[0];
+        const lab = c.kind === "ppe" ? c.label.replace(" ", " ") : c.label;
+        s += `<text x="${x}" y="${top - 8}" fill="${COLORS[pid]}" font-size="${c.kind === "ppe" ? 9 : 10}" text-anchor="start"
+               transform="rotate(-45 ${x} ${top - 8})" data-tip="<b>${esc(c.name || c.label)}</b><br>paired with ${esc(c.obs)}">${esc(lab)}</text>`;
+      });
+      rows.forEach((r, i) => {
+        const y = top + i * ch;
+        s += `<text x="${left - 8}" y="${y + ch / 2 + 4}" fill="#e7ecf3" font-size="11" text-anchor="end">${esc(r.label)}</text>`;
+        cols.forEach((c, j) => {
+          const cell = cellBy[r.key + "|" + c.id] || {};
+          const x = left + j * cw;
+          const b = cell.bias_pct;
+          const name = c.name || c.label;
+          const t = `<b>${esc(name)}</b> · ${esc(r.label)}<br>` +
+            (cell.value != null ? `model ${fmt(cell.value)}` + (c.kind === "ppe" ? ` (16–84 %: ${fmt(cell.q16)} – ${fmt(cell.q84)}, n=${cell.n})` : "") : "model: no value") +
+            `<br>${esc(cell.obs || "")} raw ${fmt(cell.obs_raw)} ± ${fmt(cell.obs_unc)}` +
+            (cell.obs_homog != null ? ` · homogenised ${fmt(cell.obs_homog)}` : "") +
+            (cell.obs_used ? `<br>compared with: ${cell.obs_used}` : "") +
+            (b != null ? `<br><b>bias ${b > 0 ? "+" : ""}${b.toFixed(1)} %</b>` : "") +
+            (cell.within_pct != null ? (c.kind === "ppe" ? `<br>${cell.within_pct.toFixed(0)} % of members within obs uncertainty`
+              : `<br>${cell.within_pct > 50 ? "within" : "outside"} obs uncertainty`) : "") +
+            (cell.method ? `<br><span style="color:#9aa8bc">${esc(cell.method)}</span>` : "");
+          s += `<rect x="${x + 1}" y="${y + 1}" width="${cw - 2}" height="${ch - 2}" rx="3" fill="${biasColor(b)}" data-tip="${esc(t)}"/>`;
+          if (b != null) s += `<text x="${x + cw / 2}" y="${y + ch / 2 + 3}" font-size="8.5" text-anchor="middle" fill="${Math.abs(b) > 55 ? "#fff" : "#111"}" pointer-events="none">${b > 0 ? "+" : ""}${b.toFixed(0)}</text>`;
+          else s += `<text x="${x + cw / 2}" y="${y + ch / 2 + 3}" font-size="8" text-anchor="middle" fill="#6b778a" pointer-events="none">·</text>`;
+        });
+      });
+      // colour bar
+      const bx = left, by = top + rows.length * ch + 18;
+      for (let k = 0; k <= 40; k++) {
+        const v = -100 + k * 5;
+        s += `<rect x="${bx + k * 6}" y="${by}" width="6" height="10" fill="${biasColor(v)}"/>`;
+      }
+      s += `<text x="${bx}" y="${by + 24}" font-size="9" fill="#9aa8bc">−100 %</text><text x="${bx + 120}" y="${by + 24}" font-size="9" fill="#9aa8bc" text-anchor="middle">0</text>
+            <text x="${bx + 246}" y="${by + 24}" font-size="9" fill="#9aa8bc" text-anchor="end">+100 % (clipped)</text>`;
+      svg.innerHTML = s;
+      const key = Object.entries(data.aerocom_numbers).map(([m, n]) => `${n}: ${esc(m)}`).join("<br>");
+      document.getElementById("key").innerHTML = src.includes("AeroCom") ? "<b>AeroCom models</b><br>" + key : "";
+    }
+
+    // ---------------- small chart helper
+    function chart(title, xr, yr, opts = {}) {
+      const W = opts.w || 330, H = opts.h || 250, L = 52, R = 10, T = 24, B = 34;
+      const sx = (x) => L + (x - xr[0]) / (xr[1] - xr[0] || 1) * (W - L - R);
+      const sy = (y) => H - B - (y - yr[0]) / (yr[1] - yr[0] || 1) * (H - T - B);
+      let s = `<text x="${L}" y="15" font-size="12" fill="#e7ecf3" font-weight="600">${esc(title)}</text>
+               <rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="#0f1419" stroke="#2d3a4d"/>`;
+      const ticks = (r, n) => { const st = (r[1] - r[0]) / n; return Array.from({ length: n + 1 }, (_, i) => r[0] + i * st); };
+      for (const v of ticks(yr, 4)) s += `<line x1="${L}" x2="${W - R}" y1="${sy(v)}" y2="${sy(v)}" stroke="#1d2633"/><text x="${L - 4}" y="${sy(v) + 3}" font-size="9" fill="#9aa8bc" text-anchor="end">${fmt(v)}</text>`;
+      if (opts.months) {
+        for (let m = 1; m <= 12; m++) s += `<text x="${sx(m)}" y="${H - B + 13}" font-size="9" fill="#9aa8bc" text-anchor="middle">${MON[m - 1]}</text>`;
+      } else {
+        for (const v of ticks(xr, 4)) s += `<text x="${sx(v)}" y="${H - B + 13}" font-size="9" fill="#9aa8bc" text-anchor="middle">${fmt(v)}</text>`;
+      }
+      if (opts.xlabel) s += `<text x="${(L + W - R) / 2}" y="${H - 4}" font-size="10" fill="#9aa8bc" text-anchor="middle">${esc(opts.xlabel)}</text>`;
+      if (opts.ylabel) s += `<text transform="translate(11,${(T + H - B) / 2}) rotate(-90)" font-size="10" fill="#9aa8bc" text-anchor="middle">${esc(opts.ylabel)}</text>`;
+      return { W, H, sx, sy, head: s, L, R, T, B };
+    }
+    function range(vals, pad = 0.06) {
+      const v = vals.filter((x) => x != null && Number.isFinite(x));
+      if (!v.length) return [0, 1];
+      let lo = Math.min(...v), hi = Math.max(...v);
+      if (hi === lo) { lo -= 0.5 * Math.abs(lo || 1); hi += 0.5 * Math.abs(hi || 1); }
+      const p = (hi - lo) * pad;
+      return [lo - p, hi + p];
+    }
+    function svgEl(c, body) {
+      const el = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      el.setAttribute("width", c.W); el.setAttribute("height", c.H);
+      el.innerHTML = c.head + body;
+      return el;
+    }
+    const OBS_PIDS = { SPEXone: "pd2024", POLDER: "pd2010" };
+    const MARK = { pd2024: "circle", icon2025: "circle", pd2010: "square" };
+    function marker(shape, x, y, r, fill, tipHtml, extra = "") {
+      if (shape === "square") return `<rect x="${x - r}" y="${y - r}" width="${2 * r}" height="${2 * r}" fill="${fill}" stroke="#000" stroke-width="0.6" data-tip="${esc(tipHtml)}" ${extra}/>`;
+      if (shape === "tri") return `<path d="M${x},${y - r * 1.2} L${x + r},${y + r * 0.8} L${x - r},${y + r * 0.8}Z" fill="${fill}" stroke="#000" stroke-width="0.6" data-tip="${esc(tipHtml)}" ${extra}/>`;
+      return `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="#000" stroke-width="0.6" data-tip="${esc(tipHtml)}" ${extra}/>`;
+    }
+
+    // ---------------- monthly cycle
+    function drawMonthly(src, vars) {
+      const box = document.getElementById("monthly");
+      box.innerHTML = "";
+      for (const v of data.variables.filter((x) => vars.includes(x.key))) {
+        const e = data.monthly[v.key] || { ppe: {}, aerocom: {}, obs: {} };
+        const all = [];
+        for (const pid of Object.keys(e.ppe)) if (src.includes(pid)) for (const q of Object.values(e.ppe[pid])) all.push(...q);
+        if (src.includes("AeroCom")) for (const m of Object.values(e.aerocom)) all.push(...Object.values(m));
+        for (const [pid, o] of Object.entries(e.obs)) if (pid !== "icon2025" && pid !== "AeroCom") all.push(...Object.values(o.months).map((x) => x[0]));
+        const c = chart(v.label, [0.5, 12.5], range(all), { months: true, ylabel: v.label });
+        let s = "";
+        for (const m of data.season_months || []) s += `<rect x="${c.sx(m - 0.5)}" y="${c.T}" width="${c.sx(1.5) - c.sx(0.5)}" height="${c.H - c.T - c.B}" fill="#ffffff" opacity="0.05"/>`;
+        if (src.includes("AeroCom")) {
+          for (const [model, ms] of Object.entries(e.aerocom)) {
+            const pts = Object.entries(ms).filter(([, y]) => y != null).map(([m, y]) => [Number(m), y]).sort((a, b) => a[0] - b[0]);
+            if (!pts.length) continue;
+            const n = data.aerocom_numbers[model] || "";
+            const tipL = `<b>${n}: ${esc(model)}</b> (AeroCom 2010)<br>` + pts.map(([m, y]) => `${MON[m - 1]} ${fmt(y)}`).join(" · ");
+            s += `<polyline class="aero" points="${pts.map(([m, y]) => `${c.sx(m)},${c.sy(y)}`).join(" ")}" fill="none" stroke="${COLORS.AeroCom}" stroke-width="1" stroke-opacity="0.55"
+                    data-tip="${esc(tipL)}" onmouseover="this.classList.add('hi')" onmouseout="this.classList.remove('hi')"/>`;
+          }
+        }
+        for (const pid of ["pd2024", "icon2025", "pd2010"]) {
+          if (!src.includes(pid) || !e.ppe[pid]) continue;
+          const pts = Object.entries(e.ppe[pid]).map(([m, q]) => [Number(m), q]).filter(([, q]) => q[1] != null).sort((a, b) => a[0] - b[0]);
+          const band = pts.map(([m, q]) => `${c.sx(m)},${c.sy(q[2])}`).concat(pts.slice().reverse().map(([m, q]) => `${c.sx(m)},${c.sy(q[0])}`)).join(" ");
+          s += `<polygon points="${band}" fill="${COLORS[pid]}" opacity="0.18"/>`;
+          s += `<polyline points="${pts.map(([m, q]) => `${c.sx(m)},${c.sy(q[1])}`).join(" ")}" fill="none" stroke="${COLORS[pid]}" stroke-width="2"/>`;
+          for (const [m, q] of pts) s += marker("circle", c.sx(m), c.sy(q[1]), 3, COLORS[pid],
+            `<b>${esc(data.names[pid])}</b> · ${MON[m - 1]}<br>median ${fmt(q[1])}<br>16–84 %: ${fmt(q[0])} – ${fmt(q[2])}`);
+        }
+        for (const [pid, o] of Object.entries(e.obs)) {
+          // icon2025: same SPEXone months as pd2024 (period shifted by one month);
+          // AeroCom: same POLDER 2010 rows as pd2010. Draw each observation once.
+          if (pid === "icon2025" || pid === "AeroCom") continue;
+          const shape = o.obs === "GPCP" ? "tri" : (o.obs === "POLDER" ? "square" : "circle");
+          const col = o.obs === "GPCP" ? (pid === "pd2010" ? "#6baed6" : OBSCOL.GPCP) : OBSCOL[o.obs];
+          for (const [m, val] of Object.entries(o.months)) {
+            if (val[0] == null) continue;
+            s += marker(shape, c.sx(Number(m)), c.sy(val[0]), 4.5, col,
+              `<b>${esc(o.obs)}</b> ${val[2]}-${String(m).padStart(2, "0")}<br>${esc(v.label)} ${fmt(val[0])} (n=${val[1]} ${o.obs === "GPCP" ? "cells" : "pixels"})`);
+          }
+        }
+        box.appendChild(svgEl(c, s));
+      }
+    }
+
+    // ---------------- monthly scatter: obs (x) vs model (y)
+    function drawScatter(src, vars) {
+      const box = document.getElementById("scatter");
+      box.innerHTML = "";
+      for (const v of data.variables.filter((x) => vars.includes(x.key))) {
+        const e = data.monthly[v.key] || { ppe: {}, aerocom: {}, obs: {} };
+        const pts = [];
+        const obsFor = (pid) => (e.obs[pid] || {}).months || {};
+        for (const pid of ["pd2024", "icon2025", "pd2010"]) {
+          if (!src.includes(pid) || !e.ppe[pid]) continue;
+          const ob = obsFor(pid);
+          for (const [m, q] of Object.entries(e.ppe[pid])) {
+            const o = ob[m];
+            if (!o || o[0] == null || q[1] == null) continue;
+            pts.push({ pid, m: Number(m), x: o[0], y: q[1], lo: q[0], hi: q[2], obs: e.obs[pid].obs, year: o[2] });
+          }
+        }
+        if (src.includes("AeroCom")) {
+          const ob = Object.keys(obsFor("AeroCom")).length ? obsFor("AeroCom") : obsFor("pd2010");
+          for (const [model, ms] of Object.entries(e.aerocom)) {
+            for (const [m, y] of Object.entries(ms)) {
+              const o = ob[m];
+              if (!o || o[0] == null || y == null) continue;
+              pts.push({ pid: "AeroCom", model, m: Number(m), x: o[0], y, obs: (e.obs.AeroCom || e.obs.pd2010 || {}).obs, year: o[2] });
+            }
+          }
+        }
+        const xr = range(pts.map((p) => p.x).concat(pts.map((p) => p.y)));
+        const c = chart(v.label, xr, xr, { xlabel: "observation", ylabel: "model" });
+        let s = `<line x1="${c.sx(xr[0])}" y1="${c.sy(xr[0])}" x2="${c.sx(xr[1])}" y2="${c.sy(xr[1])}" stroke="#9aa8bc" stroke-dasharray="4 3"/>`;
+        for (const p of pts.filter((p) => p.pid === "AeroCom")) {
+          const n = data.aerocom_numbers[p.model] || "";
+          s += `<path d="M${c.sx(p.x)},${c.sy(p.y) - 4} L${c.sx(p.x) + 4},${c.sy(p.y)} L${c.sx(p.x)},${c.sy(p.y) + 4} L${c.sx(p.x) - 4},${c.sy(p.y)}Z"
+                  fill="none" stroke="${COLORS.AeroCom}" stroke-width="1"
+                  data-tip="${esc(`<b>${n}: ${p.model}</b> · ${MON[p.m - 1]}<br>model ${fmt(p.y)} · ${p.obs || ""} ${p.year} ${fmt(p.x)}`)}"/>`;
+        }
+        for (const p of pts.filter((p) => p.pid !== "AeroCom")) {
+          if (p.lo != null && p.hi != null) s += `<line x1="${c.sx(p.x)}" x2="${c.sx(p.x)}" y1="${c.sy(p.lo)}" y2="${c.sy(p.hi)}" stroke="${COLORS[p.pid]}" stroke-opacity="0.6"/>`;
+          s += marker(MARK[p.pid], c.sx(p.x), c.sy(p.y), 4, COLORS[p.pid],
+            `<b>${esc(data.names[p.pid])}</b> · ${MON[p.m - 1]}<br>model median ${fmt(p.y)} (16–84 %: ${fmt(p.lo)} – ${fmt(p.hi)})<br>${esc(p.obs)} ${p.year}-${String(p.m).padStart(2, "0")}: ${fmt(p.x)}` +
+            ((data.season_months || []).includes(p.m) ? "<br>in season" : ""));
+        }
+        if (!pts.length) s += `<text x="${c.W / 2}" y="${c.H / 2}" fill="#6b778a" font-size="11" text-anchor="middle">no monthly model/obs pairs</text>`;
+        box.appendChild(svgEl(c, s));
+      }
+    }
+
+    init().catch((e) => { document.getElementById("notes").textContent = "Failed: " + e; });
+  </script>
+</body>
+</html>

@@ -22,6 +22,7 @@ import ppe_io
 AEROCOM_STYLE = dict(s=55, marker="D", facecolors="white", edgecolors="black",
                      linewidths=1.2, zorder=4)
 AEROCOM_LABEL = "AeroCom AP3"
+SHORT_LABEL = {"pd2024": "ECHAM 24-25", "pd2010": "ECHAM 2010", "icon2025": "ICON 24-25"}
 
 
 def show_inline(fig) -> bool:
@@ -61,22 +62,83 @@ class FigureSaver:
         return path
 
 
-def fit_line(x, y, through_origin: bool = False) -> Tuple[float, float, float]:
-    """(slope, intercept, R²). Through the origin R² is uncentered."""
+# [2026-11-24] old version: through the origin it returned the uncentred R²
+# 1 - SS_res / sum(y²), which is close to 1 for any positive data.
+# def fit_line(x, y, through_origin: bool = False) -> Tuple[float, float, float]:
+#     """(slope, intercept, R²). Through the origin R² is uncentered."""
+#     x = np.asarray(x, dtype=float)
+#     y = np.asarray(y, dtype=float)
+#     if len(x) < 2 or not np.any(x):
+#         return np.nan, np.nan, np.nan
+#     if through_origin:
+#         slope = float(np.sum(x * y) / np.sum(x * x))
+#         return slope, 0.0, float(1.0 - np.sum((y - slope * x) ** 2) / np.sum(y ** 2))
+#     lr = linregress(x, y)
+#     return float(lr.slope), float(lr.intercept), float(lr.rvalue ** 2)
+
+
+def fit_stats(x, y, through_origin: bool = False) -> dict:
+    """Least-squares line and goodness of fit from the residuals y - y_hat.
+
+    R²   = 1 - sum (y - y_hat)² / sum (y - mean y)²  (centred, also through the
+           origin; equals Pearson r² with an intercept; negative when the line
+           through the origin does worse than the mean)
+    RMSE = sqrt(sum (y - y_hat)² / n), in the units of y
+    p    = two-sided t test of the slope (dof n-1 through the origin, else n-2)
+    NaN / inf pairs are dropped.
+    """
+    from scipy.stats import t as tdist
     x = np.asarray(x, dtype=float)
     y = np.asarray(y, dtype=float)
-    if len(x) < 2 or not np.any(x):
-        return np.nan, np.nan, np.nan
+    ok = np.isfinite(x) & np.isfinite(y)
+    x, y = x[ok], y[ok]
+    n = len(x)
+    out = dict(n=n, slope=np.nan, intercept=0.0 if through_origin else np.nan, r=np.nan,
+               r2=np.nan, rmse=np.nan, p=np.nan, through_origin=through_origin)
+    if n < 3 or not np.any(x) or np.std(y) == 0:
+        return out
     if through_origin:
-        slope = float(np.sum(x * y) / np.sum(x * x))
-        return slope, 0.0, float(1.0 - np.sum((y - slope * x) ** 2) / np.sum(y ** 2))
-    lr = linregress(x, y)
-    return float(lr.slope), float(lr.intercept), float(lr.rvalue ** 2)
+        slope, intercept, dof = float(np.sum(x * y) / np.sum(x * x)), 0.0, n - 1
+        sxx = float(np.sum(x * x))
+    else:
+        if np.std(x) == 0:
+            return out
+        lr = linregress(x, y)
+        slope, intercept, dof = float(lr.slope), float(lr.intercept), n - 2
+        sxx = float(np.sum((x - x.mean()) ** 2))
+    res = y - (slope * x + intercept)
+    ss_res, ss_tot = float(np.sum(res ** 2)), float(np.sum((y - y.mean()) ** 2))
+    se = np.sqrt(ss_res / dof / sxx) if dof > 0 and sxx > 0 else np.nan
+    out.update(slope=slope, intercept=intercept,
+               r=float(np.corrcoef(x, y)[0, 1]) if np.std(x) > 0 else np.nan,
+               r2=1.0 - ss_res / ss_tot, rmse=float(np.sqrt(ss_res / n)),
+               p=float(2 * tdist.sf(abs(slope / se), dof)) if np.isfinite(se) and se > 0 else 0.0)
+    return out
 
 
-def fit_label(slope: float, intercept: float, r2: float) -> str:
+def fit_line(x, y, through_origin: bool = False) -> Tuple[float, float, float]:
+    """(slope, intercept, R²) with the centred R² of ``fit_stats``.
+
+    Kept as a 3-tuple for existing callers; use ``fit_stats`` for RMSE and p.
+    """
+    s = fit_stats(x, y, through_origin)
+    return s["slope"], s["intercept"], s["r2"]
+
+
+# [2026-11-24] old version without RMSE
+# def fit_label(slope: float, intercept: float, r2: float) -> str:
+#     eq = f"y={slope:.3g}x" if intercept == 0 else f"y={slope:.3g}x{intercept:+.3g}"
+#     return f"{eq}, R²={r2:.2f}"
+def fit_label(slope: float, intercept: float, r2: float, rmse: Optional[float] = None,
+              r: Optional[float] = None) -> str:
+    """'y=ax+b, r=…, R²=…, RMSE=…'. r is the Pearson correlation of the points
+    (independent of the fitted line); R² is the share of variance the drawn
+    line explains (through the origin it can be well below r²)."""
     eq = f"y={slope:.3g}x" if intercept == 0 else f"y={slope:.3g}x{intercept:+.3g}"
-    return f"{eq}, R²={r2:.2f}"
+    txt = f"{eq}, r={r:.2f}, R²={r2:.2f}" if r is not None and np.isfinite(r) else f"{eq}, R²={r2:.2f}"
+    if rmse is not None and np.isfinite(rmse):
+        txt += f", RMSE={rmse:.2g}"
+    return txt
 
 
 def xy(df: pd.DataFrame, region: str, xcol: str, ycol: str,
@@ -138,20 +200,24 @@ def scatter_by_region(
             ax.scatter(x, y, s=16, alpha=0.45, color=st["color"], marker=st["marker"],
                        edgecolors="none", label=f"{st['label']} (n={len(x)})")
             if len(x) >= 3:
-                s, i, r2 = fit_line(x, y, through_origin)
+                # s, i, r2 = fit_line(x, y, through_origin)  # [2026-11-24] + RMSE
+                f_ = fit_stats(x, y, through_origin)
+                s, i, r2 = f_["slope"], f_["intercept"], f_["r2"]
                 xs = np.linspace(np.nanmin(x), np.nanmax(x), 40)
                 ax.plot(xs, s * xs + i, color=st["color"], lw=1.6,
-                        label=f"{st['label']}: {fit_label(s, i, r2)}")
+                        label=f"{st['label']}: {fit_label(s, i, r2, f_['rmse'], r=f_['r'])}")
         if aerocom_df is not None and not aerocom_df.empty:
             xa, ya = xy(aerocom_df, region, xcol, aerocom_ycol or ycol, inverse_y)
             if len(xa):
                 n_drawn += len(xa)
                 ax.scatter(xa, ya, label=f"{AEROCOM_LABEL} (n={len(xa)})", **AEROCOM_STYLE)
                 if len(xa) >= 3:
-                    s, i, r2 = fit_line(xa, ya, through_origin)
+                    # s, i, r2 = fit_line(xa, ya, through_origin)  # [2026-11-24] + RMSE
+                    f_ = fit_stats(xa, ya, through_origin)
+                    s, i, r2 = f_["slope"], f_["intercept"], f_["r2"]
                     xs = np.linspace(np.nanmin(xa), np.nanmax(xa), 40)
                     ax.plot(xs, s * xs + i, color="black", ls="--", lw=1.4,
-                            label=f"{AEROCOM_LABEL}: {fit_label(s, i, r2)}")
+                            label=f"{AEROCOM_LABEL}: {fit_label(s, i, r2, f_['rmse'], r=f_['r'])}")
         for lines, axline in ((obs_x, ax.axvline), (obs_y, ax.axhline)):
             for (pid, r), (val, lab) in (lines or {}).items():
                 if r != region or not np.isfinite(val):
@@ -187,6 +253,10 @@ def density_by_region(
     aerocom_df: Optional[pd.DataFrame] = None,
     aerocom_ycol: Optional[str] = None,
     n_shades: int = 3,
+    fit: bool = False,
+    through_origin: bool = False,
+    model_numbers: Optional[Mapping[str, int]] = None,
+    legend_below: bool = False,
 ):
     """Joint density of the three emission-lifetime PPEs, AeroCom as points.
 
@@ -260,9 +330,28 @@ def density_by_region(
                 ky = gaussian_kde(y)(gy)
                 ax_right.fill_betweenx(gy, ky, color=color, alpha=0.2)
                 ax_right.plot(ky, gy, color=color, lw=1.3)
-            ax.plot([], [], color=color, lw=1.4, label=st["label"])
+            name_ = SHORT_LABEL.get(ppe_id, st["label"]) if legend_below else st["label"]
+            if fit and len(x) >= 3:  # [AUDIT 2026-11] regression + R2 as in scatter_by_region
+                # s_, i_, r2_ = fit_line(x, y, through_origin)  # [2026-11-24] + RMSE
+                f_ = fit_stats(x, y, through_origin)
+                s_, i_, r2_ = f_["slope"], f_["intercept"], f_["r2"]
+                xs_ = np.linspace(0 if through_origin else np.nanmin(x), np.nanmax(x), 40)
+                ax.plot(xs_, s_ * xs_ + i_, color=color, lw=1.6, zorder=5,
+                        label=f"{name_}: {fit_label(s_, i_, r2_, f_['rmse'], r=f_['r'])}")
+            else:
+                ax.plot([], [], color=color, lw=1.4, label=name_)
         if len(xa):
             ax.scatter(xa, ya, label=f"{AEROCOM_LABEL} (n={len(xa)})", **AEROCOM_STYLE)
+            if fit and len(xa) >= 3:
+                # s_, i_, r2_ = fit_line(xa, ya, through_origin)  # [2026-11-24] + RMSE
+                f_ = fit_stats(xa, ya, through_origin)
+                s_, i_, r2_ = f_["slope"], f_["intercept"], f_["r2"]
+                xs_ = np.linspace(0 if through_origin else np.nanmin(xa), np.nanmax(xa), 40)
+                ax.plot(xs_, s_ * xs_ + i_, color="black", ls="--", lw=1.4, zorder=5,
+                        label=f"{AEROCOM_LABEL}: {fit_label(s_, i_, r2_, f_['rmse'], r=f_['r'])}")
+            if model_numbers:
+                sub_a = aerocom_df.loc[aerocom_df["region"] == region]
+                label_models(ax, sub_a, xcol, aerocom_ycol or ycol, model_numbers, inverse_y=inverse_y)
         ax.set_xlim(xlim)
         ax.set_ylim(ylim)
         ax_top.set_xlim(xlim)
@@ -271,7 +360,11 @@ def density_by_region(
         ax.set_ylabel(ylabel)
         ax_top.set_title(region, fontsize=11)
         ax.grid(True, alpha=0.25, zorder=0)
-        ax.legend(fontsize=7, loc="best")
+        if legend_below:  # [2026-11-21] dashboard: legend under the panel, not over the data
+            ax.legend(fontsize=6.8, loc="upper left", bbox_to_anchor=(-0.02, -0.17), frameon=False,
+                      handlelength=1.6, borderaxespad=0.0)
+        else:
+            ax.legend(fontsize=7, loc="best")
         ax_top.tick_params(labelbottom=False, length=0)
         ax_right.tick_params(labelleft=False, length=0)
         for side in ("top", "right", "left"):
@@ -405,3 +498,136 @@ def range_check(df: pd.DataFrame, cols: Sequence[str],
     if not out.empty:
         print(out.to_string(index=False, float_format=lambda v: f"{v:.4g}"))
     return out
+
+
+# ---------------------------------------------------------------------------
+# [AUDIT 2026-11 Step 4] Emergent-constraint helpers (dashboard + notebooks)
+# ---------------------------------------------------------------------------
+# [AUDIT 2026-11] named fit_line_cov: an earlier version of this helper was
+# called fit_line and shadowed the (slope, intercept, R2) fit_line above, which
+# broke scatter_by_region and the notebooks ("too many values to unpack").
+def fit_line_cov(x, y, through_origin: bool = False) -> dict:
+    """OLS fit y = slope * x (+ intercept) across members / models.
+
+    Returns slope, intercept, parameter covariance, r2 and n. NaNs dropped.
+    """
+    x = np.asarray(x, float)
+    y = np.asarray(y, float)
+    ok = np.isfinite(x) & np.isfinite(y)
+    x, y = x[ok], y[ok]
+    n = len(x)
+    out = {"n": n, "slope": np.nan, "intercept": 0.0 if through_origin else np.nan,
+           "cov": None, "r2": np.nan, "rmse": np.nan, "r": np.nan, "p": np.nan,
+           "through_origin": through_origin}
+    k = 1 if through_origin else 2
+    if n < k + 2:
+        return out
+    X = x[:, None] if through_origin else np.column_stack([x, np.ones(n)])
+    beta, *_ = np.linalg.lstsq(X, y, rcond=None)
+    resid = y - X @ beta
+    s2 = float(resid @ resid) / (n - k)
+    cov = s2 * np.linalg.inv(X.T @ X)
+    ss_tot = float(((y - y.mean()) ** 2).sum())
+    out.update(slope=float(beta[0]), intercept=0.0 if through_origin else float(beta[1]),
+               cov=cov, r2=1.0 - float(resid @ resid) / ss_tot if ss_tot > 0 else np.nan,
+               rmse=float(np.sqrt(float(resid @ resid) / n)))  # [2026-11-24] RMSE added
+    # [2026-11-24] Pearson r and the slope t test, as in fit_stats
+    from scipy.stats import t as tdist
+    se = float(np.sqrt(cov[0, 0]))
+    out.update(r=float(np.corrcoef(x, y)[0, 1]) if np.std(x) > 0 and np.std(y) > 0 else np.nan,
+               p=float(2 * tdist.sf(abs(out["slope"] / se), n - k)) if se > 0 else 0.0)
+    return out
+
+
+def constrain_mc(fit: dict, x_obs: float, x_unc: float, n: int = 10000, seed: int = 0) -> dict:
+    """Constrained y at the observed x: Monte Carlo over the fit parameters
+    (OLS covariance) and the observation (normal, sd = ``x_unc``).
+
+    Returns median and the 16 / 84 % quantiles of y.
+    """
+    if fit.get("cov") is None or not np.isfinite(x_obs):
+        return {"x": x_obs, "y": np.nan, "lo": np.nan, "hi": np.nan}
+    rng = np.random.default_rng(seed)
+    beta = [fit["slope"]] if fit["through_origin"] else [fit["slope"], fit["intercept"]]
+    draws = rng.multivariate_normal(beta, fit["cov"], size=n)
+    xs = rng.normal(x_obs, x_unc if np.isfinite(x_unc) else 0.0, size=n)
+    ys = draws[:, 0] * xs + (0.0 if fit["through_origin"] else draws[:, 1])
+    lo, med, hi = np.percentile(ys, [16, 50, 84])
+    return {"x": x_obs, "y": float(fit["slope"] * x_obs + fit["intercept"]),
+            "median": float(med), "lo": float(lo), "hi": float(hi)}
+
+
+def plane_fit(x1, x2, y) -> dict:
+    """OLS plane y = a1 * x1 + a2 * x2 + c (Zhong 2022 Eq. 2: 1/tau = a1 Pr + a2 AE + a3)."""
+    x1, x2, y = (np.asarray(v, float) for v in (x1, x2, y))
+    ok = np.isfinite(x1) & np.isfinite(x2) & np.isfinite(y)
+    x1, x2, y = x1[ok], x2[ok], y[ok]
+    n = len(y)
+    out = {"n": n, "coef": np.full(3, np.nan), "cov": None, "r2": np.nan}
+    if n < 6:
+        return out
+    X = np.column_stack([x1, x2, np.ones(n)])
+    beta, *_ = np.linalg.lstsq(X, y, rcond=None)
+    resid = y - X @ beta
+    s2 = float(resid @ resid) / (n - 3)
+    ss_tot = float(((y - y.mean()) ** 2).sum())
+    out.update(coef=beta, cov=s2 * np.linalg.inv(X.T @ X),
+               r2=1.0 - float(resid @ resid) / ss_tot if ss_tot > 0 else np.nan,
+               predicted=X @ beta, observed=y)
+    return out
+
+
+def plane_constrain_mc(fit: dict, x1_obs, x1_unc, x2_obs, x2_unc, n: int = 10000, seed: int = 0) -> dict:
+    if fit.get("cov") is None or not (np.isfinite(x1_obs) and np.isfinite(x2_obs)):
+        return {"y": np.nan, "lo": np.nan, "hi": np.nan}
+    rng = np.random.default_rng(seed)
+    draws = rng.multivariate_normal(fit["coef"], fit["cov"], size=n)
+    a = rng.normal(x1_obs, x1_unc if np.isfinite(x1_unc) else 0.0, size=n)
+    b = rng.normal(x2_obs, x2_unc if np.isfinite(x2_unc) else 0.0, size=n)
+    ys = draws[:, 0] * a + draws[:, 1] * b + draws[:, 2]
+    lo, med, hi = np.percentile(ys, [16, 50, 84])
+    c = fit["coef"]
+    return {"y": float(c[0] * x1_obs + c[1] * x2_obs + c[2]), "median": float(med),
+            "lo": float(lo), "hi": float(hi)}
+
+
+# ---------------------------------------------------------------------------
+# [AUDIT 2026-11] AeroCom model numbers (as in AAOD_error_attribution.ipynb)
+# ---------------------------------------------------------------------------
+def model_numbers(models) -> Dict[str, int]:
+    """Alphabetical 1..n numbering of model names."""
+    return {m: i for i, m in enumerate(sorted({str(m) for m in models if pd.notna(m)}), start=1)}
+
+
+def label_models(ax, df: pd.DataFrame, xcol: str, ycol: str, numbers: Mapping[str, int],
+                 color: str = "dodgerblue", inverse_y: bool = False) -> None:
+    """Bold model number next to each AeroCom point."""
+    if df is None or df.empty or xcol not in df.columns or ycol not in df.columns:
+        return
+    for _, row in df.iterrows():
+        x, y = float(row[xcol]), float(row[ycol])
+        if inverse_y and y:
+            y = 1.0 / y
+        if not (np.isfinite(x) and np.isfinite(y)):
+            continue
+        n = numbers.get(str(row["model"]))
+        if n is None:
+            continue
+        ax.annotate(str(n), (x, y), xytext=(4, 3), textcoords="offset points", fontsize=8,
+                    fontweight="bold", color=color, clip_on=True, zorder=9)
+
+
+def model_key(fig, numbers: Mapping[str, int], ncol: int = 3, fontsize: float = 8.0,
+              title: str = "AeroCom models") -> None:
+    """List "N:  model" under the axes, in ``ncol`` columns."""
+    if not numbers:
+        return
+    items = [f"{n:2d}:  {m}" for m, n in sorted(numbers.items(), key=lambda kv: kv[1])]
+    rows = int(np.ceil(len(items) / ncol))
+    line_h = fontsize / 72.0 / fig.get_size_inches()[1] * 1.45
+    top = -0.02
+    fig.text(0.01, top, title, ha="left", va="top", fontsize=fontsize + 1, fontweight="bold")
+    for c in range(ncol):
+        chunk = items[c * rows:(c + 1) * rows]
+        fig.text(0.01 + c / ncol, top - 1.6 * line_h, "\n".join(chunk), ha="left", va="top",
+                 fontsize=fontsize, family="monospace")

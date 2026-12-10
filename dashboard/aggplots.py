@@ -52,12 +52,17 @@ NOTEBOOK_FIGURES = {
     ("bb", "column", "scatter"): "combined_AAOD_vs_SSA.png",
 }
 AEROCOM_LONG = {
-    "du": PROJECT_ROOT / "tables" / "regional_seasonal_aggregates_du.parquet",
-    "bb": PROJECT_ROOT / "tables" / "regional_seasonal_aggregates.parquet",
-    "total": PROJECT_ROOT / "tables" / "regional_seasonal_aggregates.parquet",
-    "marine": PROJECT_ROOT / "tables" / "regional_seasonal_aggregates.parquet",
+    # [2026-11-24 storage, old] "du": PROJECT_ROOT / "tables" / "regional_seasonal_aggregates_du.parquet",
+    "du": PROJECT_ROOT / "Data" / "tables" / "regional_seasonal_aggregates_du.parquet",
+    # [2026-11-24 storage, old] "bb": PROJECT_ROOT / "tables" / "regional_seasonal_aggregates.parquet",
+    "bb": PROJECT_ROOT / "Data" / "tables" / "regional_seasonal_aggregates.parquet",
+    # [2026-11-24 storage, old] "total": PROJECT_ROOT / "tables" / "regional_seasonal_aggregates.parquet",
+    "total": PROJECT_ROOT / "Data" / "tables" / "regional_seasonal_aggregates.parquet",
+    # [2026-11-24 storage, old] "marine": PROJECT_ROOT / "tables" / "regional_seasonal_aggregates.parquet",
+    "marine": PROJECT_ROOT / "Data" / "tables" / "regional_seasonal_aggregates.parquet",
 }
-AEROCOM_SS = PROJECT_ROOT / "tables" / "aerocom_ss_seasonal.parquet"
+# [2026-11-24 storage, old] AEROCOM_SS = PROJECT_ROOT / "tables" / "aerocom_ss_seasonal.parquet"
+AEROCOM_SS = PROJECT_ROOT / "Data" / "tables" / "aerocom_ss_seasonal.parquet"
 AEROCOM_EXCLUDE = {
     "GEOS-i33p2-met2010_AP3-CTRL-2010",
     "GISS-ModelE2p1p1-OMA_AP3-CTRL-2010",
@@ -90,7 +95,9 @@ PLOT_DEFS = {
     "bb": {
         "column": _COLUMN,
         "mac_ssa": ("1-SSA", "MAC", True, r"Biomass burning: MAC vs 1 − SSA", False),
-        "mec_ae": ("AE", "MAC", False, r"Biomass burning: MAC vs AE", False),
+        # [AUDIT 2026-11 D9, old] "MEC vs AE" preset plotted MAC for BB
+        # "mec_ae": ("AE", "MAC", False, r"Biomass burning: MAC vs AE", False),
+        "mec_ae": ("AE", "MEC", False, r"Biomass burning: MEC vs AE", False),
         "lifetime_ae": ("AE", "lifetime_BC_OA", False, r"BC+OA lifetime vs AE", False),
         "lifetime_precip": ("AE", "lifetime_BC_OA", False, r"BC+OA lifetime vs AE (precip colour)", False),
         "timeseries": ("month", "od550aer", False, r"BB monthly time series", False),
@@ -244,7 +251,42 @@ def _pivot_aerocom_long(path: Path, regions: Sequence[str]) -> Optional[pd.DataF
     return wide
 
 
+# [2026-11-24 storage, old] AEROCOM_SHARED = PROJECT_ROOT / "tables" / "aerocom_regional_seasonal.parquet"
+AEROCOM_SHARED = PROJECT_ROOT / "Data" / "tables" / "aerocom_regional_seasonal.parquet"
+AEROCOM_DASH = PROJECT_ROOT / "Data" / "PPE_regional" / "aerocom_dashboard_seasonal.parquet"
+
+
 def load_aerocom(species: str, regions: Sequence[str]) -> Tuple[Optional[pd.DataFrame], str]:
+    """[AUDIT 2026-11] AeroCom points from the shared-builder table (same code as
+    the PPE tables; has every registry and registered drawn region, e.g.
+    STPO_AMJ), plus drawn-region AeroCom rows. Regions missing there fall back
+    to the older notebook tables (``_load_aerocom_old``)."""
+    frames, notes = [], []
+    for path in (AEROCOM_SHARED, AEROCOM_DASH):
+        if path.is_file():
+            t = _read_parquet(path)
+            t = t.loc[t["region"].isin(list(regions))].copy()
+            if not t.empty:
+                t["ppe_id"] = "AeroCom"
+                t["model"] = t["model"].astype(str)
+                frames.append(t)
+                notes.append(f"AeroCom from {path.name}")
+    have = set(pd.concat(frames)["region"]) if frames else set()
+    rest = [r for r in regions if r not in have]
+    if rest:
+        old, note_old = _load_aerocom_old(species, rest)
+        if old is not None and not old.empty:
+            frames.append(old)
+            notes.append(f"{note_old} (older tables for {rest})")
+    if not frames:
+        return None, "no AeroCom regional table for these boxes"
+    aero = pd.concat(frames, ignore_index=True, sort=False)
+    aero = aero.drop_duplicates(subset=["model", "region"])
+    notes.append(f"{aero['model'].nunique()} AeroCom models")
+    return _species_alias_frame(aero, species), "; ".join(notes)
+
+
+def _load_aerocom_old(species: str, regions: Sequence[str]) -> Tuple[Optional[pd.DataFrame], str]:
     """AeroCom model points from the tables the notebooks already use."""
     frames = []
     notes = []
@@ -255,7 +297,8 @@ def load_aerocom(species: str, regions: Sequence[str]) -> Tuple[Optional[pd.Data
             if not ss.empty:
                 if "ppe_id" not in ss.columns:
                     ss["ppe_id"] = "AeroCom"
-                optical = PROJECT_ROOT / "tables" / "aerocom_box_sensitivity_seasonal.parquet"
+                # [2026-11-24 storage, old] optical = PROJECT_ROOT / "tables" / "aerocom_box_sensitivity_seasonal.parquet"
+                optical = PROJECT_ROOT / "Data" / "tables" / "aerocom_box_sensitivity_seasonal.parquet"
                 if optical.is_file():
                     opt = _read_parquet(optical)
                     opt = opt.loc[opt["region"].isin(list(regions)) & ~opt["region"].astype(str).str.contains("__")]
@@ -275,8 +318,10 @@ def load_aerocom(species: str, regions: Sequence[str]) -> Tuple[Optional[pd.Data
         paths = [AEROCOM_LONG[species]] if species in AEROCOM_LONG else []
         if species in ("total", "marine"):
             paths = [
-                PROJECT_ROOT / "tables" / "regional_seasonal_aggregates_du.parquet",
-                PROJECT_ROOT / "tables" / "regional_seasonal_aggregates.parquet",
+                # [2026-11-24 storage, old] PROJECT_ROOT / "tables" / "regional_seasonal_aggregates_du.parquet",
+                PROJECT_ROOT / "Data" / "tables" / "regional_seasonal_aggregates_du.parquet",
+                # [2026-11-24 storage, old] PROJECT_ROOT / "tables" / "regional_seasonal_aggregates.parquet",
+                PROJECT_ROOT / "Data" / "tables" / "regional_seasonal_aggregates.parquet",
             ]
         for path in paths:
             wide = _pivot_aerocom_long(path, regions)
@@ -370,7 +415,10 @@ def _obs_marks(species: str, names: Sequence[str], months: Sequence[int], xcol: 
                 continue
             use_months = months or list(range(1, 13))
             try:
-                if xcol in ("AE",) or "lifetime" in ycol:
+                # [AUDIT 2026-11 D10, old] drew the AE value as a vertical line
+                # whenever y was a lifetime, also when x was not AE:
+                # if xcol in ("AE",) or "lifetime" in ycol:
+                if xcol in ("AE",):
                     val = obsmap.region_value(
                         dataset, AE_VAR[species], ring, use_months, surface, year_months,
                     )
@@ -418,7 +466,7 @@ def _spread_point(x: np.ndarray, y: np.ndarray, mode: str):
     return xm, ym, xx.min(), xx.max(), yy.min(), yy.max()
 
 
-def _draw_spread(ax, df, region, xcol, ycol, ppe_ids, style: str, aerocom_df=None):
+def _draw_spread(ax, df, region, xcol, ycol, ppe_ids, style: str, aerocom_df=None, numbers=None):
     if style in ("ppe_std", "ppe_minmax"):
         mode = "std" if style == "ppe_std" else "minmax"
         for ppe_id in ppe_ids:
@@ -438,13 +486,18 @@ def _draw_spread(ax, df, region, xcol, ycol, ppe_ids, style: str, aerocom_df=Non
         if sub.empty or xcol not in sub.columns or ycol not in sub.columns:
             return
         if style == "aerocom_models":
-            for model, g in sub.groupby(sub.get("model", sub.get("ppe_id", pd.Series(["AeroCom"] * len(sub))))):
-                x = g[xcol].to_numpy(float)
-                y = g[ycol].to_numpy(float)
-                ok = np.isfinite(x) & np.isfinite(y)
-                if ok.any():
-                    ax.scatter(x[ok], y[ok], s=28, marker="D", edgecolors="k",
-                               facecolors="none", label=str(model))
+            # [AUDIT 2026-11, old] one legend entry per model name (27 entries):
+            # for model, g in sub.groupby(...):
+            #     ax.scatter(..., label=str(model))
+            # Now: one legend entry, the model number next to each point and the
+            # number -> name key under the figure (pp.model_key), as in
+            # AAOD_error_attribution.ipynb.
+            x = sub[xcol].to_numpy(float)
+            y = sub[ycol].to_numpy(float)
+            ok = np.isfinite(x) & np.isfinite(y)
+            if ok.any():
+                ax.scatter(x[ok], y[ok], label=f"{pp.AEROCOM_LABEL} (n={ok.sum()})", **pp.AEROCOM_STYLE)
+                pp.label_models(ax, sub, xcol, ycol, numbers or pp.model_numbers(sub["model"]))
         else:
             x = sub[xcol].to_numpy(float)
             y = sub[ycol].to_numpy(float)
@@ -481,14 +534,21 @@ def list_plot_columns(species: str) -> List[str]:
 
 
 def list_saved_figures(species: str) -> List[dict]:
+    """[AUDIT 2026-11 D12] notebook figures plus dashboard saves (old filter
+    kept only ppe_* / combined_*, so figures saved from the page never showed)."""
+    out = []
     folder = SPECIES_FIGURE_DIR.get(species, FIGURE_DIR)
-    if not folder.is_dir():
-        return []
-    return [
-        {"name": path.name, "url": f"/figures/{folder.name}/{path.name}"}
-        for path in sorted(folder.glob("*.png"))
-        if path.name.startswith(("ppe_", "combined_"))
-    ]
+    if folder.is_dir():
+        out += [
+            {"name": path.name, "url": f"/figures/{folder.name}/{path.name}"}
+            for path in sorted(folder.glob("*.png"))
+            if path.name.startswith(("ppe_", "combined_", "dashboard_"))
+        ]
+    dash = FIGURE_DIR / species  # obsplots saves here
+    if dash.is_dir():
+        out += [{"name": p.name, "url": f"/figures/dashboard/{species}/{p.name}"}
+                for p in sorted(dash.glob("*.png"))]
+    return out
 
 
 def render(
@@ -599,26 +659,52 @@ def render(
             df, xcol, ycol, names, saver, "plot.png",
             title=title + "  ·  monthly density",
             ppe_ids=ppe_ids, labels=LABELS, aerocom_df=aero,
+            fit=True, through_origin=origin, legend_below=True,  # regression + R2, legend under panel
         )
     elif style in ("ppe_std", "ppe_minmax", "aerocom_std", "aerocom_minmax", "aerocom_models"):
         fig, axes = plt.subplots(1, len(names), figsize=(5 * len(names), 4.4), squeeze=False)
+        numbers = None
+        if style == "aerocom_models" and aero is not None and not aero.empty and {xcol, ycol} <= set(aero.columns):
+            shown = aero.loc[aero["region"].isin(names) & np.isfinite(aero[xcol].astype(float))
+                             & np.isfinite(aero[ycol].astype(float)), "model"]
+            numbers = pp.model_numbers(shown)  # only models drawn in these panels
         for ax, region in zip(axes.ravel(), names):
-            # faint scatter under the spread
+            # faint scatter under the spread, with the regression line + R2 (as in scatter)
             for ppe_id in ppe_ids:
                 st = ppe_io.ppe_style(ppe_id)
                 x, y = _xy(df.loc[df["ppe_id"] == ppe_id], region, xcol, ycol)
                 if len(x):
                     ax.scatter(x, y, s=8, alpha=0.15, color=st["color"], edgecolors="none")
-            _draw_spread(ax, df, region, xcol, ycol, ppe_ids, style, aero)
+                if len(x) >= 3:
+                    # s_, i_, r2_ = pp.fit_line(x, y, origin)  # [2026-11-24] + RMSE
+                    f_ = pp.fit_stats(x, y, origin)
+                    s_, i_, r2_ = f_["slope"], f_["intercept"], f_["r2"]
+                    xs_ = np.linspace(0 if origin else np.nanmin(x), np.nanmax(x), 40)
+                    ax.plot(xs_, s_ * xs_ + i_, color=st["color"], lw=1.5,
+                            label=f"{st['label']}: {pp.fit_label(s_, i_, r2_, f_['rmse'], r=f_['r'])}")
+            if aero is not None and not aero.empty:
+                xa, ya = _xy(aero, region, xcol, ycol)
+                if len(xa) >= 3:
+                    # s_, i_, r2_ = pp.fit_line(xa, ya, origin)  # [2026-11-24] + RMSE
+                    f_ = pp.fit_stats(xa, ya, origin)
+                    s_, i_, r2_ = f_["slope"], f_["intercept"], f_["r2"]
+                    xs_ = np.linspace(0 if origin else np.nanmin(xa), np.nanmax(xa), 40)
+                    ax.plot(xs_, s_ * xs_ + i_, color="black", ls="--", lw=1.4,
+                            label=f"{pp.AEROCOM_LABEL}: {pp.fit_label(s_, i_, r2_, f_['rmse'], r=f_['r'])}")
+            _draw_spread(ax, df, region, xcol, ycol, ppe_ids, style, aero, numbers)
             for lines, axline in ((obs_x, ax.axvline), (obs_y, ax.axhline)):
                 for (pid, r), (val, lab) in (lines or {}).items():
                     if r != region or not np.isfinite(val):
                         continue
                     color = ppe_io.ppe_style(pid)["color"]
                     axline(val, color=color, ls="--", lw=1.2, label=lab)
+            # [AUDIT 2026-11, old] no-op "origin line" (transform=None, data 0..1):
+            # if origin:
+            #     ax.plot([0, 1], [0, 1], transform=ax.get_xaxis_transform()
+            #             if False else None)
             if origin:
-                ax.plot([0, 1], [0, 1], transform=ax.get_xaxis_transform()
-                        if False else None)
+                ax.set_xlim(left=0)
+                ax.set_ylim(bottom=0)
             ax.set_title(region)
             ax.set_xlabel(LABELS.get(xcol, xcol))
             ax.set_ylabel(LABELS.get(ycol, ycol))
@@ -626,6 +712,8 @@ def render(
             ax.legend(fontsize=7)
         fig.suptitle(title + f"  ·  {style}  ·  {note}")
         fig.tight_layout()
+        if numbers:
+            pp.model_key(fig, numbers, ncol=min(4, len(names) + 1))
         fig.savefig(buf, format="png", dpi=120, bbox_inches="tight")
         plt.close(fig)
     else:

@@ -59,8 +59,10 @@ warnings.filterwarnings('ignore', category=RuntimeWarning)
 warnings.filterwarnings('ignore', category=FutureWarning)
 
 MONTHLY_DIR = PROJECT_ROOT / 'Data' / 'AP3_processed_monthly'
-DEFAULT_OUT = PROJECT_ROOT / 'tables' / 'regional_monthly_aggregates_ss.parquet'
-DEFAULT_META = PROJECT_ROOT / 'tables' / 'regional_monthly_aggregates_ss_meta.json'
+# [2026-11-24 storage, old] DEFAULT_OUT = PROJECT_ROOT / 'tables' / 'regional_monthly_aggregates_ss.parquet'
+DEFAULT_OUT = PROJECT_ROOT / 'Data' / 'tables' / 'regional_monthly_aggregates_ss.parquet'
+# [2026-11-24 storage, old] DEFAULT_META = PROJECT_ROOT / 'tables' / 'regional_monthly_aggregates_ss_meta.json'
+DEFAULT_META = PROJECT_ROOT / 'Data' / 'tables' / 'regional_monthly_aggregates_ss_meta.json'
 
 # ---------------------------------------------------------------------------
 # Spatial region definitions (sea-salt notebook regions), decoupled from any

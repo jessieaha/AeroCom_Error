@@ -38,7 +38,8 @@ COLORS = reg.region_colors(REGION_NAMES)
 MAP_MONTHS = sorted({m for cfg in REGIONS.values() for m in cfg["season_months"]})
 
 GPCP_DIR = project_root / "Data" / "Prec"
-AEROCOM_PARQUET = project_root / "tables" / "regional_seasonal_aggregates.parquet"
+# [2026-11-24 storage, old] AEROCOM_PARQUET = project_root / "tables" / "regional_seasonal_aggregates.parquet"
+AEROCOM_PARQUET = project_root / "Data" / "tables" / "regional_seasonal_aggregates.parquet"
 FIGURE_DIR = project_root / "figure" / "PPE_bb"
 TABLE_DIR = ppe_cfg.ANALYSIS_DIR / "bb"
 TABLE_DIR.mkdir(parents=True, exist_ok=True)

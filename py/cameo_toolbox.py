@@ -1444,14 +1444,32 @@ def create_mask_weigth(data, lon_initial, lon_final, lat_initial, lat_final):
                         ((-mask3.lat + dlat / 2 + lat_final) / dlat) *
                         ((lon_final + dlon / 2 - mask3.lon) / dlon))
 
-    mask_low = mask4.where(~((np.abs(lat_initial - mask4.lat) < dlat / 2) &
-                             (lon_initial <= mask4.lon - dlon / 2) &
-                             (lon_final >= mask4.lon + dlon / 2)),
+    # [AUDIT 2026-11 #6, old] mask_low = mask4.where(~((np.abs(lat_initial - mask4.lat) < dlat / 2) &
+    # [AUDIT 2026-11 #6, old]                          (lon_initial <= mask4.lon - dlon / 2) &
+    # [AUDIT 2026-11 #6, old]                          (lon_final >= mask4.lon + dlon / 2)),
+    # [AUDIT 2026-11 #6, old]                        ((mask4.lat + dlat / 2 - lat_initial) / dlat))
+
+    # [AUDIT 2026-11 #6, old] mask_up = mask_low.where(~((np.abs(lat_final - mask_low.lat) < dlat / 2) &
+    # [AUDIT 2026-11 #6, old]                            (lon_initial <= mask_low.lon - dlon / 2) &
+    # [AUDIT 2026-11 #6, old]                            (lon_final >= mask_low.lon + dlon / 2)),
+    # [AUDIT 2026-11 #6, old]                          ((-mask_low.lat + dlat / 2 + lat_final) / dlat))
+
+    # [AUDIT 2026-11 #6] The old top/bottom-row test (commented above) used
+    # ``lon_initial <= lon - dlon/2 & lon_final >= lon + dlon/2``, which is never
+    # true for a box that wraps 0 deg (lon_initial > lon_final), so wrapped boxes
+    # such as outflow_af lost their edge rows. Use a modular test instead: a cell
+    # is fully inside in longitude when its centre lies at least dlon/2 from both
+    # box edges, measured eastward from lon_initial modulo 360.
+    _lon_off = (mask4.lon - lon_initial) % 360
+    _lon_width = (lon_final - lon_initial) % 360
+    if _lon_width == 0 and lon_final != lon_initial:  # e.g. (0, 360): full circle
+        _lon_width = 360.0
+    _lon_full = (_lon_off >= dlon / 2) & (_lon_off <= _lon_width - dlon / 2)
+
+    mask_low = mask4.where(~((np.abs(lat_initial - mask4.lat) < dlat / 2) & _lon_full),
                            ((mask4.lat + dlat / 2 - lat_initial) / dlat))
 
-    mask_up = mask_low.where(~((np.abs(lat_final - mask_low.lat) < dlat / 2) &
-                               (lon_initial <= mask_low.lon - dlon / 2) &
-                               (lon_final >= mask_low.lon + dlon / 2)),
+    mask_up = mask_low.where(~((np.abs(lat_final - mask_low.lat) < dlat / 2) & _lon_full),
                              ((-mask_low.lat + dlat / 2 + lat_final) / dlat))
 
     mask_left = mask_up.where(~((lat_initial <= mask_up.lat - dlat / 2) &
@@ -1965,8 +1983,15 @@ def regional_aggregate(
             norm = weights.where(da_work.notnull()).sum(dim=['lat', 'lon'])
             spatial_result = weighted_field.sum(dim=['lat', 'lon'], skipna=True) / norm.where(norm > 0)
         else:
-            norm = weights.sum(dim=['lat', 'lon'])
-            spatial_result = weighted_field.sum(dim=['lat', 'lon']) / norm
+            # [AUDIT 2026-11 #1, old] The numerator's .sum() skips NaN by default
+            # but the denominator counted every weighted cell, so each NaN cell
+            # inside the region acted as a zero and pulled the mean down.
+            # norm = weights.sum(dim=['lat', 'lon'])
+            # spatial_result = weighted_field.sum(dim=['lat', 'lon']) / norm
+            # [AUDIT 2026-11 #1] Normalise by the weights of the finite cells, the
+            # same rule as regional_aggregates.regional_means (PPE path).
+            norm = weights.where(da_work.notnull()).sum(dim=['lat', 'lon'])
+            spatial_result = weighted_field.sum(dim=['lat', 'lon']) / norm.where(norm > 0)
     else:
         spatial_result = weighted_field.sum(dim=['lat', 'lon'], skipna=skipna)
 

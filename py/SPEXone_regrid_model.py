@@ -315,8 +315,15 @@ def map_model_to_bins(binned):
 # =============================================================================
 # MAIN (one month)
 # =============================================================================
-if os.path.exists(output_parquet):
-    os.remove(output_parquet)
+# [2026-11-21, old] the final file was deleted first and then written chunk by
+# chunk, so readers (dashboard map, obs_homogenize) saw a broken parquet while
+# a regrid ran:
+# if os.path.exists(output_parquet):
+#     os.remove(output_parquet)
+# Now: write <output>.part and rename it over the final name only when complete.
+partial_parquet = output_parquet + ".part"
+if os.path.exists(partial_parquet):
+    os.remove(partial_parquet)
 
 pqwriter = None
 total_in = 0
@@ -351,7 +358,7 @@ for spex_file in spex_files:
     table = pa.Table.from_pandas(df_binned, preserve_index=False)
     if pqwriter is None:
         pqwriter = pq.ParquetWriter(
-            output_parquet, table.schema, use_dictionary=True, compression="snappy"
+            partial_parquet, table.schema, use_dictionary=True, compression="snappy"
         )
     pqwriter.write_table(table)
     print(
@@ -362,6 +369,7 @@ for spex_file in spex_files:
 
 if pqwriter is not None:
     pqwriter.close()
+    os.replace(partial_parquet, output_parquet)  # atomic on the same filesystem
     print(f"Wrote {total_out:,} bins from {total_in:,} pixels → {output_parquet}")
 else:
     print("No output written.")

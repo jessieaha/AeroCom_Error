@@ -25,11 +25,15 @@ from dashboard.polygons import read_status, slugify, status_path
 
 ROOT = Path(__file__).resolve().parent.parent
 SBATCH = Path(__file__).resolve().parent / "aggregate_box.sbatch"
-LOG_DIR = Path("/scratch-shared/jzhang1/logs")
+# LOG_DIR = Path("/scratch-shared/jzhang1/logs")  # [2026-11-24 storage, old]
+LOG_DIR = Path(__file__).resolve().parent.parent / "Data" / "logs"
 
 # What to ask SLURM for. Peak RSS of the aggregate itself is lower; the
 # reservation leaves room for HDF5 decompression and all three ensembles.
-RECOMMEND_MEM_GB = 32
+# [AUDIT 2026-11] the job now also runs AeroCom (31 models) and the obs step
+# RECOMMEND_MEM_GB = 32
+RECOMMEND_MEM_GB = 48
+MAX_MEM_GB = 160  # project cap (2026-11-21): ask before going above
 COMFORT_MEM_GB = 64
 
 MEMORY = {
@@ -87,8 +91,9 @@ def start_local(slug: str) -> dict:
 def submit_slurm(slug: str, mem_gb: int = RECOMMEND_MEM_GB) -> dict:
     slug = slugify(slug)
     mem_gb = int(mem_gb)
-    if mem_gb < 8 or mem_gb > 256:
-        raise ValueError("memory must be between 8 and 256 GB")
+    # [AUDIT 2026-11, old] upper limit 256 GB
+    if mem_gb < 8 or mem_gb > MAX_MEM_GB:
+        raise ValueError(f"memory must be between 8 and {MAX_MEM_GB} GB")
     LOG_DIR.mkdir(parents=True, exist_ok=True)
     _mark(slug, state="queued", where="slurm", message="submitting", memory_gb=mem_gb)
     cmd = [
@@ -121,16 +126,25 @@ def submit_spex_regrid(year: int = 2025, res: float = 1.0) -> dict:
     if res not in (0.1, 0.5, 1.0):
         raise ValueError("SPEXone resolution must be 0.1, 0.5 or 1")
     year = int(year)
+    # [2026-11-21] only months with L2 files (SPEXone starts 2024-06); the old
+    # fixed --array=1-12 made the 2024 Jan-May tasks fail.
+    import re as _re
+    native = ROOT / "Data" / "SPEXone"
+    months = sorted({int(m.group(1)) for p in native.glob(f"Extract*L2*_{year}_*_v4.0.parquet")
+                     if (m := _re.search(rf"_{year}_(\d{{2}})_v4", p.name))})
+    if not months:
+        raise ValueError(f"no SPEXone L2 files for {year} in {native}")
     LOG_DIR.mkdir(parents=True, exist_ok=True)
     env = os.environ.copy()
     env["SPEX_YEAR"] = str(year)
     env["SPEX_RES"] = f"{res:g}"
     cmd = [
         "sbatch", "--parsable",
+        f"--array={','.join(map(str, months))}",
         f"--job-name=spex_{res:g}d_{year}",
         f"--output={LOG_DIR}/spexregrid-%A_%a.out",
         f"--error={LOG_DIR}/spexregrid-%A_%a.err",
-        str(SPEX_SBATCH),
+        str(SPEX_SBATCH), str(year), f"{res:g}",  # [2026-11-21] args, not env
     ]
     try:
         proc = subprocess.run(cmd, check=True, capture_output=True, text=True, env=env)
@@ -144,5 +158,7 @@ def submit_spex_regrid(year: int = 2025, res: float = 1.0) -> dict:
         "slurm_id": job_id,
         "year": year,
         "res": res,
-        "message": f"SPEXone regrid array {job_id} ({res:g}°, {year})",
+        "message": (f"SPEXone regrid array {job_id} ({res:g}°, {year}, months {months}); "
+                    f"files appear as Data/SPEXone_regridded/*_{res:g}deg_v4_0.parquet and the "
+                    f"resolution menu enables {res:g}° when they exist"),
     }

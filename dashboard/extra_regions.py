@@ -19,7 +19,18 @@ import polars as pl
 import PPE_set as cfg
 import regions as reg
 from dashboard.nc_reader import polygon_bounds
-from dashboard.polygons import monthly_path, read_polygon, seasonal_path, slugify
+from dashboard.polygons import (monthly_path, obs_path, read_polygon, sampled_path,
+                                seasonal_path, slugify)
+
+# [AUDIT 2026-11 D1] AeroCom rows from drawn boxes and the obs tables. AeroCom
+# rows used to be appended to the PPE parquet (ppe_id "AeroCom" never existed
+# there before); they now have their own files.
+AEROCOM_DASH = {
+    "monthly": cfg.REGIONAL_DIR / "aerocom_dashboard_monthly.parquet",
+    "seasonal": cfg.REGIONAL_DIR / "aerocom_dashboard_seasonal.parquet",
+}
+OBS_REGIONAL = cfg.REGIONAL_DIR / "obs_regional.parquet"
+OBS_SAMPLED = cfg.REGIONAL_DIR / "obs_sampled.parquet"
 
 CSV_COLUMNS = (
     "name", "surface_type", "lon0", "lon1", "lat0", "lat1",
@@ -83,7 +94,13 @@ def register_polygon(
         )
     bounds = polygon_bounds(spec["ring"])
     lon0, lon1 = _lon_pair(bounds["lon_min"], bounds["lon_max"])
-    months = list(season_months) if season_months else list(range(1, 13))
+    # [AUDIT 2026-11 D3, old] months = list(season_months) if season_months else list(range(1, 13))
+    months = list(season_months or spec.get("season_months") or range(1, 13))
+    if sorted(int(m) for m in months) != sorted(int(m) for m in spec.get("season_months", months)):
+        raise ValueError(
+            f"season {months} differs from the one the tables were built with "
+            f"({spec.get('season_months')}); save the polygon with the new season and rerun"
+        )
     species = tuple(s for s in species if s) or ("du", "ss", "bb", "total", "marine")
     row = {
         "name": name,
@@ -96,7 +113,7 @@ def register_polygon(
         "species": ",".join(species),
         "role": "source",
         "color": "#ff00aa",
-        "note": "drawn polygon; table values use the polygon mask, lon/lat is the bounding box",
+        "note": "drawn polygon; tables use the polygon ring mask, lon/lat is its bounding box",
         "ring": json.dumps(spec["ring"]),
     }
     rows = [r for r in _read_csv_rows() if r.get("name") != name]
@@ -114,16 +131,25 @@ def register_polygon(
         ("seasonal", seasonal_df, cfg.REGIONAL_SEASONAL, icon_s),
     ):
         if "ppe_id" in frame.columns:
-            ppe = frame.filter(pl.col("ppe_id") != "icon2025")
+            # [AUDIT 2026-11 D1, old] ppe = frame.filter(pl.col("ppe_id") != "icon2025")
+            ppe = frame.filter(pl.col("ppe_id").is_in(["pd2024", "pd2010"]))
             icon = frame.filter(pl.col("ppe_id") == "icon2025")
+            aero = frame.filter(pl.col("ppe_id") == "AeroCom")
         else:
-            ppe, icon = frame, frame.clear()
+            ppe, icon, aero = frame, frame.clear(), frame.clear()
         written[label] = {
             "ppe_rows": _merge_table(ppe_path, ppe, name),
             "icon_rows": _merge_table(icon_path, icon, name),
+            "aerocom_rows": _merge_table(AEROCOM_DASH[label], aero, name),
             "ppe_path": str(ppe_path),
             "icon_path": str(icon_path),
+            "aerocom_path": str(AEROCOM_DASH[label]),
         }
+    for label, src, dst in (("obs", obs_path(slug), OBS_REGIONAL),
+                            ("sampled", sampled_path(slug), OBS_SAMPLED)):
+        if src.is_file():
+            frame = pl.read_parquet(src).with_columns(pl.lit(name).alias("region"))
+            written[label] = {"rows": _merge_table(dst, frame, name), "path": str(dst)}
     return {
         "name": name,
         "slug": slug,

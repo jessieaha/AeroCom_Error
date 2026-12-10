@@ -79,7 +79,8 @@ AEROCOM_VARS = (
     "emibc", "emioa", "emidust", "emiso2", "emiss", "emi_SO4", "emi_DMS",
     "precip",
 )
-AEROCOM_SEASONAL = PROJECT_ROOT / "tables" / "aerocom_regional_seasonal.parquet"
+# [2026-11-24 storage, old] AEROCOM_SEASONAL = PROJECT_ROOT / "tables" / "aerocom_regional_seasonal.parquet"
+AEROCOM_SEASONAL = PROJECT_ROOT / "Data" / "tables" / "aerocom_regional_seasonal.parquet"
 
 
 def ens_label(ens_id: int) -> str:
@@ -217,6 +218,13 @@ def derived_fields(ds: xr.Dataset, quality=None) -> Dict[str, xr.DataArray]:
     if aod_f is not None and od870 is not None:
         out["AE_550_870"] = -np.log(aod_f / od870.where(np.isfinite(aod_f))) / np.log(550.0 / 870.0)
 
+    # [AUDIT 2026-11 #4] Archived model AE (time mean of instantaneous AE) on
+    # the same AOD filter, so ECHAM and ICON can be compared on one definition.
+    # It differs from AE_550_865, which is computed from monthly-mean AODs.
+    ang = _get(ds, "ANG_550nm_865nm")
+    if aod_f is not None and ang is not None:
+        out["ANG_550nm_865nm_f"] = ang.where(np.isfinite(aod_f))
+
     bc, oa = _get(ds, "loadbc"), _get(ds, "loadoa")
     if bc is not None and oa is not None:
         out["rBC"] = (bc / (bc + oa)).where((bc + oa) > 0)
@@ -249,11 +257,28 @@ def weights_from_defs(template: xr.DataArray, region_defs: Dict[str, dict]) -> x
     for dim in ("ens", "time"):
         if dim in tpl.dims:
             tpl = tpl.isel({dim: 0}, drop=True)
-    masks = ct.masks_for_regions(tpl, region_defs)
+    # [AUDIT 2026-11 D4] a region with a stored ``ring`` (dashboard polygon) is
+    # masked by the polygon, not its bounding box: build the land/sea mask on
+    # the full longitude circle and multiply by the ring test at cell centres.
+    box_defs = {}
+    for name, rcfg in region_defs.items():
+        if rcfg.get("ring"):
+            b = reg.ring_bounds(rcfg["ring"])
+            box_defs[name] = dict(rcfg, lon_range=(0.0, 360.0), lat_range=(b["lat0"], b["lat1"]))
+        else:
+            box_defs[name] = rcfg
+    masks = ct.masks_for_regions(tpl, box_defs)
+    for name, rcfg in region_defs.items():
+        if rcfg.get("ring"):
+            lon2d, lat2d = np.meshgrid(masks[name].lon.values, masks[name].lat.values)
+            inside = reg.ring_contains(lon2d, lat2d, rcfg["ring"])
+            m = masks[name].transpose("lat", "lon")
+            masks[name] = m * xr.DataArray(inside.astype(float), coords=m.coords, dims=m.dims)
+            masks[name].attrs.update(m.attrs)
     names = list(region_defs)
     stack = []
     for name in names:
-        edge = bool(region_defs[name].get("edge_weighted", False))
+        edge = bool(region_defs[name].get("edge_weighted", False)) and not region_defs[name].get("ring")
         w, _ = ct._spatial_weights(tpl, masks[name], edge_weighted=edge)
         stack.append(np.asarray(w.fillna(0.0).transpose("lat", "lon").values, dtype=np.float64))
     return xr.DataArray(
@@ -282,7 +307,11 @@ def regional_columns(ds: xr.Dataset, weights: xr.DataArray,
     Returns ``{variable: array(ens, time, region)}``. ``ds`` must carry
     dimensions ens, time, lat, lon.
     """
+    # [AUDIT 2026-11 #29, old] only PPE names were kept, so AeroCom-only fields
+    # (od870aer) never reached derived_fields and AE_550_870 was never built.
+    # raw_vars = [v for v in cfg.VAR_MAP if v in ds.data_vars]
     raw_vars = [v for v in cfg.VAR_MAP if v in ds.data_vars]
+    raw_vars += [v for v in AEROCOM_VARS if v in ds.data_vars and v not in raw_vars]
     for derived in ("precip", "stress_water"):
         if derived in ds.data_vars and derived not in raw_vars:
             raw_vars.append(derived)
@@ -443,7 +472,10 @@ def region_defs_from(regions: Optional[Sequence[str]] = None,
             defs = {n: defs[n] for n in regions}
         return defs
     if regions is None and species is not None:
-        names = ["global"] + reg.regions_for_species(species) if "global" in reg.REGIONS else reg.regions_for_species(species)
+        # [AUDIT 2026-11 #2] the table builder keeps building dashboard boxes
+        # names = ["global"] + reg.regions_for_species(species) if "global" in reg.REGIONS else reg.regions_for_species(species)
+        _sp = reg.regions_for_species(species, include_dashboard=True)
+        names = ["global"] + _sp if "global" in reg.REGIONS else _sp
     else:
         names = list(regions) if regions is not None else list(reg.REGIONS)
     missing = [n for n in names if n not in reg.REGIONS]
@@ -627,6 +659,8 @@ def parse_args(argv=None):
     p.add_argument("--burden-scale", type=float, default=None,
                    help="Override PPE_RUNS burden_scale (validation runs)")
     p.add_argument("--out-dir", type=Path, default=cfg.REGIONAL_DIR)
+    p.add_argument("--monthly", action="store_true",
+                   help="AeroCom: write the monthly table (aerocom_regional_monthly.parquet)")
     p.add_argument("--out", type=Path, default=None,
                    help="Seasonal parquet for a one-off build (AeroCom default is tables/)")
     return p.parse_args(argv)
@@ -638,6 +672,7 @@ def main(argv=None) -> int:
         build_regional(
             "aerocom", regions=args.regions, species=args.species,
             models=args.models, quality=args.quality, out_path=args.out,
+            seasonal=not args.monthly,
         )
         return 0
     ppe_ids = args.ppe or available_ppes()

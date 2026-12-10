@@ -196,7 +196,32 @@ TOTAL_EMI = ("emibc", "emidust", "emioa", "emiso2", "emiss")
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
-def regions_for_species(species: str, roles: Optional[Iterable[str]] = None) -> List[str]:
+# [AUDIT 2026-11 #2, old] Dashboard-drawn boxes from extra_regions.csv are merged
+# into REGIONS at import (tagged du,ss,bb, role "source"), so the old helpers
+# below returned them as dust / BB / sea-salt source regions in every notebook.
+# def regions_for_species(species: str, roles: Optional[Iterable[str]] = None) -> List[str]:
+#     """Region names tagged with ``species`` (optionally filtered by role)."""
+#     roles = set(roles) if roles is not None else None
+#     return [
+#         name for name, cfg in REGIONS.items()
+#         if species in cfg["species"]
+#         and name != "global"
+#         and (roles is None or cfg["role"] in roles)
+#     ]
+#
+#
+# def source_regions(species: str) -> List[str]:
+#     return regions_for_species(species, roles=("source",))
+#
+#
+# def outflow_regions(species: str) -> List[str]:
+#     return regions_for_species(species, roles=("outflow",))
+
+
+# [AUDIT 2026-11 #2] Drawn boxes carry origin="dashboard" and are left out
+# unless the caller asks for them (table builders and the dashboard do).
+def regions_for_species(species: str, roles: Optional[Iterable[str]] = None,
+                        include_dashboard: bool = False) -> List[str]:
     """Region names tagged with ``species`` (optionally filtered by role)."""
     roles = set(roles) if roles is not None else None
     return [
@@ -204,15 +229,21 @@ def regions_for_species(species: str, roles: Optional[Iterable[str]] = None) -> 
         if species in cfg["species"]
         and name != "global"
         and (roles is None or cfg["role"] in roles)
+        and (include_dashboard or cfg.get("origin") != "dashboard")
     ]
 
 
-def source_regions(species: str) -> List[str]:
-    return regions_for_species(species, roles=("source",))
+def source_regions(species: str, include_dashboard: bool = False) -> List[str]:
+    return regions_for_species(species, roles=("source",), include_dashboard=include_dashboard)
 
 
-def outflow_regions(species: str) -> List[str]:
-    return regions_for_species(species, roles=("outflow",))
+def outflow_regions(species: str, include_dashboard: bool = False) -> List[str]:
+    return regions_for_species(species, roles=("outflow",), include_dashboard=include_dashboard)
+
+
+def dashboard_regions() -> List[str]:
+    """Names of the boxes merged from extra_regions.csv."""
+    return [n for n, cfg in REGIONS.items() if cfg.get("origin") == "dashboard"]
 
 
 def region_colors(names: Optional[Sequence[str]] = None) -> Dict[str, str]:
@@ -300,10 +331,71 @@ def box_mask(lon, lat, lon_range, lat_range):
     return lon_ok & (lat >= min(lat0, lat1)) & (lat <= max(lat0, lat1))
 
 
+def _unwrap_ring(ring):
+    """Closed ring as an (n, 2) array with continuous longitudes (|dlon| <= 180)."""
+    import numpy as np
+
+    verts = np.asarray(ring, dtype=float)
+    if verts.ndim != 2 or verts.shape[1] != 2 or verts.shape[0] < 3:
+        raise ValueError("ring must be >= 3 [lon, lat] pairs")
+    if not np.allclose(verts[0], verts[-1]):
+        verts = np.vstack([verts, verts[0]])
+    for i in range(1, verts.shape[0]):
+        while verts[i, 0] - verts[i - 1, 0] > 180.0:
+            verts[i, 0] -= 360.0
+        while verts[i, 0] - verts[i - 1, 0] < -180.0:
+            verts[i, 0] += 360.0
+    return verts
+
+
+def ring_contains(lon, lat, ring):
+    """[AUDIT 2026-11 D4] True where points fall inside a lon/lat ring.
+
+    Same rule as ``dashboard.data.points_in_ring``: the ring is unwrapped, and
+    each point is tried at lon, lon+360 and lon-360 so rings crossing 0 deg or
+    180 deg work. Points are tested at their coordinates (cell centres).
+    """
+    import numpy as np
+    from matplotlib.path import Path as MplPath
+
+    verts = _unwrap_ring(ring)
+    lon = np.mod(np.asarray(lon, dtype=float), 360.0)
+    lat = np.asarray(lat, dtype=float)
+    shape = np.broadcast(lon, lat).shape
+    lon, lat = np.broadcast_to(lon, shape).ravel(), np.broadcast_to(lat, shape).ravel()
+    path = MplPath(verts, closed=True)
+    inside = np.zeros(lon.size, dtype=bool)
+    for shift in (0.0, 360.0, -360.0):
+        inside |= path.contains_points(np.column_stack([lon + shift, lat]), radius=1e-9)
+    return inside.reshape(shape)
+
+
+def ring_bounds(ring) -> Dict[str, float]:
+    """[AUDIT 2026-11 D4] lon0/lon1 in 0..360 (lon0 > lon1 means the box wraps 0E)."""
+    verts = _unwrap_ring(ring)
+    west, east = float(verts[:, 0].min()), float(verts[:, 0].max())
+    lon0, lon1 = west % 360.0, east % 360.0
+    if east - west >= 360.0:
+        lon0, lon1 = 0.0, 360.0
+    return {"lon0": lon0, "lon1": lon1,
+            "lat0": float(verts[:, 1].min()), "lat1": float(verts[:, 1].max())}
+
+
+def region_point_mask(lon, lat, cfg: dict):
+    """Box test, or the stored polygon when the region has a ``ring``."""
+    if cfg.get("ring"):
+        return ring_contains(lon, lat, cfg["ring"])
+    return box_mask(lon, lat, cfg["lon_range"], cfg["lat_range"])
+
+
+# [AUDIT 2026-11 D4, old] box only, the stored ring of a drawn region was ignored
+# def in_box(lon360, lat, region: str):
+#     """Boolean mask of points inside a registered region box (no land/sea mask)."""
+#     cfg = REGIONS[region]
+#     return box_mask(lon360, lat, cfg["lon_range"], cfg["lat_range"])
 def in_box(lon360, lat, region: str):
-    """Boolean mask of points inside a registered region box (no land/sea mask)."""
-    cfg = REGIONS[region]
-    return box_mask(lon360, lat, cfg["lon_range"], cfg["lat_range"])
+    """Points inside a registered region (box or stored polygon; no land/sea mask)."""
+    return region_point_mask(lon360, lat, REGIONS[region])
 
 
 def points_in_region(lon, lat, region: str):
@@ -313,7 +405,8 @@ def points_in_region(lon, lat, region: str):
     aggregates (``cameo_toolbox.point_is_land``).
     """
     cfg = REGIONS[region]
-    inside = box_mask(lon, lat, cfg["lon_range"], cfg["lat_range"])
+    # [AUDIT 2026-11 D4, old] inside = box_mask(lon, lat, cfg["lon_range"], cfg["lat_range"])
+    inside = region_point_mask(lon, lat, cfg)
     surface = cfg.get("surface_type", "all")
     if surface not in ("land", "ocean"):
         return inside
@@ -371,10 +464,17 @@ def load_extra_regions(path: Optional[Path] = None) -> None:
                 role=(row.get("role") or "source").strip() or "source",
                 color=(row.get("color") or "#ff00aa").strip() or "#ff00aa",
                 note=(row.get("note") or "drawn polygon from the dashboard").strip(),
+                origin="dashboard",  # [AUDIT 2026-11 #2]
             )
             ring = (row.get("ring") or "").strip()
             if ring:
                 cfg["ring"] = json.loads(ring)
+                # [AUDIT 2026-11 D4] lon0/lon1 written by the dashboard were
+                # min/max of the ring, which flips a box crossing 0E; take the
+                # bounding box from the ring itself.
+                b = ring_bounds(cfg["ring"])
+                cfg["lon_range"] = (b["lon0"], b["lon1"])
+                cfg["lat_range"] = (b["lat0"], b["lat1"])
             REGIONS[name] = cfg
 
 

@@ -60,8 +60,10 @@ import regions as region_registry  # noqa: E402
 warnings.filterwarnings('ignore', category=RuntimeWarning)
 warnings.filterwarnings('ignore', category=FutureWarning)
 
-DEFAULT_OUT = PROJECT_ROOT / 'tables' / 'regional_seasonal_aggregates.parquet'
-DEFAULT_META = PROJECT_ROOT / 'tables' / 'regional_seasonal_aggregates_meta.json'
+# [2026-11-24 storage, old] DEFAULT_OUT = PROJECT_ROOT / 'tables' / 'regional_seasonal_aggregates.parquet'
+DEFAULT_OUT = PROJECT_ROOT / 'Data' / 'tables' / 'regional_seasonal_aggregates.parquet'
+# [2026-11-24 storage, old] DEFAULT_META = PROJECT_ROOT / 'tables' / 'regional_seasonal_aggregates_meta.json'
+DEFAULT_META = PROJECT_ROOT / 'Data' / 'tables' / 'regional_seasonal_aggregates_meta.json'
 MONTHLY_DIR = PROJECT_ROOT / 'Data' / 'AP3_processed_monthly'
 POLDER_PATH = (
     PROJECT_ROOT / 'Data' / 'AP3_POLDER_Collocated'
@@ -84,8 +86,10 @@ DUST_VARIABLES = [
     'loaddust', 'emidust', 'depdust', 'wetdu', 'precip',
 ]
 SPECIES_OUT = {
-    'bb': PROJECT_ROOT / 'tables' / 'regional_seasonal_aggregates.parquet',
-    'du': PROJECT_ROOT / 'tables' / 'regional_seasonal_aggregates_du.parquet',
+    # [2026-11-24 storage, old] 'bb': PROJECT_ROOT / 'tables' / 'regional_seasonal_aggregates.parquet',
+    'bb': PROJECT_ROOT / 'Data' / 'tables' / 'regional_seasonal_aggregates.parquet',
+    # [2026-11-24 storage, old] 'du': PROJECT_ROOT / 'tables' / 'regional_seasonal_aggregates_du.parquet',
+    'du': PROJECT_ROOT / 'Data' / 'tables' / 'regional_seasonal_aggregates_du.parquet',
 }
 
 EXCLUDE_MODELS_DEFAULT = [
@@ -183,7 +187,9 @@ def _in_season(region: str, times: pd.Series) -> pd.Series:
     """Time-slice + optional month-of-year filter for observation rows."""
     cfg = _region_cfg(region)
     t0, t1 = cfg['time_slice']
-    ok = (times >= t0) & (times <= pd.Timestamp(t1) + pd.Timedelta(days=1))
+    # [AUDIT 2026-11 #10, old] "<=" kept 00:00 of the day after the season end
+    # ok = (times >= t0) & (times <= pd.Timestamp(t1) + pd.Timedelta(days=1))
+    ok = (times >= t0) & (times < pd.Timestamp(t1) + pd.Timedelta(days=1))
     months = cfg.get('season_months')
     if months is not None:
         ok &= times.dt.month.isin(list(months))

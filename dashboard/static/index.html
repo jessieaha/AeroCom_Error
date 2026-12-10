@@ -48,6 +48,11 @@
       border-radius: 8px; padding: 10px 12px; box-shadow: 0 4px 16px rgba(0,0,0,.4);
     }
     #pipeline-panel h3 { margin: 0 0 8px; font-size: 0.9rem; }
+    /* [AUDIT 2026-11 Step 5] full-panel flowchart layer over the map */
+    #flow-layer { position: absolute; inset: 0; z-index: 1300; background: var(--bg, #0f1419); display: none; }
+    #flow-layer.on { display: block; }
+    #flow-layer iframe { width: 100%; height: 100%; border: 0; }
+    #flow-layer .bar { position: absolute; top: 8px; right: 12px; z-index: 2; }
     .flow-box {
       border: 1px solid #3d8bfd; border-radius: 6px; padding: 6px 8px; margin: 0;
       font-size: 0.8rem; cursor: pointer; background: #1a2332;
@@ -100,6 +105,15 @@
     .map-legend button { width: auto; padding: 4px 8px; background: #243044; }
     .map-legend label { margin: 0 0 2px; font-size: 0.68rem; }
     .leaflet-container { background: #0a0e14; font: inherit; }
+    /* [2026-11-21] on-map layer box: flowchart switch + line overlays */
+    .map-layers { background: rgba(15,20,25,0.92); border: 1px solid var(--border); border-radius: 8px;
+                  padding: 8px 10px; color: var(--text); width: 190px; box-shadow: 0 2px 8px rgba(0,0,0,.35); }
+    .map-layers .check { margin: 4px 0; font-size: 0.8rem; }
+    .map-layers button.flow { width: 100%; margin: 0 0 6px; padding: 9px 10px; font-size: 0.9rem;
+                              background: #f0a020; color: #10151c; font-weight: 700; }
+    .map-legend select { width: 100%; margin: 0 0 6px; padding: 3px 6px; font-size: 0.78rem; }
+    #cycle-steps { font-size: 0.76rem; color: var(--muted); line-height: 1.45; margin: 0 0 8px; padding-left: 18px; }
+    #cycle-steps b { color: var(--text); }
     .leaflet-image-layer {
       image-rendering: pixelated;
       image-rendering: crisp-edges;
@@ -141,7 +155,16 @@
       <select id="variable"></select>
       <label>Months to average</label>
       <button class="secondary" id="annual-btn" type="button">Annual mean</button>
+      <!-- [2026-11-23] select-all tick box, reset, and a month slider -->
+      <div class="check" style="margin-top:6px"><input type="checkbox" id="months-all" /><label for="months-all" style="margin:0">Select all months</label>
+        <button class="secondary" id="months-reset" type="button" style="width:auto;margin:0 0 0 auto;padding:3px 10px">Reset</button></div>
       <div id="months" class="months"></div>
+      <label for="month-slider">Step through single months <span id="slider-label" style="color:var(--text)"></span></label>
+      <div style="display:flex;gap:6px;align-items:center">
+        <input type="range" id="month-slider" min="1" max="12" step="1" value="1" style="flex:1;padding:0" />
+        <button class="secondary" id="month-play" type="button" style="width:auto;margin:0;padding:3px 10px" title="Play / pause">▶</button>
+      </div>
+      <div class="check"><input type="checkbox" id="slider-fixed" checked /><label for="slider-fixed" style="margin:0">Same colour range for all months</label></div>
       <label for="member">PPE member</label>
       <select id="member">
         <option value="">Ensemble mean</option>
@@ -168,10 +191,12 @@
       <button id="load-btn">Load map</button>
       <button class="secondary" id="save-fig" type="button">Save figure</button>
 
+      <!-- [2026-11-21, old] line overlays and the flowchart switch moved onto the map (top right)
       <h2>Map lines</h2>
       <div class="check"><input type="checkbox" id="show-coast" checked /><label for="show-coast" style="margin:0">Land / sea border</label></div>
       <div class="check"><input type="checkbox" id="show-countries" /><label for="show-countries" style="margin:0">Country borders</label></div>
-      <div class="check"><input type="checkbox" id="show-pipeline" checked /><label for="show-pipeline" style="margin:0">Flowchart layer</label></div>
+      <div class="check"><input type="checkbox" id="show-pipeline" /><label for="show-pipeline" style="margin:0">Flowchart layer (switch map ↔ flowchart)</label></div>
+      -->
       <div id="cell-readout" style="font-size:0.8rem;color:var(--muted);margin-top:6px;">Click the map to read a cell.</div>
 
       <h2>Region boxes</h2>
@@ -180,6 +205,7 @@
       <button class="secondary" id="add-box" type="button">Add box to map</button>
       <ul id="box-list"></ul>
       <button class="secondary" id="plots-btn" type="button">Go to aggregate plots</button>
+      <button class="secondary" id="compare-btn" type="button">Region comparison (interactive)</button>
 
       <h2>Drawn polygon</h2>
       <label for="surface">Surface for drawn polygon</label>
@@ -192,17 +218,22 @@
       <button class="secondary" id="clear-btn">Clear drawing</button>
       <label for="poly-name">Save current polygon</label>
       <input id="poly-name" type="text" placeholder="name for this session" />
+      <!-- [AUDIT 2026-11 D3] season and species are part of the region definition -->
+      <label for="poly-season">Season months (comma-separated, empty = all 12)</label>
+      <input id="poly-season" type="text" placeholder="e.g. 6,7,8,9" />
+      <label for="poly-species">Species tags</label>
+      <input id="poly-species" type="text" value="bb,ss,du,total,marine" />
       <button class="secondary" id="save-poly-btn" disabled>Save polygon</button>
       <label for="saved-poly">Reuse saved polygon</label>
       <select id="saved-poly"><option value="">—</option></select>
-      <button class="secondary" id="cycle-btn" type="button" disabled>Annual cycle</button>
+      <button class="secondary" id="cycle-btn" type="button" disabled>Annual cycle of drawn polygon (right panel)</button>
       <button class="secondary" id="validate-btn" type="button">Model vs observations</button>
       <button class="secondary" id="flow-btn" type="button">Show flowchart</button>
       <p id="mem-note" style="font-size:0.75rem;color:var(--muted);margin:8px 0 0;">
-        A drawn-box aggregate needs about 8 GB and should reserve 32 GB on SLURM (64 GB if a notebook shares the node). The annual cycle of one variable stays near 2 GB.
+        A drawn-box aggregate (ECHAM 2024 + 2010, ICON, AeroCom, SPEXone/POLDER/GPCP homogenisation) reserves 48 GB / 8 CPUs on SLURM. The annual cycle of one variable stays near 2 GB.
       </p>
       <button class="secondary" id="job-local" type="button" disabled>Aggregate on this node</button>
-      <button class="secondary" id="job-slurm" type="button" disabled>Submit SLURM job (32 GB)</button>
+      <button class="secondary" id="job-slurm" type="button" disabled>Submit SLURM job (48 GB)</button>
       <div id="job-status" style="font-size:0.8rem;color:var(--muted);margin-top:6px;"></div>
       <button class="secondary" id="add-pipeline" type="button" disabled>Add polygon to main tables</button>
       <p style="font-size:0.72rem;color:var(--muted);margin:4px 0 0;line-height:1.35;">
@@ -215,6 +246,8 @@
       <div id="result">Draw a polygon, then click “Mean of drawn polygon”.</div>
     </aside>
     <div id="map">
+    <div id="flow-layer"><div class="bar"><button type="button" class="secondary" id="flow-back" style="width:auto;margin:0;padding:3px 10px">Back to map</button></div><iframe id="flow-frame" title="workflow flowchart"></iframe></div>
+    <!-- [AUDIT 2026-11 D13, old] hardcoded path list; replaced by the flowchart layer above -->
     <aside id="pipeline-panel" hidden>
       <h3>Pipeline <button type="button" id="pipeline-close" class="secondary" style="width:auto;margin:0;padding:2px 8px;float:right">Hide</button></h3>
       <p style="font-size:0.75rem;color:var(--muted);margin:0 0 8px;">Hover a box for the path. Click to copy it.</p>
@@ -223,6 +256,20 @@
     </div>
     <aside id="cycle-panel">
       <h2>Annual cycle</h2>
+      <ol id="cycle-steps">
+        <li>Pick <b>dataset</b>, <b>variable</b> (and member) on the left.</li>
+        <li>Pick the <b>region</b> below: the polygon you drew, or any region box.</li>
+        <li>Click <b>Draw annual cycle</b>. Each dot is one calendar month: area-weighted mean inside the region; the band is the spatial standard deviation. Click a dot for its value.</li>
+      </ol>
+      <label for="cycle-region">Region</label>
+      <select id="cycle-region"><option value="__drawn__">Drawn polygon (draw one first)</option></select>
+      <label for="cycle-surface">Surface</label>
+      <select id="cycle-surface">
+        <option value="">region default (box) / sidebar choice (drawn)</option>
+        <option value="all">all</option><option value="land">land</option><option value="ocean">ocean</option>
+      </select>
+      <button type="button" id="cycle-go">Draw annual cycle</button>
+      <div id="cycle-title" style="font-size:0.78rem;margin:8px 0 4px;color:var(--text)"></div>
       <svg id="cycle" viewBox="0 0 280 200" style="width:100%;height:200px;background:#0f1419;border:1px solid var(--border);border-radius:6px"></svg>
       <p id="cycle-caption" style="font-size:0.72rem;color:var(--muted);margin:6px 0 0;line-height:1.35;">
         Area-weighted spatial mean inside the polygon for each calendar month. The band is the spatial standard deviation. Click a month.
@@ -275,12 +322,29 @@
     });
     map.addControl(drawControl);
 
+    // [2026-11-21] layer box at the top right of the map
+    const layersCtl = L.control({ position: "topright" });
+    layersCtl.onAdd = function () {
+      const div = L.DomUtil.create("div", "map-layers");
+      div.innerHTML = `
+        <button type="button" class="flow" id="flow-map-btn" title="Switch between the map and the workflow flowchart">⇄ Show flowchart</button>
+        <div class="check"><input type="checkbox" id="show-coast" checked /><label for="show-coast" style="margin:0">Coastline</label></div>
+        <div class="check"><input type="checkbox" id="show-countries" /><label for="show-countries" style="margin:0">Country borders</label></div>
+        <div class="check"><input type="checkbox" id="show-lakes" /><label for="show-lakes" style="margin:0">Lakes</label></div>
+        <div class="check" style="display:none"><input type="checkbox" id="show-pipeline" /><label for="show-pipeline">Flowchart</label></div>`;
+      L.DomEvent.disableClickPropagation(div);
+      L.DomEvent.disableScrollPropagation(div);
+      return div;
+    };
+    layersCtl.addTo(map);
+
     const legend = L.control({ position: "bottomright" });
     legend.onAdd = function () {
       const div = L.DomUtil.create("div", "map-legend");
       div.innerHTML = `
         <div class="title" id="legend-title">Color scale</div>
-        <div class="bar"></div>
+        <select id="cmap" title="Colour map"><option value="default">default (analysis maps)</option><option value="viridis">viridis</option><option value="coolwarm">coolwarm</option><option value="RdBu_r">RdBu_r</option><option value="plasma">plasma</option><option value="cividis">cividis</option><option value="magma">magma</option><option value="YlOrRd">YlOrRd</option><option value="Blues">Blues</option></select>
+        <div class="bar" id="cbar"></div>
         <div class="ticks"><span id="tick-lo">—</span><span id="tick-mid">—</span><span id="tick-hi">—</span></div>
         <div class="limits">
           <div><label for="cmin">Minimum</label><input id="cmin" type="number" step="any" /></div>
@@ -299,7 +363,12 @@
       const ready = !!(ring && ring.length >= 4);
       document.getElementById("mean-btn").disabled = !ready;
       document.getElementById("save-poly-btn").disabled = !ready;
-      if (ready) setStatus(`Polygon with ${ring.length - 1} vertices ready.`);
+      // [2026-11-21] annual cycle only needs the outline, not a saved polygon
+      document.getElementById("cycle-btn").disabled = !ready;
+      if (ready) {
+        document.getElementById("cycle-region").value = "__drawn__";
+        setStatus(`Polygon with ${ring.length - 1} vertices ready. Annual cycle: right panel.`);
+      }
     }
 
     map.on(L.Draw.Event.CREATED, (e) => {
@@ -418,7 +487,12 @@
       const res = await fetch("/api/polygons", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, ring: state.ring, surface_type: surface }),
+        body: JSON.stringify({
+          name, ring: state.ring, surface_type: surface,
+          season_months: document.getElementById("poly-season").value.split(",").map((x) => parseInt(x, 10))
+            .filter((m) => m >= 1 && m <= 12),
+          species: document.getElementById("poly-species").value.split(",").map((x) => x.trim()).filter(Boolean),
+        }),
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({ detail: res.statusText }));
@@ -437,16 +511,30 @@
     }
 
     async function showAnnual() {
-      if (!state.ring) return;
+      // [2026-11-21] region = drawn polygon or any region box (cycle-region)
+      const pick = document.getElementById("cycle-region").value;
+      let ring = state.ring, surface = document.getElementById("surface").value, rname = "drawn polygon";
+      if (pick !== "__drawn__") {
+        const r = state.meta.regions.find((x) => x.name === pick);
+        if (!r) throw new Error("unknown region " + pick);
+        ring = r.ring; surface = r.surface_type || "all"; rname = r.name;
+      }
+      if (!ring) throw new Error("draw a polygon first, or choose a region box in the list");
+      const surfOverride = document.getElementById("cycle-surface").value;
+      if (surfOverride) surface = surfOverride;
       setStatus("Annual cycle…");
       const ens = document.getElementById("member").value;
+      document.getElementById("cycle-title").textContent =
+        `${currentDs().label} · ${document.getElementById("variable").value} · ${rname} (${surface})` +
+        (ens !== "" ? ` · member ${ens}` : "");
       const body = {
         dataset: currentDataset(),
         var: document.getElementById("variable").value,
-        ring: state.ring,
-        surface_type: document.getElementById("surface").value,
+        ring,
+        surface_type: surface,
       };
       if (ens !== "") body.ens = Number(ens);
+      if (currentDataset() === "aerocom") body.model = document.getElementById("model").value;
       const res = await fetch("/api/annual_cycle", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -471,7 +559,7 @@
       const res = await fetch("/api/jobs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ slug: state.savedSlug, where, mem_gb: 32 }),
+        body: JSON.stringify({ slug: state.savedSlug, where, mem_gb: 48 }),
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({ detail: res.statusText }));
@@ -556,8 +644,21 @@
       [0.8, [250, 187, 0]],
       [1.0, [206, 31, 94]],
     ];
+    // [2026-11-21] extra colour maps (stops from matplotlib); "default" = STOPS above
+    const CMAPS = Object.assign({ default: STOPS }, {"viridis":[[0.0,[68,1,84]],[0.1,[72,36,117]],[0.2,[65,68,135]],[0.3,[53,95,141]],[0.4,[42,120,142]],[0.5,[33,145,140]],[0.6,[34,168,132]],[0.7,[68,191,112]],[0.8,[122,209,81]],[0.9,[189,223,38]],[1.0,[253,231,37]]],"coolwarm":[[0.0,[59,76,192]],[0.1,[89,119,227]],[0.2,[123,159,249]],[0.3,[158,190,255]],[0.4,[192,212,245]],[0.5,[221,220,220]],[0.6,[242,203,183]],[0.7,[247,172,142]],[0.8,[238,132,104]],[0.9,[214,82,68]],[1.0,[180,4,38]]],"RdBu_r":[[0.0,[5,48,97]],[0.1,[32,101,171]],[0.2,[67,147,195]],[0.3,[144,196,221]],[0.4,[209,229,240]],[0.5,[247,246,246]],[0.6,[253,219,199]],[0.7,[243,164,129]],[0.8,[214,96,77]],[0.9,[177,24,43]],[1.0,[103,0,31]]],"plasma":[[0.0,[13,8,135]],[0.1,[65,4,157]],[0.2,[106,0,168]],[0.3,[143,13,164]],[0.4,[177,42,144]],[0.5,[204,71,120]],[0.6,[225,100,98]],[0.7,[242,132,75]],[0.8,[252,166,54]],[0.9,[252,206,37]],[1.0,[240,249,33]]],"cividis":[[0.0,[0,34,78]],[0.1,[8,51,112]],[0.2,[53,69,108]],[0.3,[79,87,108]],[0.4,[102,105,112]],[0.5,[125,124,120]],[0.6,[148,142,119]],[0.7,[174,163,113]],[0.8,[200,184,102]],[0.9,[229,207,82]],[1.0,[254,232,56]]],"magma":[[0.0,[0,0,4]],[0.1,[20,14,54]],[0.2,[59,15,112]],[0.3,[100,26,128]],[0.4,[140,41,129]],[0.5,[183,55,121]],[0.6,[222,73,104]],[0.7,[247,112,92]],[0.8,[254,159,109]],[0.9,[254,207,146]],[1.0,[252,253,191]]],"YlOrRd":[[0.0,[255,255,204]],[0.1,[255,241,169]],[0.2,[254,225,135]],[0.3,[254,202,102]],[0.4,[254,171,73]],[0.5,[253,140,60]],[0.6,[252,91,46]],[0.7,[237,46,33]],[0.8,[212,16,32]],[0.9,[176,0,38]],[1.0,[128,0,38]]],"Blues":[[0.0,[247,251,255]],[0.1,[227,238,249]],[0.2,[208,225,242]],[0.3,[183,212,234]],[0.4,[148,196,223]],[0.5,[106,174,214]],[0.6,[74,152,201]],[0.7,[46,126,188]],[0.8,[23,100,171]],[0.9,[8,74,145]],[1.0,[8,48,107]]]});
+    function currentStops() {
+      const sel = document.getElementById("cmap");
+      return CMAPS[(sel && sel.value) || "default"] || STOPS;
+    }
+    function paintColorbar() {
+      const stops = currentStops();
+      const bar = document.getElementById("cbar");
+      if (bar) bar.style.background = "linear-gradient(90deg," +
+        stops.map(([t, c]) => `rgb(${c[0]},${c[1]},${c[2]}) ${(t * 100).toFixed(0)}%`).join(",") + ")";
+    }
     function colorAt(t) {
       t = Math.max(0, Math.min(1, t));
+      const STOPS = currentStops();
       for (let i = 0; i < STOPS.length - 1; i++) {
         const [a, ca] = STOPS[i], [b, cb] = STOPS[i + 1];
         if (t <= b) {
@@ -655,15 +756,24 @@
           }
           return j === nlat - 1 ? lat[j] + (lat[j] - lat[j - 1]) / 2 : (lat[j] + lat[j + 1]) / 2;
         };
+        // [2026-11-21] cull cells outside the view before projecting them, so
+        // 0.25° fields (native SPEXone, ~1 M cells) redraw quickly.
+        const vb = map.getBounds().pad(0.05);
+        const vW = vb.getWest(), vE = vb.getEast(), vS = vb.getSouth(), vN = vb.getNorth();
+        const wE = new Float64Array(nlon), eE = new Float64Array(nlon);
+        for (let i = 0; i < nlon; i++) { wE[i] = lonEdge(i, "w"); eE[i] = lonEdge(i, "e"); }
         for (const shift of [-360, 0, 360]) {
+          if (wE[0] + shift > vE || eE[nlon - 1] + shift < vW) continue;
           for (let j = 0; j < nlat; j++) {
             const north = latEdge(j, "n");
             const south = latEdge(j, "s");
+            if (Math.min(north, south) > vN || Math.max(north, south) < vS) continue;
             for (let i = 0; i < nlon; i++) {
+              const west = wE[i] + shift;
+              const east = eE[i] + shift;
+              if (east < vW || west > vE) continue;
               const v = values[j * nlon + i];
               if (!Number.isFinite(v)) continue;
-              const west = lonEdge(i, "w") + shift;
-              const east = lonEdge(i, "e") + shift;
               const p1 = map.latLngToContainerPoint([north, west]);
               const p2 = map.latLngToContainerPoint([south, east]);
               const x = Math.min(p1.x, p2.x);
@@ -758,7 +868,17 @@
       if (read) read.textContent = text;
     });
 
+    // [AUDIT 2026-11 D13] the flowchart is a layer (iframe of /flow) over the map
     async function syncPipeline() {
+      const layer = document.getElementById("flow-layer");
+      const on = document.getElementById("show-pipeline").checked;
+      layer.classList.toggle("on", on);
+      const frame = document.getElementById("flow-frame");
+      if (on && !frame.src) frame.src = "/flow?embed=1";
+    }
+
+    // [AUDIT 2026-11 D13, old] list of 8 hardcoded boxes
+    async function syncPipelineOld() {
       const panel = document.getElementById("pipeline-panel");
       const on = document.getElementById("show-pipeline").checked;
       panel.hidden = !on;
@@ -900,13 +1020,25 @@
     function selectAnnual() {
       state.months = new Set(currentDs().months || []);
       paintMonths();
+      syncMonthsAll();
     }
 
+    // [2026-11-21] lines are drawn on three world copies (lon −360, 0, +360),
+    // like the field canvas, so they stay continuous when the map is panned.
+    function shiftCoords(c, dx) {
+      return typeof c[0] === "number" ? [c[0] + dx, c[1]] : c.map((x) => shiftCoords(x, dx));
+    }
     async function loadGeo(url, style) {
       const res = await fetch(url);
       if (!res.ok) throw new Error(url + " " + res.status);
       const gj = await res.json();
-      return L.geoJSON(gj, { pane: "borders", style }).addTo(map);
+      const feats = [];
+      for (const dx of [-360, 0, 360]) {
+        for (const f of gj.features) {
+          feats.push({ ...f, geometry: { ...f.geometry, coordinates: shiftCoords(f.geometry.coordinates, dx) } });
+        }
+      }
+      return L.geoJSON({ type: "FeatureCollection", features: feats }, { pane: "borders", style, interactive: false }).addTo(map);
     }
 
     async function syncBorders() {
@@ -929,6 +1061,14 @@
       if (!wantCountries && state.countryLayer) {
         map.removeLayer(state.countryLayer);
         state.countryLayer = null;
+      }
+      const wantLakes = document.getElementById("show-lakes").checked;
+      if (wantLakes && !state.lakeLayer) {
+        state.lakeLayer = await loadGeo("/static/geo/lakes.geojson", { color: "#7fc8ff", weight: 0.9, fill: false });
+      }
+      if (!wantLakes && state.lakeLayer) {
+        map.removeLayer(state.lakeLayer);
+        state.lakeLayer = null;
       }
     }
 
@@ -998,7 +1138,19 @@
       }
     }
 
+    function fillCycleRegions() {
+      const sel = document.getElementById("cycle-region");
+      sel.innerHTML = '<option value="__drawn__">Drawn polygon (draw one first)</option>';
+      for (const r of state.meta.regions) {
+        const opt = document.createElement("option");
+        opt.value = r.name;
+        opt.textContent = `${r.name} (${r.surface_type})`;
+        sel.appendChild(opt);
+      }
+    }
+
     function fillBoxes() {
+      fillCycleRegions();
       const sel = document.getElementById("box-pick");
       sel.innerHTML = "";
       for (const r of state.meta.regions) {
@@ -1121,9 +1273,121 @@
       fillMembers();
       selectAnnual();
     });
-    document.getElementById("annual-btn").addEventListener("click", selectAnnual);
+    document.getElementById("annual-btn").addEventListener("click", () => { selectAnnual(); syncMonthsAll(); });
+
+    // ---- [2026-11-23] months: select-all tick box, reset, slider over single months
+    function syncMonthsAll() {
+      const avail = currentDs().months || [];
+      document.getElementById("months-all").checked = avail.length > 0 && avail.every((m) => state.months.has(m));
+    }
+    document.getElementById("months-all").addEventListener("change", (e) => {
+      state.months = e.target.checked ? new Set(currentDs().months || []) : new Set();
+      paintMonths();
+    });
+    document.getElementById("months-reset").addEventListener("click", () => {
+      stopPlay();
+      selectAnnual();
+      syncMonthsAll();
+      setStatus("Months reset to the annual mean.");
+    });
+    document.getElementById("months").addEventListener("click", () => setTimeout(syncMonthsAll, 0));
+
+    function stackKey() {
+      const ds = currentDataset();
+      return [ds, document.getElementById("variable").value, document.getElementById("member").value,
+        ds === "aerocom" ? document.getElementById("model").value : "",
+        ds === "spexone" ? document.getElementById("spex-mode").value + document.getElementById("spex-res").value + document.getElementById("spex-year").value : ""].join("|");
+    }
+    async function getStack() {
+      if (state.stack && state.stack.key === stackKey()) return state.stack;
+      const ds = currentDataset();
+      const params = new URLSearchParams({ dataset: ds, var: document.getElementById("variable").value });
+      const ens = document.getElementById("member").value;
+      if (ens !== "") params.set("ens", ens);
+      if (ds === "aerocom") params.set("model", document.getElementById("model").value);
+      if (ds === "spexone") {
+        params.set("spex_mode", document.getElementById("spex-mode").value);
+        params.set("spex_res", document.getElementById("spex-res").value);
+        params.set("spex_year", document.getElementById("spex-year").value);
+      }
+      setStatus("Loading every month once for the slider…");
+      const res = await fetch("/api/field_stack?" + params.toString());
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({ detail: res.statusText }));
+        throw new Error(err.detail || res.statusText);
+      }
+      state.stack = { key: stackKey(), ...(await res.json()) };
+      return state.stack;
+    }
+    async function showSliderMonth() {
+      const m = Number(document.getElementById("month-slider").value);
+      document.getElementById("slider-label").textContent = MONTHS[m - 1];
+      state.months = new Set([m]);
+      paintMonths();
+      syncMonthsAll();
+      const native = currentDataset() === "spexone" && document.getElementById("spex-mode").value === "native";
+      if (native) { await loadField(); return; }  // one overpass month per request
+      const st = await getStack();
+      const payload = st.fields[String(m)];
+      if (!payload) { setStatus(`${MONTHS[m - 1]}: no data for this dataset`); return; }
+      if (document.getElementById("slider-fixed").checked && !document.getElementById("ckeep").checked) {
+        document.getElementById("cmin").value = String(st.zmin);
+        document.getElementById("cmax").value = String(st.zmax);
+        state.field = payload;
+        state.values = decodeField(payload.values_b64, payload.shape[0], payload.shape[1]);
+        paintField();
+      } else {
+        renderField(payload);
+      }
+      setStatus(`${plainLabel(payload.label)} · ${MONTHS[m - 1]} · slider (colour ${fmt(Number(document.getElementById("cmin").value))} to ${fmt(Number(document.getElementById("cmax").value))})`);
+    }
+    let sliderTimer = null;
+    document.getElementById("month-slider").addEventListener("input", () => {
+      clearTimeout(sliderTimer);
+      sliderTimer = setTimeout(() => showSliderMonth().catch((e) => setStatus("Slider: " + e.message)), 120);
+    });
+    let playTimer = null;
+    function stopPlay() {
+      if (playTimer) clearInterval(playTimer);
+      playTimer = null;
+      document.getElementById("month-play").textContent = "▶";
+    }
+    document.getElementById("month-play").addEventListener("click", async () => {
+      if (playTimer) { stopPlay(); return; }
+      try { await showSliderMonth(); } catch (e) { setStatus("Slider: " + e.message); return; }
+      document.getElementById("month-play").textContent = "❚❚";
+      playTimer = setInterval(() => {
+        const sl = document.getElementById("month-slider");
+        sl.value = String(Number(sl.value) % 12 + 1);
+        showSliderMonth().catch((e) => { stopPlay(); setStatus("Slider: " + e.message); });
+      }, 1200);
+    });
     document.getElementById("show-coast").addEventListener("change", () => {
       syncBorders().catch((e) => setStatus(e.message));
+    });
+    document.getElementById("show-lakes").addEventListener("change", () => {
+      syncBorders().catch((e) => setStatus(e.message));
+    });
+    document.getElementById("cmap").addEventListener("change", () => {
+      paintColorbar();
+      if (state.field) paintField();
+    });
+    paintColorbar();
+    document.getElementById("flow-map-btn").addEventListener("click", () => {
+      document.getElementById("show-pipeline").checked = true;
+      syncPipeline();
+    });
+    // [2026-11-21] native SPEXone is one overpass month: switch to a single month
+    document.getElementById("spex-mode").addEventListener("change", () => {
+      if (document.getElementById("spex-mode").value !== "native") return;
+      const pick = selectedMonths().length === 1 ? selectedMonths()[0] : 8;
+      state.months = new Set([pick]);
+      paintMonths();
+      document.getElementById("spex-year").value = pick >= 6 ? document.getElementById("spex-year").value : "2025";
+      setStatus("Native SPEXone shows one overpass month: pick a month (and year), then Load map. Pixels are binned to 0.25°.");
+    });
+    document.getElementById("cycle-go").addEventListener("click", () => {
+      showAnnual().catch((e) => setStatus("Annual cycle: " + e.message));
     });
     document.getElementById("show-countries").addEventListener("change", () => {
       syncBorders().catch((e) => setStatus(e.message));
@@ -1171,6 +1435,13 @@
         document.getElementById("compare-list").textContent = e.message;
       }
     });
+    document.getElementById("flow-back").addEventListener("click", () => {
+      document.getElementById("show-pipeline").checked = false;
+      syncPipeline();
+    });
+    // keep clicks / wheel on the layer from reaching Leaflet
+    L.DomEvent.disableClickPropagation(document.getElementById("flow-layer"));
+    L.DomEvent.disableScrollPropagation(document.getElementById("flow-layer"));
     document.getElementById("pipeline-close").addEventListener("click", () => {
       document.getElementById("show-pipeline").checked = false;
       document.getElementById("pipeline-panel").hidden = true;
@@ -1233,6 +1504,10 @@
       state.boxes[name] = region;
       drawBoxes();
     });
+    document.getElementById("compare-btn").addEventListener("click", () => {
+      const first = Object.keys(state.boxes)[0] || state.savedName || "";
+      window.open("/compare" + (first ? "?region=" + encodeURIComponent(first) : ""), "region-compare");
+    });
     document.getElementById("plots-btn").addEventListener("click", () => {
       const names = Object.keys(state.boxes);
       const q = names.length ? ("?regions=" + encodeURIComponent(names.join(","))) : "";
@@ -1260,6 +1535,12 @@
       const ens = document.getElementById("member").value;
       if (ens !== "") body.ens = Number(ens);
       if (currentDataset() === "aerocom") body.model = document.getElementById("model").value;
+      body.cmap = document.getElementById("cmap").value;
+      if (currentDataset() === "spexone") {
+        body.spex_mode = document.getElementById("spex-mode").value;
+        body.spex_res = Number(document.getElementById("spex-res").value);
+        body.spex_year = Number(document.getElementById("spex-year").value);
+      }
       setStatus("Saving figure…");
       const res = await fetch("/api/figure.png", {
         method: "POST",

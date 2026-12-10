@@ -2,7 +2,8 @@
 # Submit PPE AAOD attribution on a compute node (not the login node).
 set -euo pipefail
 PROJECT_ROOT="/home/jzhang1/AeroCom_Error"
-mkdir -p /scratch-shared/jzhang1/logs /scratch-shared/jzhang1/PPE_AAOD
+# [2026-11-24 storage, old] mkdir -p /scratch-shared/jzhang1/logs /scratch-shared/jzhang1/PPE_AAOD
+mkdir -p /gpfs/home4/jzhang1/AeroCom_Error/Data/logs /gpfs/home4/jzhang1/AeroCom_Error/Data/PPE_ensemble/_scratch_misc/PPE_AAOD
 mkdir -p "${PROJECT_ROOT}/Data/PPE_AAOD" "${PROJECT_ROOT}/Data/PPE_AAOD/scratch" \
          "${PROJECT_ROOT}/figure/PPE_AAOD"
 cd "${PROJECT_ROOT}"

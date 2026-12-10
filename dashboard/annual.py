@@ -57,8 +57,11 @@ def _by_calendar_month(months: Sequence[int], means, stds, counts):
     return rows
 
 
-def _ppe_annual(dataset: str, var: str, ring, surface: str, ens: Optional[int]):
-    da = D._select_time(D._get_ppe_field(dataset, var), list(range(1, 13)))
+def _ppe_annual(dataset: str, var: str, ring, surface: str, ens: Optional[int],
+                model: Optional[str] = None):
+    # [2026-11-21] AeroCom: one model, same weights and reduction as a PPE member
+    field_da = D._get_aerocom_field(model, var) if dataset == "aerocom" else D._get_ppe_field(dataset, var)
+    da = D._select_time(field_da, list(range(1, 13)))
     tpl = da.isel({d: 0 for d in da.dims if d in ("ens", "time")}, drop=True)
     weights = np.asarray(D.region_weights_polygon(tpl, ring, surface).values, dtype=np.float64)
     months = pd.to_datetime(da.time.values).month.to_numpy()
@@ -97,11 +100,12 @@ def _obs_annual(dataset: str, var: str, ring, surface: str):
     import xarray as xr
     from dashboard.grid import LAT, LON
     data = obsmap.cube(dataset)
-    key = obsmap.VAR_KEY[var]
+    key = obsmap._var_key(dataset, var)
     rows_m, rows_mean, rows_std, rows_n = [], [], [], []
     # One representative grid for the weights.
     sample = np.asarray(data[key][0], dtype=float)
-    da = xr.DataArray(sample, coords={"lat": LAT, "lon": LON}, dims=("lat", "lon"))
+    lat_c, lon_c = obsmap.coords(data)
+    da = xr.DataArray(sample, coords={"lat": lat_c, "lon": lon_c}, dims=("lat", "lon"))
     weights = np.asarray(D.region_weights_polygon(da, ring, surface).values, dtype=np.float64)
     for i, month in enumerate(data["month"]):
         grid = np.asarray(data[key][i], dtype=float)
@@ -137,6 +141,9 @@ def _icon_annual(var: str, ring, surface: str, ens: Optional[int]):
             raise KeyError(f"{var} missing for ICON member {member}")
         data, time = opened
     months = [int(t) // 100 % 100 for t in time]
+    # [2026-11-21] last 12 months only (first 3 = spin-up, as icon_regional)
+    if len(months) > 12:
+        data, months = data[-12:], months[-12:]
     means, stds, counts = [], [], []
     for i in range(data.shape[0]):
         mean, std, n = spatial_mean_std(data[i], weights)
@@ -146,19 +153,23 @@ def _icon_annual(var: str, ring, surface: str, ens: Optional[int]):
     return _by_calendar_month(months, means, stds, counts)
 
 
-def annual_cycle(dataset: str, var: str, ring, surface_type: str = "all", ens: Optional[int] = None) -> dict:
+def annual_cycle(dataset: str, var: str, ring, surface_type: str = "all", ens: Optional[int] = None,
+                 model: Optional[str] = None) -> dict:
     surface = surface_type or "all"
     if dataset in ("pd2024", "pd2010", "aerocom"):
-        if dataset == "aerocom":
-            raise ValueError("pick one AeroCom model on the map; the annual cycle uses a PPE or an observation")
-        rows = _ppe_annual(dataset, var, ring, surface, ens)
-        note = "Spatial mean and spatial standard deviation of the ensemble-mean map" if ens is None else f"Member {ens}"
+        if dataset == "aerocom" and not model:
+            raise ValueError("choose the AeroCom model on the left first")
+        rows = _ppe_annual(dataset, var, ring, surface, None if dataset == "aerocom" else ens, model)
+        note = (f"AeroCom model {model}, 2010" if dataset == "aerocom" else
+                "Spatial mean and spatial standard deviation of the ensemble-mean map" if ens is None else f"Member {ens}")
     elif dataset in ("spexone", "polder"):
         rows = _obs_annual(dataset, var, ring, surface)
         note = "Spatial mean and spatial standard deviation of the 1° monthly map"
     elif dataset == "icon2025":
         rows = _icon_annual(var, ring, surface, ens)
-        note = f"ICON member {0 if ens is None else int(ens)}. Spatial spread on the native grid."
+        note = (f"ICON member {0 if ens is None else int(ens)}"
+                + (" (ensemble mean not computed here: 392 native files; pick a member)" if ens is None else "")
+                + ". Last 12 months (2024-09..2025-08). Spatial spread on the native grid.")
     else:
         raise ValueError(f"unknown dataset {dataset}")
     return {

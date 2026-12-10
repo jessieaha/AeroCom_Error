@@ -15,6 +15,9 @@ from __future__ import annotations
 
 import sys
 import threading
+import uuid as _uuid  # [2026-11-24] fit-statistics tokens
+
+import numpy as np
 from pathlib import Path
 from typing import List, Optional
 
@@ -49,6 +52,8 @@ class PolygonRequest(BaseModel):
     name: str
     ring: List[List[float]]
     surface_type: str = "all"
+    season_months: Optional[List[int]] = None  # [AUDIT 2026-11 D3]
+    species: Optional[List[str]] = None
 
 
 class AnnualRequest(BaseModel):
@@ -57,12 +62,13 @@ class AnnualRequest(BaseModel):
     ring: List[List[float]]
     surface_type: str = "all"
     ens: Optional[int] = None
+    model: Optional[str] = None  # AeroCom model
 
 
 class JobRequest(BaseModel):
     slug: str
     where: str = "slurm"
-    mem_gb: int = 32
+    mem_gb: int = 48  # [AUDIT 2026-11] job also runs AeroCom + obs
 
 
 class FigureRequest(BaseModel):
@@ -74,6 +80,10 @@ class FigureRequest(BaseModel):
     vmax: float
     ens: Optional[int] = None
     model: Optional[str] = None
+    cmap: str = "default"
+    spex_mode: str = "regridded"
+    spex_res: float = 1.0
+    spex_year: Optional[int] = None
 
 
 @app.post("/api/figure.png")
@@ -82,7 +92,8 @@ def figure_png(body: FigureRequest):
     try:
         png = render_figure(
             body.dataset, body.var, body.months, body.rings,
-            body.vmin, body.vmax, ens=body.ens, model=body.model,
+            body.vmin, body.vmax, ens=body.ens, model=body.model, cmap=body.cmap,
+            spex_mode=body.spex_mode, spex_res=body.spex_res, spex_year=body.spex_year,
         )
     except Exception as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -201,6 +212,87 @@ def plot_png(
     return Response(content=png, media_type="image/png", headers=headers)
 
 
+@app.get("/api/obsplot.png")
+def obsplot_png(
+    kind: str = Query(..., description="mac_ssa | mec_ae | lifetime_ae | lifetime_ae_pr | model_obs"),
+    species: str = Query(...),
+    regions: str = Query(...),
+    ae_pair: Optional[str] = Query(None),
+    sources: str = Query("pd2024,icon2025,pd2010,AeroCom"),
+    layers: str = Query("band,homog,constrained"),
+    inverse: int = Query(1, description="1: plot 1/tau, 0: tau"),
+    precip_col: str = Query("precip_acc"),
+    save: int = Query(0),
+):
+    """[AUDIT 2026-11 Step 4] Seasonal species plots with observation layers."""
+    from dashboard import obsplots
+    names = [r.strip() for r in regions.split(",") if r.strip()]
+    try:
+        with _PLOT_LOCK:
+            png, saved, note, rows = obsplots.render(
+                kind, species, names, ae_pair=ae_pair or None,
+                sources=[x for x in sources.split(",") if x],
+                layers=[x for x in layers.split(",") if x],
+                inverse=bool(inverse), precip_col=precip_col, save=bool(save),
+            )
+            fit_rows = obsplots.last_fit_stats()
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    headers = {"X-Plot-Note": note[:900].encode("latin-1", "replace").decode("latin-1")}
+    if saved is not None:
+        headers["X-Saved-Path"] = str(saved)
+    if rows:
+        import json as _json
+        headers["X-Constrained"] = _json.dumps(rows, default=float)[:3500]
+    # [2026-11-24] fit statistics of every drawn line: fetched by token (too big for a header)
+    token = _uuid.uuid4().hex[:12]
+    _FIT_STATS[token] = fit_rows
+    while len(_FIT_STATS) > 32:
+        _FIT_STATS.pop(next(iter(_FIT_STATS)))
+    headers["X-Fit-Token"] = token
+    return Response(content=png, media_type="image/png", headers=headers)
+
+
+_FIT_STATS: dict = {}
+
+
+@app.get("/api/fitstats/{token}")
+def fit_stats(token: str):
+    """[2026-11-24] n, slope, intercept, Pearson r, R², RMSE, p of every line in a preset plot."""
+    if token not in _FIT_STATS:
+        raise HTTPException(status_code=404, detail="unknown or expired token")
+    clean = lambda v: (None if isinstance(v, float) and not np.isfinite(v) else
+                       (float(v) if isinstance(v, (np.floating, np.integer)) else v))
+    return [{k: clean(v) for k, v in r.items()} for r in _FIT_STATS[token]]
+
+
+@app.get("/api/obsplot_options")
+def obsplot_options():
+    from dashboard import obsplots
+    return {"kinds": list(obsplots.KINDS), "ae_pairs": {k: v[0] for k, v in obsplots.AE_PAIRS.items()},
+            "default_ae": obsplots.DEFAULT_AE, "sources": list(obsplots.SOURCES),
+            "precip_cols": obsplots.PRECIP_COLS, "pairing": obsplots.PAIR}
+
+
+@app.get("/api/polygons")
+def list_polygons():
+    """[AUDIT 2026-11] saved drawn polygons and whether their tables exist."""
+    import json as _json
+    from dashboard import polygons as P
+    out = []
+    for path in sorted(P.CACHE.glob("*.json")):
+        if path.name.endswith("_status.json"):
+            continue
+        try:
+            spec = _json.loads(path.read_text())
+        except Exception:
+            continue
+        slug = spec.get("slug", path.stem)
+        out.append({**spec, "has_tables": P.seasonal_path(slug).is_file(),
+                    "has_obs": P.obs_path(slug).is_file()})
+    return {"polygons": out}
+
+
 @app.get("/api/resources")
 def resources():
     from dashboard.jobs import MEMORY
@@ -211,7 +303,7 @@ def resources():
 def save_polygon(body: PolygonRequest):
     from dashboard.polygons import save_polygon as _save
     try:
-        return _save(body.name, body.ring, body.surface_type)
+        return _save(body.name, body.ring, body.surface_type, body.season_months, body.species)
     except Exception as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -220,7 +312,7 @@ def save_polygon(body: PolygonRequest):
 def annual_cycle(body: AnnualRequest):
     from dashboard.annual import annual_cycle as _cycle
     try:
-        return _cycle(body.dataset, body.var, body.ring, body.surface_type, body.ens)
+        return _cycle(body.dataset, body.var, body.ring, body.surface_type, body.ens, body.model)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except Exception as exc:
@@ -279,6 +371,23 @@ def field(
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
+@app.get("/api/field_stack")
+def field_stack(
+    dataset: str = Query(...), var: str = Query(...),
+    ens: Optional[int] = Query(None), model: Optional[str] = Query(None),
+    spex_mode: str = Query("regridded"), spex_res: float = Query(1.0),
+    spex_year: Optional[int] = Query(None),
+):
+    """[2026-11-23] All months of one field for the map month slider."""
+    try:
+        return D.field_stack(dataset, var, ens=ens, model=model, spex_mode=spex_mode,
+                             spex_res=spex_res, spex_year=spex_year)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
 class SpexRegridRequest(BaseModel):
     year: int = 2025
     res: float = 1.0
@@ -311,27 +420,69 @@ def spex_regrid(body: SpexRegridRequest):
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
+# [AUDIT 2026-11 D13, old] @app.get("/api/pipeline")
+# [AUDIT 2026-11 D13, old] def pipeline_paths():
+# [AUDIT 2026-11 D13, old]     """Absolute paths shown on the pipeline map overlay."""
+# [AUDIT 2026-11 D13, old]     root = ROOT
+# [AUDIT 2026-11 D13, old]     try:
+# [AUDIT 2026-11 D13, old]         from dashboard import iconmap
+# [AUDIT 2026-11 D13, old]         icon_path = str(iconmap._root())
+# [AUDIT 2026-11 D13, old]     except Exception:
+# [AUDIT 2026-11 D13, old]         icon_path = str(root / "Data" / "ICON")
+# [AUDIT 2026-11 D13, old]     return {
+# [AUDIT 2026-11 D13, old]         "nodes": [
+# [AUDIT 2026-11 D13, old]             {"id": "spex_l2", "label": "SPEXone L2", "path": str(root / "Data" / "SPEXone")},
+# [AUDIT 2026-11 D13, old]             {"id": "spex_regrid", "label": "SPEXone regridded", "path": str(root / "Data" / "SPEXone_regridded")},
+# [AUDIT 2026-11 D13, old]             {"id": "polder", "label": "POLDER", "path": str(root / "Data" / "AP3_POLDER_Collocated")},
+# [AUDIT 2026-11 D13, old]             {"id": "ensemble", "label": "PPE ensemble NetCDF", "path": "/scratch-shared/jzhang1/PPE"},
+# [AUDIT 2026-11 D13, old]             {"id": "icon", "label": "ICON-HAM", "path": icon_path},
+# [AUDIT 2026-11 D13, old]             {"id": "regional", "label": "Regional parquet", "path": str(root / "Data" / "PPE_regional")},
+# [AUDIT 2026-11 D13, old]             {"id": "polygons", "label": "Drawn-box tables", "path": str(root / "dashboard" / "cache" / "polygons")},
+# [AUDIT 2026-11 D13, old]             {"id": "figures", "label": "Figures", "path": str(root / "figure")},
+# [AUDIT 2026-11 D13, old]         ],
+# [AUDIT 2026-11 D13, old]     }
+
+
 @app.get("/api/pipeline")
-def pipeline_paths():
-    """Absolute paths shown on the pipeline map overlay."""
-    root = ROOT
+def pipeline_graph():
+    """[AUDIT 2026-11 Step 5] Workflow graph; paths come from the config modules."""
+    from dashboard import pipeline_graph as PG
+    g = PG.graph()
+    for n in g["nodes"]:
+        n["path"] = n["paths"][0] if n["paths"] else ""
+    return g
+
+
+@app.get("/api/pipeline/node/{node_id}")
+def pipeline_node(node_id: str):
+    """Variables (headers / schemas), name mapping and wavelength matrix for one node."""
+    from dashboard import pipeline_graph as PG
     try:
-        from dashboard import iconmap
-        icon_path = str(iconmap._root())
-    except Exception:
-        icon_path = str(root / "Data" / "ICON")
-    return {
-        "nodes": [
-            {"id": "spex_l2", "label": "SPEXone L2", "path": str(root / "Data" / "SPEXone")},
-            {"id": "spex_regrid", "label": "SPEXone regridded", "path": str(root / "Data" / "SPEXone_regridded")},
-            {"id": "polder", "label": "POLDER", "path": str(root / "Data" / "AP3_POLDER_Collocated")},
-            {"id": "ensemble", "label": "PPE ensemble NetCDF", "path": "/scratch-shared/jzhang1/PPE"},
-            {"id": "icon", "label": "ICON-HAM", "path": icon_path},
-            {"id": "regional", "label": "Regional parquet", "path": str(root / "Data" / "PPE_regional")},
-            {"id": "polygons", "label": "Drawn-box tables", "path": str(root / "dashboard" / "cache" / "polygons")},
-            {"id": "figures", "label": "Figures", "path": str(root / "figure")},
-        ],
-    }
+        return PG.node_detail(node_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=f"unknown node {exc}") from exc
+
+
+@app.get("/api/region_compare")
+def region_compare(region: str = Query(...), ae_pair: str = Query("AE_440_550"),
+                   precip_col: str = Query("precip_acc")):
+    """[2026-11-23] One-region heatmap / monthly cycle / scatter data for /compare."""
+    from dashboard import region_compare as RC
+    try:
+        with _PLOT_LOCK:
+            return RC.payload(region, ae_pair=ae_pair, precip_col=precip_col)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/compare")
+def compare_page():
+    return FileResponse(STATIC / "compare.html")
+
+
+@app.get("/flow")
+def flow_page():
+    return FileResponse(STATIC / "flow.html")
 
 
 @app.post("/api/region_mean")

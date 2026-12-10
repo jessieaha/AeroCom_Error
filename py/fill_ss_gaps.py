@@ -25,7 +25,8 @@ from regional_aggregates import weights_from_defs
 ROOT = Path(cfg.get_run("pd2010")["root"])
 PD2010 = ROOT / "PD" if (ROOT / "PD").is_dir() else ROOT
 AERO_DIR = cfg.PROJECT_ROOT / "Data" / "AP3_processed_monthly"
-AERO_OUT = cfg.PROJECT_ROOT / "tables" / "aerocom_ss_seasonal.parquet"
+# [2026-11-24 storage, old] AERO_OUT = cfg.PROJECT_ROOT / "tables" / "aerocom_ss_seasonal.parquet"
+AERO_OUT = cfg.PROJECT_ROOT / "Data" / "tables" / "aerocom_ss_seasonal.parquet"
 SEASONAL = cfg.REGIONAL_SEASONAL
 SS_REGIONS = ("SPO_DJF", "SAO_SOND")
 LOADSS_SCALE = cfg.BURDEN_STREAM_FACTOR["loadss"]

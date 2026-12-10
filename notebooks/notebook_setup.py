@@ -562,9 +562,14 @@ def normalize_precipitation_units(precip_ds):
     return aerocom_data.normalize_precipitation_units(precip_ds)
 
 
-def normalize_dataset_time(ds, var_hint=None):
+# [AUDIT 2026-11 #13, old] ``year`` was never a parameter, so the locals()
+# lookup was always None and a year could not be passed.
+# def normalize_dataset_time(ds, var_hint=None):
+#     import aerocom_data
+#     year = locals()["year"] if "year" in locals() else None
+#     return aerocom_data.normalize_dataset_time(ds, var_hint=var_hint, year=year)
+def normalize_dataset_time(ds, var_hint=None, year=None):
     import aerocom_data
-    year = locals()["year"] if "year" in locals() else None
     return aerocom_data.normalize_dataset_time(ds, var_hint=var_hint, year=year)
 
 

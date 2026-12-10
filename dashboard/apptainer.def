@@ -1,0 +1,30 @@
+Bootstrap: docker
+From: python:3.13-slim
+
+# [2026-11-24] Image for the dashboard (and the py/ pipeline it calls).
+# Versions pinned to the working .venv-1. The repo is NOT copied in: it is
+# bind-mounted at run time, so code changes need no rebuild.
+#   dashboard/run_dashboard.sh build-image      # -> Data/containers/dashboard.sif
+
+%labels
+    Purpose AeroCom_Error dashboard (FastAPI + xarray + matplotlib)
+
+%environment
+    export MPLBACKEND=Agg
+    export HDF5_USE_FILE_LOCKING=FALSE
+    export PYTHONUNBUFFERED=1
+
+%post
+    export PIP_NO_CACHE_DIR=1
+    apt-get update && apt-get install -y --no-install-recommends libgeos-c1v5 libproj25 proj-data \
+        && rm -rf /var/lib/apt/lists/* || true
+    pip install --upgrade pip
+    pip install \
+        fastapi==0.165.0 uvicorn==0.54.0 pydantic==2.14.4 starlette==1.10.0 \
+        numpy==2.4.6 pandas==3.0.5 pyarrow==25.0.1 scipy==1.17.1 \
+        xarray==2026.7.0 netCDF4==1.7.4 h5netcdf==1.8.1 cftime==1.6.5 dask==2026.7.1 \
+        matplotlib==3.11.1 Cartopy==0.25.0 shapely==2.1.2 pyproj==3.7.2 pyshp
+    python -c "import fastapi, uvicorn, xarray, netCDF4, cartopy, pyarrow; print('dashboard image ok')"
+
+%test
+    python -c "import fastapi, uvicorn, xarray, netCDF4, matplotlib, cartopy, pyarrow, scipy"

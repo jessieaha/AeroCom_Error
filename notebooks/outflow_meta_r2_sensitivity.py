@@ -15,7 +15,8 @@ import pandas as pd
 
 NB = Path(__file__).resolve().parent
 ROOT = NB.parent
-TABLE_DIR = ROOT / 'tables'
+# [2026-11-24 storage, old] TABLE_DIR = ROOT / 'tables'
+TABLE_DIR = ROOT / 'Data' / 'tables'
 FIGURE_DIR = ROOT / 'figure'
 TABLE_DIR.mkdir(parents=True, exist_ok=True)
 FIGURE_DIR.mkdir(parents=True, exist_ok=True)

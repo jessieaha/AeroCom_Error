@@ -6,8 +6,10 @@
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=32G
 #SBATCH -t 04:00:00
-#SBATCH -o /scratch-shared/jzhang1/logs/%x-%j.out
-#SBATCH -e /scratch-shared/jzhang1/logs/%x-%j.err
+# [2026-11-24 storage, old] #SBATCH -o /scratch-shared/jzhang1/logs/%x-%j.out
+#SBATCH -o /gpfs/home4/jzhang1/AeroCom_Error/Data/logs/%x-%j.out
+# [2026-11-24 storage, old] #SBATCH -e /scratch-shared/jzhang1/logs/%x-%j.err
+#SBATCH -e /gpfs/home4/jzhang1/AeroCom_Error/Data/logs/%x-%j.err
 
 # Generic runner for project .py scripts or .ipynb notebooks on Snellius.
 #
@@ -23,7 +25,8 @@ set -euo pipefail
 
 PROJECT_ROOT="/home/jzhang1/AeroCom_Error"
 VENV="${PROJECT_ROOT}/.venv-1"
-LOG_DIR="/scratch-shared/jzhang1/logs"
+# [2026-11-24 storage, old] LOG_DIR="/scratch-shared/jzhang1/logs"
+LOG_DIR="/gpfs/home4/jzhang1/AeroCom_Error/Data/logs"
 mkdir -p "${LOG_DIR}"
 
 # Prefer TARGET env, else first positional after sbatch script name.

@@ -21,7 +21,10 @@ from regional_aggregates import apply_burden_scale
 # Match on-disk chunking of optical_monthly.nc.
 ENS_CHUNK = 32
 
-GROUP_VARS = {
+# [AUDIT 2026-11 D5, old] subset of PPE_set.GROUP_VARS (no abs550 components,
+# abs440aer, burden_SO2/DMS, precip parts, relhum_sfc): drawn-box tables lacked
+# those columns. Kept for reference; GROUP_VARS below is the full list.
+_GROUP_VARS_OLD = {
     "optical": (
         "od550aer", "abs550aer", "od440aer", "od865aer",
         "od550dust", "abs550dust", "od550ss", "od550bc", "od550oa", "od550so4",
@@ -32,6 +35,9 @@ GROUP_VARS = {
     "precip": ("precip",),
     "meteo": ("stress_water",),
 }
+
+
+GROUP_VARS = {group: tuple(names) for group, names in cfg.GROUP_VARS.items()}
 
 
 def ensemble_path(ppe_id: str, group: str) -> Path:
@@ -182,7 +188,7 @@ def map_mean_field(
 
         if var in D.DERIVED_VARS:
             fields = {}
-            for need in ("od550aer", "abs550aer", "od440aer", "od865aer", "ANG_550nm_865nm"):
+            for need in ("od550aer", "abs550aer", "od440aer", "od865aer"):
                 if need in ds.variables:
                     fields[need] = _load_raw(need)
             # Build xarray-like dict for _derive on numpy via DataArrays
@@ -194,11 +200,24 @@ def map_mean_field(
         else:
             if var not in ds.variables:
                 raise KeyError(var)
-            data = _reduce(_load_raw(var))
+            raw = _load_raw(var)
+            # [AUDIT 2026-11 D6] same burden-stream factor as the tables
+            if group == "burden" and var in cfg.LOAD_SCALE_VARS:
+                scale = cfg.burden_scale_for(ppe_id, var)
+                if scale not in (None, 1.0):
+                    raw = raw * np.float32(scale)
+            data = _reduce(raw)
         return lon, lat, data
 
 
 def polygon_bounds(ring: Sequence[Sequence[float]]) -> Dict[str, float]:
+    """[AUDIT 2026-11 D4] lon_min/lon_max in 0..360; lon_min > lon_max = wraps 0E."""
+    import regions as reg
+    b = reg.ring_bounds(ring)
+    return {"lon_min": b["lon0"], "lon_max": b["lon1"], "lat_min": b["lat0"], "lat_max": b["lat1"]}
+
+
+def _polygon_bounds_old(ring: Sequence[Sequence[float]]) -> Dict[str, float]:  # [AUDIT 2026-11 D4, old]
     lons = [float(p[0]) for p in ring]
     lats = [float(p[1]) for p in ring]
     return {
@@ -207,3 +226,42 @@ def polygon_bounds(ring: Sequence[Sequence[float]]) -> Dict[str, float]:
         "lat_min": float(min(lats)),
         "lat_max": float(max(lats)),
     }
+
+
+def map_month_fields(ppe_id: str, var: str, ens: Optional[int] = None):
+    """[2026-11-23] (lon, lat, months, maps[time, lat, lon]) of every month in one read.
+
+    Ensemble mean over members (or one member), same burden scale and quality
+    filter as ``map_mean_field``. Used by the map's month slider.
+    """
+    from dashboard import data as D
+
+    group = "optical" if var in D.DERIVED_VARS else D.GROUP_BY_VAR.get(var)
+    if group is None:
+        raise KeyError(var)
+    with open_group(ppe_id, group) as ds:
+        lon, lat, ens_ids, times = _coords(ds)
+
+        def load(name):
+            if ens is not None:
+                e_i = int(np.where(ens_ids == int(ens))[0][0])
+                return np.asarray(ds.variables[name][e_i:e_i + 1, :, :, :], dtype=np.float32)
+            return np.concatenate([np.asarray(ds.variables[name][sl, :, :, :], dtype=np.float32)
+                                   for sl in iter_ens_chunks(len(ens_ids))], axis=0)
+
+        if var in D.DERIVED_VARS:
+            fields = {n: xr.DataArray(load(n)) for n in ("od550aer", "abs550aer", "od440aer", "od865aer")
+                      if n in ds.variables}
+            block = np.asarray(D._derive(fields, var).values, dtype=np.float32)
+        else:
+            block = load(var)
+            if group == "burden" and var in cfg.LOAD_SCALE_VARS:
+                scale = cfg.burden_scale_for(ppe_id, var)
+                if scale not in (None, 1.0):
+                    block = block * np.float32(scale)
+    with np.errstate(all="ignore"):
+        import warnings
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", category=RuntimeWarning)
+            maps = np.nanmean(block, axis=0)  # over members -> (time, lat, lon)
+    return lon, lat, times.month.to_numpy(), maps.astype(np.float32)

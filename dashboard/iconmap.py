@@ -94,6 +94,9 @@ def _raw_cells(member: int, var: str, months: Sequence[int]) -> np.ndarray:
     if opened is None:
         return np.full(n, np.nan)
     data, time = opened
+    # [2026-11-23] last 12 months only (first 3 = spin-up), as icon_regional
+    if len(time) > 12:
+        data, time = data[-12:], time[-12:]
     mon = np.array([int(t) // 100 % 100 for t in time], dtype=int)
     keep = np.isin(mon, list(months))
     if not np.any(keep):
@@ -148,7 +151,8 @@ def _member_grid(member: int, var: str, months: Sequence[int]) -> np.ndarray:
 
 def _grid_cache(var: str, months: Sequence[int], ens: Optional[int]):
     from pathlib import Path
-    cache = Path(__file__).resolve().parent / "cache"
+    # cache = Path(__file__).resolve().parent / "cache"  # [2026-11-24 storage, old]
+    cache = Path(__file__).resolve().parent.parent / "Data" / "cache" / "dashboard"
     cache.mkdir(parents=True, exist_ok=True)
     tag = "mean" if ens is None else f"e{int(ens):03d}"
     month_tag = "-".join(f"{int(m):02d}" for m in months)
@@ -175,6 +179,66 @@ def gridded(var: str, months: Sequence[int], ens: Optional[int]) -> np.ndarray:
         ok = count > 0
         out[ok] = acc[ok] / count[ok]
     np.save(path, np.asarray(out, dtype=np.float32))
+    return out
+
+
+def _cell_series(member: int, var: str):
+    """(time, ncells) values of the last 12 months and their calendar months."""
+    def raw(name):
+        opened = ir._open_field(_root(), f"{member:03d}", ir.ICON_VARS[name])
+        if opened is None:
+            return None, None
+        data, time = opened
+        if len(time) > 12:
+            data, time = data[-12:], time[-12:]
+        return data, np.array([int(t) // 100 % 100 for t in time], dtype=int)
+    if var == "SSA":
+        od, mon = raw("od550aer")
+        ab, _ = raw("abs550aer")
+        if od is None or ab is None:
+            return None, None
+        with np.errstate(divide="ignore", invalid="ignore"):
+            ssa = np.where(np.isfinite(od) & (od > 0), 1.0 - ab / od, np.nan)
+        return np.clip(ssa, 0.0, 1.0), mon
+    name = {"AE_440_670": "ANG_440nm_670nm", "AE_550_865": "ANG_550nm_865nm"}.get(var, var)
+    if name not in ir.ICON_VARS:
+        raise KeyError(var)
+    return raw(name)
+
+
+def gridded_all_months(var: str, ens: Optional[int]) -> dict:
+    """[2026-11-23] {month: 1° map} for every month, one read per member file.
+
+    Each month is stored under the same cache name ``gridded`` uses, so a later
+    single-month request is a cache hit.
+    """
+    months = sorted({int(m) for m in geometry()["months"]})
+    paths = {m: _grid_cache(var, [m], ens) for m in months}
+    if all(p.is_file() for p in paths.values()):
+        return {m: np.load(p) for m, p in paths.items()}
+    members = [int(ens)] if ens is not None else member_ids()
+    acc = {m: np.zeros((N_LAT, N_LON)) for m in months}
+    cnt = {m: np.zeros((N_LAT, N_LON)) for m in months}
+    for member in members:
+        series, mon = _cell_series(member, var)  # one read of the member file(s)
+        if series is None:
+            continue
+        for m in months:
+            keep = mon == m
+            if not keep.any():
+                continue
+            with np.errstate(all="ignore"):
+                grid = bin_cells(np.nanmean(series[keep], axis=0))
+            ok = np.isfinite(grid)
+            acc[m][ok] += grid[ok]
+            cnt[m][ok] += 1.0
+    out = {}
+    for m in months:
+        g = np.full((N_LAT, N_LON), np.nan, dtype=np.float32)
+        ok = cnt[m] > 0
+        g[ok] = (acc[m][ok] / cnt[m][ok]).astype(np.float32)
+        np.save(paths[m], g)
+        out[m] = g
     return out
 
 
