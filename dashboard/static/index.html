@@ -39,6 +39,13 @@
       background: var(--accent); border-color: transparent; cursor: pointer; font-weight: 600; margin-top: 10px;
     }
     button.secondary { background: #243044; margin-top: 6px; }
+    /* [2026-11-30] SPEXone: grey = nothing on disk for this choice */
+    button.btn-off { background: #3a4250; color: #9aa8bc; }
+    #spex-box { border: 1px solid #2d3a4d; border-radius: 8px; padding: 8px; margin: 8px 0; background: #131b26; }
+    #spex-box h3 { margin: 0 0 4px; font-size: 0.85rem; }
+    #spex-avail { font-size: 0.74rem; line-height: 1.45; margin: 6px 0; white-space: pre-line; }
+    #spex-avail .ok { color: #6fcf97; } #spex-avail .miss { color: #f2994a; }
+    .spex-step { font-size: 0.74rem; color: #9aa8bc; margin: 6px 0 2px; }
     button:disabled { opacity: 0.5; cursor: wait; }
     #map { height: 100%; width: 100%; background: #0a0e14; position: relative; }
     #pipeline-panel {
@@ -169,24 +176,37 @@
       <select id="member">
         <option value="">Ensemble mean</option>
       </select>
+      <!-- [2026-11-30, old] SPEXone block without availability
       <div id="spex-wrap" style="display:none">
-        <label for="spex-mode">SPEXone mode</label>
-        <select id="spex-mode">
-          <option value="regridded">Regridded</option>
-          <option value="native">Native overpass</option>
-        </select>
-        <label for="spex-res">Regrid resolution</label>
-        <select id="spex-res">
-          <option value="1">1°</option>
-          <option value="0.5">0.5°</option>
-          <option value="0.1">0.1°</option>
-        </select>
-        <label for="spex-year">Native year</label>
-        <select id="spex-year">
-          <option value="2024">2024</option>
-          <option value="2025">2025</option>
-        </select>
+        <label for="spex-mode">SPEXone mode</label> … Regridded / Native overpass
+        <label for="spex-res">Regrid resolution</label> … 1 / 0.5 / 0.1
+        <label for="spex-year">Native year</label> … 2024 / 2025
         <button class="secondary" id="spex-regrid-btn" type="button">Submit SPEXone regrid (SLURM)</button>
+      </div> -->
+      <div id="spex-wrap" style="display:none">
+        <div id="spex-box">
+          <h3>SPEXone</h3>
+          <label for="spex-mode">What to show</label>
+          <select id="spex-mode">
+            <option value="regridded">Regridded grid (existing files, months averaged)</option>
+            <option value="native">Native overpass pixels (one month)</option>
+          </select>
+          <label for="spex-res">Grid resolution (regridded)</label>
+          <select id="spex-res">
+            <option value="1">1°</option>
+            <option value="0.5">0.5°</option>
+            <option value="0.1">0.1°</option>
+          </select>
+          <label for="spex-year">Year (native map and new regrids)</label>
+          <select id="spex-year">
+            <option value="2024">2024</option>
+            <option value="2025">2025</option>
+          </select>
+          <div id="spex-avail">Checking files on disk…</div>
+          <div class="spex-step">① <b>Load map</b> (below) shows files that already exist: blue = available for this choice, grey = nothing on disk.</div>
+          <div class="spex-step">② <b>Make missing regrid</b> turns native L2 months of the chosen year into the chosen grid on SLURM: blue = months to do, grey = nothing to do or already running.</div>
+          <button class="secondary" id="spex-regrid-btn" type="button">Submit SPEXone regrid (SLURM)</button>
+        </div>
       </div>
       <button id="load-btn">Load map</button>
       <button class="secondary" id="save-fig" type="button">Save figure</button>
@@ -360,6 +380,7 @@
 
     function setRing(ring, layer) {
       state.ring = ring;
+      queueMicrotask(persistMap);  // [2026-11-30]
       const ready = !!(ring && ring.length >= 4);
       document.getElementById("mean-btn").disabled = !ready;
       document.getElementById("save-poly-btn").disabled = !ready;
@@ -873,6 +894,9 @@
       const layer = document.getElementById("flow-layer");
       const on = document.getElementById("show-pipeline").checked;
       layer.classList.toggle("on", on);
+      if (!on) {  // [2026-11-30] back on the map: re-measure it and redraw boxes / polygon on top
+        setTimeout(() => { map.invalidateSize(); drawBoxes(); drawnItems.bringToFront(); }, 50);
+      }
       const frame = document.getElementById("flow-frame");
       if (on && !frame.src) frame.src = "/flow?embed=1";
     }
@@ -941,6 +965,7 @@
     }
 
     function drawBoxes() {
+      queueMicrotask(persistMap);  // [2026-11-30]
       if (state.boxLayer) {
         map.removeLayer(state.boxLayer);
         state.boxLayer = null;
@@ -994,11 +1019,130 @@
       return state.meta.datasets.find((d) => d.id === currentDataset());
     }
 
+    // -------------------------------------------------------------------
+    // [2026-11-30] SPEXone availability -> button colours
+    // -------------------------------------------------------------------
+    function monthSpan(list) {
+      if (!list || !list.length) return "none";
+      const s = [...list].sort((a, b) => a - b), out = [];
+      let a = s[0], b = s[0];
+      for (const m of s.slice(1).concat([99])) {
+        if (m === b + 1) { b = m; continue; }
+        out.push(a === b ? MONTHS[a - 1] : `${MONTHS[a - 1]}–${MONTHS[b - 1]}`);
+        a = b = m;
+      }
+      return out.join(", ");
+    }
+    async function refreshSpexStatus() {
+      try {
+        const r = await fetch("/api/spex_status");
+        if (r.ok) state.spex = await r.json();
+      } catch (_) { /* keep the old status */ }
+      updateSpexButtons();
+      clearTimeout(state.spexTimer);
+      if (state.spex && state.spex.jobs && state.spex.jobs.length) {
+        state.spexTimer = setTimeout(refreshSpexStatus, 60000);  // follow running regrids
+      }
+    }
+    function spexCheck() {
+      const st = state.spex;
+      if (!st) return null;
+      const mode = document.getElementById("spex-mode").value;
+      const res = String(Number(document.getElementById("spex-res").value));
+      const year = String(document.getElementById("spex-year").value);
+      const months = selectedMonths();
+      const reg = st.regridded[res] || {};
+      const nat = st.native || {};
+      let loadOk, loadMsg;
+      if (mode === "native") {
+        const have = nat[year] || [];
+        loadOk = months.length === 1 && have.includes(months[0]);
+        loadMsg = months.length !== 1 ? "native shows one month: pick a single month"
+          : loadOk ? `native ${MONTHS[months[0] - 1]} ${year} on disk`
+          : `no native L2 file for ${MONTHS[months[0] - 1]} ${year}`;
+      } else {
+        const avail = new Set(Object.values(reg).flat());
+        const missing = months.filter((m) => !avail.has(m));
+        loadOk = months.length > 0 && missing.length < months.length;
+        loadMsg = !Object.keys(reg).length ? `no ${res}° regridded files yet`
+          : missing.length === months.length ? `${res}° missing for ${monthSpan(missing)}`
+          : missing.length ? `${res}° missing for ${monthSpan(missing)} (shown: the other months)`
+          : `${res}° files on disk for all selected months (regridded maps average every year on disk)`;
+      }
+      const todo = (nat[year] || []).filter((m) => !(reg[year] || []).includes(m));
+      const running = (st.jobs || []).filter((j) => String(Number(j.res)) === res && String(j.year) === year);
+      return { mode, res, year, loadOk, loadMsg, todo, running, reg, nat };
+    }
+    function updateSpexButtons() {
+      const load = document.getElementById("load-btn");
+      const sub = document.getElementById("spex-regrid-btn");
+      if (currentDataset() !== "spexone") {
+        load.classList.remove("btn-off");
+        load.title = "";
+        return;
+      }
+      const c = spexCheck();
+      if (!c) return;
+      load.classList.toggle("btn-off", !c.loadOk);
+      load.title = c.loadMsg;
+      const canSubmit = c.todo.length > 0 && !c.running.length;
+      sub.classList.toggle("secondary", !canSubmit);
+      sub.disabled = !canSubmit;
+      sub.textContent = c.running.length
+        ? `Regrid ${c.res}° ${c.year} running (job ${c.running.map((j) => j.job).join(", ")})`
+        : c.todo.length ? `Make missing regrid: ${c.res}° ${c.year}, ${monthSpan(c.todo)} (SLURM)`
+        : `Nothing to regrid: ${c.res}° ${c.year} complete`;
+      const lines = [`<b>On disk</b>`];
+      const fmtYears = (obj) => Object.keys(obj).length
+        ? Object.entries(obj).map(([y, ms]) => `${y} ${monthSpan(ms)}`).join(" · ") : "none";
+      lines.push(`Native L2: ${fmtYears(c.nat)}`);
+      for (const r of ["1", "0.5", "0.1"]) {
+        const tag = r === c.res ? "<u>" : "";
+        lines.push(`${tag}Regridded ${r}°${tag ? "</u>" : ""}: ${fmtYears(state.spex.regridded[r] || {})}`);
+      }
+      lines.push(`<span class="${c.loadOk ? "ok" : "miss"}">Load map: ${c.loadMsg}</span>`);
+      document.getElementById("spex-avail").innerHTML = lines.join("\n");
+    }
+
+    // -------------------------------------------------------------------
+    // [2026-11-30] keep region boxes and the drawn polygon across page loads
+    // (back from /compare, reload); stored in this browser only
+    // -------------------------------------------------------------------
+    const MAP_STORE = "aerocom.dashboard.map.v1";
+    function persistMap() {
+      try {
+        localStorage.setItem(MAP_STORE, JSON.stringify({
+          boxes: Object.keys(state.boxes), ring: state.ring || null,
+          savedName: state.savedName || null, savedSlug: state.savedSlug || null,
+        }));
+      } catch (_) { /* private mode: nothing kept */ }
+    }
+    function restoreMap() {
+      let s = null;
+      try { s = JSON.parse(localStorage.getItem(MAP_STORE) || "null"); } catch (_) { s = null; }
+      if (!s) return;
+      for (const name of s.boxes || []) {
+        const region = state.meta.regions.find((r) => r.name === name);
+        if (region) state.boxes[name] = region;
+      }
+      drawBoxes();
+      if (s.savedName) { state.savedName = s.savedName; state.savedSlug = s.savedSlug; }
+      if (s.ring && s.ring.length >= 4) {
+        drawnItems.clearLayers();
+        const latlngs = s.ring.slice(0, -1).map(([lon, lat]) => [lat, lon > 180 ? lon - 360 : lon]);
+        const layer = L.polygon(latlngs, Object.assign({}, typeof drawStyle !== "undefined" ? drawStyle : { color: "#3d8bfd" }, { pane: "borders" }));
+        drawnItems.addLayer(layer);
+        setRing(s.ring);
+      }
+      if ((s.boxes || []).length || s.ring) setStatus("Restored the region boxes / drawn polygon from your last visit.");
+    }
+
     function selectedMonths() {
       return [...state.months].sort((a, b) => a - b);
     }
 
     function paintMonths() {
+      setTimeout(updateSpexButtons, 0);  // [2026-11-30] month choice changes what "Load map" can show
       const box = document.getElementById("months");
       box.innerHTML = "";
       const available = new Set(currentDs().months || []);
@@ -1127,8 +1271,11 @@
       if (isSpex) {
         const resSel = document.getElementById("spex-res");
         const have = new Set((ds.resolutions || [1]).map(Number));
+        // [2026-11-30, old] for (const opt of resSel.options) opt.disabled = !have.has(Number(opt.value));
+        // every resolution stays selectable: a missing one can be made with "Submit regrid"
         for (const opt of resSel.options) {
-          opt.disabled = !have.has(Number(opt.value));
+          opt.disabled = false;
+          opt.textContent = `${opt.value}°` + (have.has(Number(opt.value)) ? " (on disk)" : " (none yet)");
         }
         const first = [...have].sort((a, b) => b - a)[0];
         if (first != null) resSel.value = String(first);
@@ -1181,6 +1328,8 @@
       fillMembers();
       selectAnnual();
       setStatus("Ready.");
+      restoreMap();  // [2026-11-30]
+      refreshSpexStatus();
       if (document.getElementById("show-pipeline").checked) {
         syncPipeline().catch((e) => setStatus(e.message));
       }
@@ -1493,6 +1642,7 @@
         }
         const job = await res.json();
         setStatus(job.message || "SPEXone regrid submitted.");
+        refreshSpexStatus();  // [2026-11-30] button shows "running"
       } catch (e) {
         setStatus("Error: " + e.message);
       }
@@ -1562,6 +1712,10 @@
     }
 
     document.getElementById("load-btn").addEventListener("click", loadField);
+    // [2026-11-30] SPEXone button colours follow every relevant choice
+    for (const id of ["dataset", "spex-mode", "spex-res", "spex-year"]) {
+      document.getElementById(id).addEventListener("change", () => setTimeout(updateSpexButtons, 0));
+    }
     document.getElementById("save-fig").addEventListener("click", () => {
       saveFigure().catch((e) => setStatus("Error: " + e.message));
     });

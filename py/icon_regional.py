@@ -96,6 +96,20 @@ def member_ids(root: Path) -> List[str]:
     return ids
 
 
+def icon_year_month(time) -> tuple:
+    """[2026-12-07] Year and month that each ICON monthly mean covers.
+
+    The ICON/CDO files stamp every monthly mean at the END of its interval:
+    time = 20240601 is the mean of May 2024 (the source file names are the
+    interval ends, 20240601T000000Z ... 20250801T000000Z). Checked against GPCP
+    precipitation and the ECHAM PPE emissions: shifting by -1 month raises the
+    correlation in every box (precip vs GPCP 0.90-0.99 instead of 0.33-0.86).
+    """
+    stamp = pd.PeriodIndex([pd.Period(year=int(t) // 10000, month=int(t) // 100 % 100, freq="M") for t in time])
+    period = stamp - 1
+    return np.asarray(period.year, dtype=int), np.asarray(period.month, dtype=int)
+
+
 def _open_field(root: Path, member: str, folder: str) -> Optional[tuple]:
     path = root / folder / f"ens_{member}_PD_{folder}.nc"
     if not path.is_file():
@@ -173,8 +187,9 @@ def build_region_weights(root: Path) -> Dict[str, dict]:
         if w.sum() <= 0:
             log.warning("region %s has no ICON cells", name)
         weights[name] = w
-    months = np.array([int(t) // 100 % 100 for t in time], dtype=int)
-    years = np.array([int(t) // 10000 for t in time], dtype=int)
+    # months = np.array([int(t) // 100 % 100 for t in time], dtype=int)  # [2026-12-07, old] stamp month
+    # years = np.array([int(t) // 10000 for t in time], dtype=int)       # [2026-12-07, old]
+    years, months = icon_year_month(time)  # [2026-12-07] month the mean covers (stamp - 1 month)
     return {"weights": weights, "months": months, "years": years, "time": time}
 
 

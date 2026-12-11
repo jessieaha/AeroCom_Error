@@ -9,7 +9,8 @@ import numpy as np
 import matplotlib.pyplot as plt
 import xarray as xr
 import cftime
-from sklearn.linear_model import LinearRegression
+# from sklearn.linear_model import LinearRegression  # [2026-12-09, old] module-level import: the dashboard
+# image has no scikit-learn, and aerocom_data imports this module for every AeroCom field
 from scipy.stats import pearsonr
 from scipy import stats
 import pickle
@@ -246,6 +247,7 @@ def fit_data(x_data, y_data):
     y_nonan = y_data[idx]
 
     # Fit linear model
+    from sklearn.linear_model import LinearRegression  # [2026-12-09] lazy import
     model = LinearRegression().fit(x_nonan.reshape(-1, 1), y_nonan)
     slope = model.coef_[0]
     intercept = model.intercept_

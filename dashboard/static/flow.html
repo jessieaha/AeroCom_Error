@@ -46,6 +46,11 @@
     .muted { color: var(--muted); }
     .bad { color: var(--bad); }
     .ok { color: var(--ok); }
+    /* [2026-11-30] backend / how-to-run button, also visible when embedded in the map page */
+    #backend-btn { position: absolute; top: 6px; right: 10px; z-index: 5; background: var(--accent); color: #fff;
+                   border: 0; border-radius: 6px; padding: 6px 10px; font-weight: 600; cursor: pointer; font-size: 0.8rem; }
+    #drawer pre { background: #0b1016; border: 1px solid var(--border); border-radius: 5px; padding: 6px 8px;
+                  white-space: pre-wrap; word-break: break-all; color: #9fd0ff; margin: 3px 0; }
   </style>
 </head>
 <body>
@@ -56,7 +61,7 @@
     <a href="/plots" style="color:var(--accent);font-size:0.8rem">aggregate plots →</a>
   </header>
   <div id="wrap">
-    <div id="canvas"><svg id="svg"></svg></div>
+    <div id="canvas"><button id="backend-btn" type="button">⚙ Backend &amp; how to run</button><svg id="svg"></svg></div>
     <div id="drawer"></div>
   </div>
   <div id="tip"></div>
@@ -158,9 +163,10 @@
       const n = graph.nodes.find((x) => x.id === id);
       dr.innerHTML = `<h2>${esc(n.label)} <button id="close" style="float:right">close</button></h2><p class="muted">Reading headers…</p>`;
       dr.querySelector("#close").onclick = () => dr.classList.remove("open");
-      const res = await fetch("/api/pipeline/node/" + encodeURIComponent(id));
-      if (!res.ok) { dr.innerHTML += `<p class="bad">${esc(await res.text())}</p>`; return; }
-      const d = await res.json();
+      // [2026-11-30] text-safe read (see getJSON)
+      let d;
+      try { d = await getJSON("/api/pipeline/node/" + encodeURIComponent(id)); }
+      catch (e) { dr.innerHTML += `<p class="bad">${esc(e.message)}</p>`; return; }
       let h = `<h2>${esc(n.label)} <button id="close" style="float:right">close</button></h2>`;
       h += "<h3>Saved at</h3>" + n.paths.map((p, i) =>
         `<div><code>${esc(p)}</code> <span class="${n.exists[i] ? "ok" : "bad"}">${n.exists[i] ? "exists" : "missing"}</span> <button data-copy="${esc(p)}">copy</button></div>`).join("");
@@ -195,8 +201,52 @@
       };
     }
 
-    fetch("/api/pipeline").then((r) => r.json()).then((g) => { graph = g; draw(); })
-      .catch((e) => { document.getElementById("canvas").textContent = "Failed to load graph: " + e; });
+    // [2026-11-30, old] fetch("/api/pipeline").then((r) => r.json()) … failed with "Unexpected token 'I'"
+    // when the server answered a plain-text "Internal Server Error". Read text first, then parse.
+    async function getJSON(url, tries = 2) {
+      let last = "";
+      for (let i = 0; i < tries; i++) {
+        const r = await fetch(url);
+        const txt = await r.text();
+        let body = null;
+        try { body = JSON.parse(txt); } catch (_) { body = null; }
+        if (r.ok && body !== null) return body;
+        last = (body && body.detail) || txt.slice(0, 300) || r.statusText;
+        await new Promise((ok) => setTimeout(ok, 800));  // a parallel map request may hold the data lock
+      }
+      throw new Error(last);
+    }
+    getJSON("/api/pipeline").then((g) => { graph = g; draw(); })
+      .catch((e) => {
+        const c = document.getElementById("canvas");
+        c.insertAdjacentHTML("beforeend", `<p class="bad" style="padding:40px 16px">Failed to load graph: ${esc(e.message)}<br>
+          <button onclick="location.reload()">retry</button></p>`);
+      });
+
+    async function showBackend() {
+      sel = null;
+      const dr = document.getElementById("drawer");
+      dr.classList.add("open");
+      dr.innerHTML = '<h2>Backend &amp; how to run <button id="close" style="float:right">close</button></h2><p class="muted">Loading…</p>';
+      dr.querySelector("#close").onclick = () => dr.classList.remove("open");
+      let b;
+      try { b = await getJSON("/api/backend"); } catch (e) { dr.innerHTML += `<p class="bad">${esc(e.message)}</p>`; return; }
+      let h = '<h2>Backend &amp; how to run <button id="close" style="float:right">close</button></h2>';
+      h += "<h3>How to run the dashboard</h3>" + b.run.map((r) =>
+        `<div style="margin:6px 0"><b>${esc(r.how)}</b> <span class="muted">— ${esc(r.when)}</span><pre>${esc(r.cmd)}</pre></div>`).join("");
+      h += "<h3>Backend setup</h3>" + table(Object.entries(b.setup).map(([k, v]) => ({ item: k, value: v })), ["item", "value"]);
+      h += "<h3>Scripts</h3>" + table(b.scripts, ["path", "role"]);
+      h += '<h3>API (query) routes</h3><input id="filter" placeholder="filter routes…" /><div id="routes"></div>';
+      dr.innerHTML = h;
+      dr.querySelector("#close").onclick = () => dr.classList.remove("open");
+      const rows = b.routes.map((r) => ({ route: `${r.methods.join(",")} ${r.path}`, handler: `${r.module}: ${r.function}()`,
+        parameters: r.params.join(", "), what: r.doc }));
+      const paint = (q) => { dr.querySelector("#routes").innerHTML = table(
+        rows.filter((r) => JSON.stringify(r).toLowerCase().includes(q)), ["route", "handler", "parameters", "what"]); };
+      paint("");
+      dr.querySelector("#filter").oninput = (e) => paint(e.target.value.toLowerCase());
+    }
+    document.getElementById("backend-btn").addEventListener("click", showBackend);
   </script>
 </body>
 </html>

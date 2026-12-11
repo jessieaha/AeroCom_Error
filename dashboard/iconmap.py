@@ -8,6 +8,7 @@ Natural Earth land/sea test as ``py/icon_regional.py``.
 from __future__ import annotations
 
 import functools
+from pathlib import Path  # [2026-11-30] used by _save_atomic
 from typing import List, Optional, Sequence
 
 import numpy as np
@@ -60,7 +61,8 @@ def geometry():
     area = np.where(np.isfinite(area) & (area > 0), area, 0.0)
     import cameo_toolbox as ct
     land = np.asarray(ct.point_is_land(lon, lat), dtype=bool)
-    months = np.array([int(t) // 100 % 100 for t in time], dtype=int)
+    # months = np.array([int(t) // 100 % 100 for t in time], dtype=int)  # [2026-12-07, old] stamp month
+    months = ir.icon_year_month(time)[1]  # [2026-12-07] month the mean covers
     return {"lon": lon, "lat": lat, "area": area, "land": land, "months": months}
 
 
@@ -97,7 +99,8 @@ def _raw_cells(member: int, var: str, months: Sequence[int]) -> np.ndarray:
     # [2026-11-23] last 12 months only (first 3 = spin-up), as icon_regional
     if len(time) > 12:
         data, time = data[-12:], time[-12:]
-    mon = np.array([int(t) // 100 % 100 for t in time], dtype=int)
+    # mon = np.array([int(t) // 100 % 100 for t in time], dtype=int)  # [2026-12-07, old] stamp month
+    mon = ir.icon_year_month(time)[1]  # [2026-12-07] stamps are interval ends: month = stamp - 1
     keep = np.isin(mon, list(months))
     if not np.any(keep):
         raise ValueError(f"no ICON months {list(months)} in member {member}")
@@ -122,7 +125,34 @@ def cell_mean(member: int, var: str, months: Sequence[int]) -> np.ndarray:
     return _raw_cells(member, var, months)
 
 
+@functools.lru_cache(maxsize=1)
+def _pixel_cell() -> np.ndarray:
+    """[2026-12-07] Index of the ICON cell whose centre is nearest to each 1° pixel centre
+    (great-circle, via 3-D unit vectors). R2B4 cells are ~160 km, so averaging cell centres
+    into 1° bins left 69 % of the pixels empty; the nearest cell is the cell the pixel lies in
+    (up to the triangle edges)."""
+    from scipy.spatial import cKDTree
+    geom = geometry()
+
+    def xyz(lon_deg, lat_deg):
+        lo, la = np.radians(lon_deg), np.radians(lat_deg)
+        return np.column_stack([np.cos(la) * np.cos(lo), np.cos(la) * np.sin(lo), np.sin(la)])
+
+    tree = cKDTree(xyz(geom["lon"], geom["lat"]))
+    glon, glat = np.meshgrid(np.asarray(LON, float) % 360.0, np.asarray(LAT, float))
+    _dist, idx = tree.query(xyz(glon.ravel(), glat.ravel()))
+    return idx.reshape(N_LAT, N_LON)
+
+
 def bin_cells(values: np.ndarray) -> np.ndarray:
+    """[2026-12-07] 1° map from native cells: each pixel takes the value of the ICON cell it
+    lies in (nearest centre). The old centre-binning is kept below as _bin_cells_centres."""
+    values = np.asarray(values, dtype=float)
+    return values[_pixel_cell()]
+
+
+def _bin_cells_centres(values: np.ndarray) -> np.ndarray:
+    """[2026-12-07, old] area-weighted average of the cell centres in each 1° bin (69 % empty)."""
     geom = geometry()
     area = geom["area"]
     finite = np.isfinite(values) & (area > 0)
@@ -159,6 +189,15 @@ def _grid_cache(var: str, months: Sequence[int], ens: Optional[int]):
     return cache / f"icon_{var}_{month_tag}_{tag}.npy"
 
 
+def _save_atomic(path, arr) -> None:
+    """[2026-11-30] write to a temp file, then rename: a parallel request never reads half a file."""
+    import os
+    tmp = Path(str(path) + f".{os.getpid()}.part")
+    with open(tmp, "wb") as fh:
+        np.save(fh, arr)
+    os.replace(tmp, path)
+
+
 def gridded(var: str, months: Sequence[int], ens: Optional[int]) -> np.ndarray:
     """1° map. The binned result is saved so the next request does not reread ICON."""
     path = _grid_cache(var, months, ens)
@@ -178,7 +217,8 @@ def gridded(var: str, months: Sequence[int], ens: Optional[int]) -> np.ndarray:
         out = np.full_like(acc, np.nan)
         ok = count > 0
         out[ok] = acc[ok] / count[ok]
-    np.save(path, np.asarray(out, dtype=np.float32))
+    # np.save(path, np.asarray(out, dtype=np.float32))  # [2026-11-30] old: not atomic
+    _save_atomic(path, np.asarray(out, dtype=np.float32))
     return out
 
 
@@ -191,7 +231,8 @@ def _cell_series(member: int, var: str):
         data, time = opened
         if len(time) > 12:
             data, time = data[-12:], time[-12:]
-        return data, np.array([int(t) // 100 % 100 for t in time], dtype=int)
+        # return data, np.array([int(t) // 100 % 100 for t in time], dtype=int)  # [2026-12-07, old]
+        return data, ir.icon_year_month(time)[1]
     if var == "SSA":
         od, mon = raw("od550aer")
         ab, _ = raw("abs550aer")
@@ -237,7 +278,8 @@ def gridded_all_months(var: str, ens: Optional[int]) -> dict:
         g = np.full((N_LAT, N_LON), np.nan, dtype=np.float32)
         ok = cnt[m] > 0
         g[ok] = (acc[m][ok] / cnt[m][ok]).astype(np.float32)
-        np.save(paths[m], g)
+        # np.save(paths[m], g)  # [2026-11-30] old: not atomic
+        _save_atomic(paths[m], g)
         out[m] = g
     return out
 

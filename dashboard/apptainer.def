@@ -23,8 +23,11 @@ From: python:3.13-slim
         fastapi==0.165.0 uvicorn==0.54.0 pydantic==2.14.4 starlette==1.10.0 \
         numpy==2.4.6 pandas==3.0.5 pyarrow==25.0.1 scipy==1.17.1 \
         xarray==2026.7.0 netCDF4==1.7.4 h5netcdf==1.8.1 cftime==1.6.5 dask==2026.7.1 \
-        matplotlib==3.11.1 Cartopy==0.25.0 shapely==2.1.2 pyproj==3.7.2 pyshp
-    python -c "import fastapi, uvicorn, xarray, netCDF4, cartopy, pyarrow; print('dashboard image ok')"
+        matplotlib==3.11.1 Cartopy==0.25.0 shapely==2.1.2 pyproj==3.7.2 pyshp \
+        polars==2.1.0
+    # [2026-11-30] polars added: imported lazily by aggplots / compare / extra_regions /
+    # aggregate_box, so /api/plot_columns and "Show compare all" failed in the image
+    python -c "import fastapi, uvicorn, xarray, netCDF4, cartopy, pyarrow, polars; print('dashboard image ok')"
 
 %test
-    python -c "import fastapi, uvicorn, xarray, netCDF4, matplotlib, cartopy, pyarrow, scipy"
+    python -c "import fastapi, uvicorn, xarray, netCDF4, matplotlib, cartopy, pyarrow, scipy, polars"

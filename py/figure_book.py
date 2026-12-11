@@ -108,7 +108,8 @@ SPECIES = {
         model_only=["dust_frac", "ustar_acrit", "SSA_du"],
         mac_note="MAC_du exists for the ECHAM PPEs only (no species absorption in ICON / AeroCom tables)."),
     "ss": dict(
-        name="Sea salt", regions=["SAO_SOND", "SPO_DJF", "STPO_AMJ"], ae="combined",
+        # name="Sea salt", regions=["SAO_SOND", "SPO_DJF", "STPO_AMJ"], ae="combined",  # [2026-12-10, old]
+        name="Sea salt", regions=["SAO_SOND", "SPO_DJF", "STPO_AMJ", "SSPO_AMJ", "STPO_W_AMJ", "SIO_DJF"], ae="combined",
         mac=None, mac_x="1-SSA", mec="MEC_ss", lifetime="lifetime_ss",
         model_only=["relhum_sfc", "stress_water", "ss_burden_frac", "SSA_ss"],
         mac_note="Sea salt is non-absorbing: no species MAC; the columnar MAC is shown."),
@@ -139,7 +140,9 @@ PLAIN = {"MAC_BC_OA": "MAC_BC+OA", "MAC_du": "MAC_DU", "MAC_total": "MAC_total",
          "emi_du": "E_DU", "emi_ss": "E_SS", "emi_BC_OA": "E_BC+OA", "emi_total": "E_total",
          "load_du": "B_DU", "load_ss": "B_SS", "load_BC_OA": "B_BC+OA", "dust_frac": "dust_frac",
          "rBC": "rBC", "ss_burden_frac": "SS/(SS+SO4)", "ustar_acrit": "u*/u*crit",
-         "relhum_sfc": "RH_sfc", "stress_water": "wind stress"}
+         "relhum_sfc": "RH_sfc", "stress_water": "wind stress",
+         "f_so4_burden": "SO4/(SS+SO4) burden", "f_so4_dep": "SO4/(SS+SO4) dep",
+         "f_marine_burden": "(SO4+SS)/total burden", "f_marine_dep": "(SO4+SS)/total dep"}
 
 
 # ---------------------------------------------------------------------------
@@ -151,6 +154,246 @@ def _style(pid: str) -> dict:
     return ppe_io.ppe_style(pid)
 
 
+# ---------------------------------------------------------------------------
+# [2026-11-30] sulfate / sea-salt fractions (section E of the sea-salt book)
+# ---------------------------------------------------------------------------
+# AeroCom deposition per species: total "dep" file, else dry + wet (AeroCom only;
+# the ECHAM PPE extract has no deposition, ICON only dry deposition)
+DEP_VARS = {"ss": ("depss", "dryss", "wetss"), "so4": ("depso4", "dryso4", "wetso4"),
+            "bc": ("depbc", "drybc", "wetbc"), "oa": ("depoa", "dryoa", "wetoa"),
+            "du": ("depdust", "drydu", "wetdu")}
+# FRACTION_REGIONS = ["SAO_SOND", "SPO_DJF", "STPO_AMJ", "outflow_af", "outflow_sahara"]  # [2026-12-10, old]
+FRACTION_REGIONS = ["SAO_SOND", "SPO_DJF", "STPO_AMJ", "SSPO_AMJ", "STPO_W_AMJ", "SIO_DJF", "outflow_af", "outflow_sahara"]
+FRACTIONS = {
+    "f_so4_burden": "SO₄/(SS+SO₄), burden",
+    "f_so4_dep": "SO₄/(SS+SO₄), deposition",
+    "f_marine_burden": "(SO₄+SS)/total, burden",
+    "f_marine_dep": "(SO₄+SS)/total, deposition",
+}
+# [2026-11-30] further fractions for the lifetime screen (frac_ss = SS/marine etc.); only the four
+# above get the E1-E4 grid figures, all of them enter the lifetime ranking (section E)
+FRACTIONS_EXTRA = {
+    "f_ss_burden": "SS/(SS+SO₄), burden",
+    "f_ss_total_burden": "SS/total, burden",
+    "f_so4_total_burden": "SO₄/total, burden",
+    "f_du_total_burden": "DU/total, burden",
+    "f_bcoa_total_burden": "(BC+OA)/total, burden",
+    "f_ss_dep": "SS/(SS+SO₄), deposition",
+    "f_ss_total_dep": "SS/total, deposition",
+    "f_so4_total_dep": "SO₄/total, deposition",
+    "f_du_total_dep": "DU/total, deposition",
+    "f_bcoa_total_dep": "(BC+OA)/total, deposition",
+}
+FRACTIONS_ALL = {**FRACTIONS, **FRACTIONS_EXTRA}
+LABELS.update(FRACTIONS_ALL)
+PLAIN.update({k: v.replace("₄", "4") for k, v in FRACTIONS_ALL.items()})
+# removal-rate targets of the lifetime screen; AeroCom total / marine use the SO2-only source
+LIFETIME_TARGETS = {
+    "inv_lifetime_ss": "1/τ$_{SS}$",
+    "inv_lifetime_marine": "1/τ$_{marine}$ (SS+SO₄)",
+    "inv_lifetime": "1/τ$_{total}$ (SO₄-eq.; AeroCom SO₂ only)",
+    "inv_lifetime_mass": "1/τ$_{total}$ plain mass sum",
+    "inv_lifetime_marine_dep": "1/τ$_{marine}$ deposition (AeroCom)",
+}
+LABELS.update({k: v + " [day⁻¹]" for k, v in LIFETIME_TARGETS.items()})
+PLAIN.update({"inv_lifetime_ss": "1/tau_SS", "inv_lifetime_marine": "1/tau_marine", "inv_lifetime": "1/tau_total",
+              "inv_lifetime_mass": "1/tau_total(mass)", "inv_lifetime_marine_dep": "1/tau_marine(dep)"})
+
+
+def add_fractions(df: pd.DataFrame) -> None:
+    """Add burden and deposition fractions in place.
+
+    Burden: every source. Deposition: |dep_X| when the model has a total
+    deposition file, else |dry_X| + |wet_X| when both exist (some models store a
+    negative sink, as aerocom_data.positive_deposition handles). Units cancel in
+    the ratios, which only combine fluxes of the same model.
+    """
+    num = lambda c: pd.to_numeric(df[c], errors="coerce") if c in df else pd.Series(np.nan, index=df.index)
+    load_total = num("load_total")
+    parts = sum(num(c) for c in ("loadbc", "loadoa", "loaddust", "loadss", "loadso4"))
+    load_total = load_total.where(load_total.notna(), parts)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        df["f_so4_burden"] = num("loadso4") / (num("loadso4") + num("loadss"))
+        df["f_marine_burden"] = (num("loadso4") + num("loadss")) / load_total
+    dep = {}
+    for x, (tot, dry, wet) in DEP_VARS.items():
+        d = num(tot).abs()
+        dw = num(dry).abs() + num(wet).abs()
+        dep[x] = d.where(d.notna(), dw)
+        if x == "ss":
+            df["dep_source_ss"] = np.where(d.notna(), "dep", np.where(dw.notna(), "dry+wet", None))
+        df[f"dep_{x}"] = dep[x]
+    with np.errstate(divide="ignore", invalid="ignore"):
+        df["f_so4_dep"] = dep["so4"] / (dep["so4"] + dep["ss"])
+        df["f_marine_dep"] = (dep["so4"] + dep["ss"]) / sum(dep.values())
+        # [2026-11-30] FRACTIONS_EXTRA
+        df["f_ss_burden"] = num("loadss") / (num("loadso4") + num("loadss"))
+        for sp_, cols_ in (("ss", ("loadss",)), ("so4", ("loadso4",)), ("du", ("loaddust",)),
+                           ("bcoa", ("loadbc", "loadoa"))):
+            df[f"f_{sp_}_total_burden"] = sum(num(c) for c in cols_) / load_total
+        dep_tot = sum(dep.values())
+        df["f_ss_dep"] = dep["ss"] / (dep["so4"] + dep["ss"])
+        for sp_, keys_ in (("ss", ("ss",)), ("so4", ("so4",)), ("du", ("du",)), ("bcoa", ("bc", "oa"))):
+            df[f"f_{sp_}_total_dep"] = sum(dep[k] for k in keys_) / dep_tot
+
+
+def fraction_grid(df, regions, xcol, path: Path, title: str, numbers: Dict[str, int],
+                  records: List[dict], fig_id: str, sources=SOURCES):
+    """Rows: AAOD, MAC_total, 1/tau_SS, 1/tau_total; columns: regions."""
+    rows = [("abs550aer", "AAOD$_{550}$"), ("MAC_total", "MAC$_{total}$ [m² g⁻¹]"),
+            ("inv_lifetime_ss", "1/τ$_{SS}$ [day⁻¹]"),
+            # ("inv_lifetime", "1/τ$_{total}$ [day⁻¹]")]  # [2026-11-30, old]
+            ("inv_lifetime", "1/τ$_{total}$ [day⁻¹]\n(AeroCom: SO₂-only source)")]
+    nr, nc = len(rows), len(regions)
+    fig, axes = plt.subplots(nr, nc, figsize=(3.6 * nc, 2.9 * nr), squeeze=False)
+    fig.subplots_adjust(left=0.06, right=0.99, top=0.93, bottom=0.12, hspace=0.42, wspace=0.28)
+    used, drawn_any = {}, False
+    for i, (ycol, ylab) in enumerate(rows):
+        for j, region in enumerate(regions):
+            ax = axes[i, j]
+            texts = []
+            for pid in sources:
+                xx, yy, sub = points(df, pid, region, xcol, ycol)
+                if not len(xx):
+                    continue
+                drawn_any = True
+                st_ = _style(pid)
+                c = st_["color"]
+                if pid == "AeroCom":
+                    ax.scatter(xx, yy, marker="D", s=16, facecolors="white", edgecolors="k", lw=0.8, zorder=4)
+                    for _, row in sub.iterrows():
+                        k = numbers.get(row["model"])
+                        if k:
+                            used[row["model"]] = k
+                            ax.annotate(str(k), (row[xcol], row[ycol]), xytext=(2, 1), textcoords="offset points",
+                                        fontsize=5, color="dodgerblue", zorder=5, clip_on=True)
+                else:
+                    ax.scatter(xx, yy, s=3, color=c, alpha=0.35, edgecolors="none", zorder=2)
+                s_ = stats(xx, yy)
+                records.append(dict(figure=fig_id, region=region, source=pid, x=xcol, y=ycol, **s_))
+                if np.isfinite(s_["slope"]):
+                    sig = s_["p"] < P_MAX
+                    xs = np.linspace(np.min(xx), np.max(xx), 20)
+                    ax.plot(xs, s_["slope"] * xs + s_["intercept"], color=c, lw=1.4 if sig else 0.8,
+                            ls="--" if pid == "AeroCom" else "-", alpha=1 if sig else 0.5, zorder=6)
+                    texts.append((f"{pp.SHORT_LABEL.get(pid, 'AeroCom')}: r={s_['r']:+.2f} R²={s_['r2']:.2f}"
+                                  f"{'' if sig else ' n.s.'} n={s_['n']}", c))
+            for k_, (t_, c_) in enumerate(texts):
+                ax.text(0.02, 0.97 - 0.1 * k_, t_, transform=ax.transAxes, fontsize=5.6, color=c_, va="top",
+                        bbox=dict(facecolor="white", alpha=0.6, lw=0, pad=0.5))
+            if not texts:
+                ax.text(0.5, 0.5, "no data", transform=ax.transAxes, ha="center", fontsize=8, color="grey")
+            if i == 0:
+                ax.set_title(region_title(region), fontsize=8.5)
+            if j == 0:
+                ax.set_ylabel(ylab, fontsize=8)
+            if i == nr - 1:
+                ax.set_xlabel(FRACTIONS[xcol], fontsize=8)
+            ax.tick_params(labelsize=6.5)
+            ax.grid(True, alpha=0.25)
+    if not drawn_any:
+        plt.close(fig)
+        return None
+    handles = [plt.Line2D([], [], color=_style(p)["color"], marker=_style(p)["marker"], ls="--" if p == "AeroCom" else "-",
+                          mfc="white" if p == "AeroCom" else _style(p)["color"], label=_style(p)["label"])
+               for p in sources]
+    fig.legend(handles=handles, loc="upper center", ncol=4, fontsize=7.5, frameon=False, bbox_to_anchor=(0.5, 0.975))
+    fig.suptitle(f"{fig_id}  {title}", y=0.995, fontsize=12, fontweight="bold")
+    if used:
+        pp.model_key(fig, dict(sorted(used.items(), key=lambda kv: kv[1])), ncol=5, fontsize=6.5)
+    fig.savefig(path, dpi=180, bbox_inches="tight")
+    plt.close(fig)
+    return path
+
+
+def lifetime_screen(df, regions) -> pd.DataFrame:
+    """[2026-11-30] Pearson r of every removal rate in LIFETIME_TARGETS with every fraction."""
+    rows = []
+    for target in LIFETIME_TARGETS:
+        for frac in FRACTIONS_ALL:
+            for region in regions:
+                for pid in SOURCES:
+                    xx, yy, _ = points(df, pid, region, frac, target)
+                    s_ = stats(xx, yy)
+                    if s_["n"] < SCREEN_MIN_N or not np.isfinite(s_["r"]):
+                        continue
+                    rows.append(dict(target=target, predictor=frac, region=region, source=pid, **s_))
+    return pd.DataFrame(rows)
+
+
+def lifetime_rank(lscr: pd.DataFrame) -> pd.DataFrame:
+    """Median |r| (and median signed r) over model sets x regions, per target and fraction."""
+    if lscr.empty:
+        return lscr
+    g = lscr.assign(abs_r=lscr["r"].abs(), sig=lscr["p"] < P_MAX).groupby(["target", "predictor"])
+    out = g.agg(median_abs_r=("abs_r", "median"), median_r=("r", "median"), n_cells=("r", "size"),
+                n_sig=("sig", "sum"), max_abs_r=("abs_r", "max")).reset_index()
+    out["same_sign_share"] = g["r"].apply(lambda v: max((v > 0).mean(), (v < 0).mean())).to_numpy()
+    return out.sort_values(["target", "median_abs_r"], ascending=[True, False])
+
+
+def lifetime_rank_figure(lscr: pd.DataFrame, rank: pd.DataFrame, path: Path, fig_id: str):
+    """(a) median signed r per fraction x target over all cells; (b) r per model set x region for
+    the total removal rate (the target the user asked for)."""
+    if lscr.empty:
+        return None
+    targets = [t for t in LIFETIME_TARGETS if t in set(rank["target"])]
+    fracs = list(FRACTIONS_ALL)
+    med = rank.pivot_table(index="predictor", columns="target", values="median_r").reindex(index=fracs, columns=targets)
+    mabs = rank.pivot_table(index="predictor", columns="target", values="median_abs_r").reindex(index=fracs, columns=targets)
+    ncell = rank.pivot_table(index="predictor", columns="target", values="n_cells").reindex(index=fracs, columns=targets)
+    nsig = rank.pivot_table(index="predictor", columns="target", values="n_sig").reindex(index=fracs, columns=targets)
+    t2 = "inv_lifetime"
+    sub = lscr.loc[lscr["target"] == t2].copy()
+    sub["col"] = sub["source"].map(lambda p: pp.SHORT_LABEL.get(p, "AeroCom")) + "\n" + sub["region"]
+    piv = sub.pivot_table(index="predictor", columns="col", values="r", aggfunc="first").reindex(index=fracs)
+    pv = sub.pivot_table(index="predictor", columns="col", values="p", aggfunc="first").reindex(index=fracs)
+    cols = sorted(piv.columns, key=lambda c: (c.split("\n")[1], [pp.SHORT_LABEL.get(p, "AeroCom") for p in SOURCES]
+                                              .index(c.split("\n")[0])))
+    piv, pv = piv[cols], pv[cols]
+    fig, axes = plt.subplots(1, 2, figsize=(5.5 + 0.55 * len(cols), 7.2),
+                             gridspec_kw=dict(width_ratios=(1.4 * len(targets), len(cols))))
+    for ax, data, xt, sig in ((axes[0], med, [LIFETIME_TARGETS[t].replace("$", "").replace("_", "") for t in targets], None),
+                              (axes[1], piv, cols, pv)):
+        arr = data.to_numpy(float)
+        im = ax.imshow(arr, cmap="RdBu_r", vmin=-1, vmax=1, aspect="auto")
+        for (i, j), v in np.ndenumerate(arr):
+            if not np.isfinite(v):
+                continue
+            if sig is None:
+                txt = f"{v:+.2f}\n|r|̃ {mabs.to_numpy(float)[i, j]:.2f}\n{int(nsig.to_numpy(float)[i, j])}/{int(ncell.to_numpy(float)[i, j])}"
+            else:
+                txt = f"{v:+.2f}" if sig.to_numpy(float)[i, j] < P_MAX else "·"
+            ax.text(j, i, txt, ha="center", va="center", fontsize=5.6 if sig is None else 6,
+                    color="white" if abs(v) > 0.6 else "black")
+        ax.set_xticks(range(len(xt)), xt, fontsize=6.5, rotation=90)
+        ax.set_yticks(range(len(fracs)), [FRACTIONS_ALL[f] for f in fracs], fontsize=7)
+    axes[1].set_yticklabels([])
+    axes[0].set_title("a  median r over model sets × regions\n(|r|̃ median |r|; significant / cells)", fontsize=9)
+    axes[1].set_title("b  1/τ_total: r per model set and region\n(·: p ≥ 0.05; AeroCom: SO₂-only source)", fontsize=9)
+    fig.colorbar(im, ax=axes, fraction=0.02, pad=0.01, label="Pearson r")
+    fig.suptitle(f"{fig_id}  Which fraction follows the removal rate? (sea-salt and ocean outflow boxes)",
+                 fontsize=11, fontweight="bold")
+    fig.savefig(path, dpi=200, bbox_inches="tight")
+    plt.close(fig)
+    return path
+
+
+def fraction_screen(df, regions) -> pd.DataFrame:
+    rows = []
+    for target in ("abs550aer", "MAC_total", "inv_lifetime_ss", "inv_lifetime"):
+        for frac in FRACTIONS:
+            for region in regions:
+                for pid in SOURCES:
+                    xx, yy, _ = points(df, pid, region, frac, target)
+                    s_ = stats(xx, yy)
+                    if s_["n"] < SCREEN_MIN_N or not np.isfinite(s_["r"]):
+                        continue
+                    rows.append(dict(target=target, predictor=frac, column=frac, observable=False,
+                                     shares_numerator=False, region=region, source=pid, **s_))
+    return pd.DataFrame(rows)
+
+
 def load(regions: Sequence[str]):
     parts = []
     for path in (cfg.REGIONAL_SEASONAL, ICON_SEASONAL, AEROCOM_SEASONAL):
@@ -160,10 +403,14 @@ def load(regions: Sequence[str]):
             t["ppe_id"] = "AeroCom"
         parts.append(t)
     df = pd.concat(parts, ignore_index=True, sort=False)
-    df = ppe_io.add_lifetime_drivers(ppe_io.add_budget_columns(df))
+    # df = ppe_io.add_lifetime_drivers(ppe_io.add_budget_columns(df))  # [2026-11-30, old]
+    # Outflow boxes keep their lifetimes here: sea salt is emitted over these ocean boxes
+    # (section E). Sections B, C and D still leave outflow regions out of every lifetime fit.
+    df = ppe_io.add_lifetime_drivers(ppe_io.add_budget_columns(df, mask_outflow_lifetimes=False))
     df["model"] = df["model"].astype(str)
     df["1-SSA"] = 1.0 - df["SSA"]
     df["od550_BC_OA"] = df["od550bc"] + df["od550oa"]  # [2026-11-24] BB species AOD (driver figures)
+    add_fractions(df)  # [2026-11-30] SO4/(SS+SO4) and (SO4+SS)/total from burden and deposition
     # [2026-11-27] combined AE: per row the first available pair of AE_PRIORITY; AE_src names it
     df["AE"], df["AE_src"] = np.nan, None
     for c in reversed(AE_PRIORITY):
@@ -179,7 +426,16 @@ def load(regions: Sequence[str]):
     aer = df["ppe_id"] == "AeroCom"
     bad = aer & ~df["lifetime_BC_OA"].between(0.3, 50.0)
     df.loc[bad, "lifetime_BC_OA"] = np.nan
-    for c in ("lifetime_BC_OA", "lifetime_du", "lifetime_ss", "lifetime"):
+    # [2026-11-30] same check for the AeroCom total / marine lifetimes (CAM5_CTRL2016 gives ~0 d-1);
+    # 0.1 d lower bound because sea salt dominated boxes have 1/tau of up to ~4 d-1
+    for c in ("lifetime", "lifetime_mass", "lifetime_marine", "lifetime_marine_dep"):
+        if c in df:
+            df.loc[aer & ~df[c].between(0.1, 50.0), c] = np.nan
+    # for c in ("lifetime_BC_OA", "lifetime_du", "lifetime_ss", "lifetime"):  # [2026-11-30, old]
+    for c in ("lifetime_BC_OA", "lifetime_du", "lifetime_ss", "lifetime", "lifetime_mass", "lifetime_marine",
+              "lifetime_marine_dep"):
+        if c not in df:
+            continue
         with np.errstate(divide="ignore", invalid="ignore"):
             df[f"inv_{c}"] = 1.0 / df[c].where(df[c] > 0)
     obs = pd.read_parquet(OBS_REGIONAL)
@@ -673,7 +929,8 @@ def write_captions(species: str, sp: dict, items: List[dict], recs: List[dict], 
             out += [fit_summary(recs, it["id"]), ""]
         return out
 
-    is_d = lambda it: it["id"].split("-")[1].startswith("D")
+    # is_d = lambda it: it["id"].split("-")[1].startswith("D")  # [2026-11-30, old]
+    is_d = lambda it: it["id"].split("-")[1][0] in "DE"  # D and E come after the species summary
     for it in items:
         if not is_d(it):
             lines += item_md(it)
@@ -701,12 +958,19 @@ def write_captions(species: str, sp: dict, items: List[dict], recs: List[dict], 
             lines.append(f"| {r} | {pp.SHORT_LABEL.get(s, 'AeroCom')} | {g['predictors'].iloc[0]} ({g['r2_adj'].iloc[0]:.2f}) | {zs} |")
         lines.append("")
     # [2026-11-24] D: model drivers, after the species summary
-    d_items = [it for it in items if is_d(it)]
+    d_items = [it for it in items if it["id"].split("-")[1].startswith("D")]
     if d_items:
         lines += ["# Model drivers (D)", "",
                   "Strongest relationships with model quantities that satellites do not observe (emissions, "
                   "dust fraction, rBC, burdens, meteorology); see driver_screen.csv for every pair.", ""]
         for it in d_items:
+            lines += item_md(it)
+    e_items = [it for it in items if it["id"].split("-")[1].startswith("E")]  # [2026-11-30]
+    if e_items:
+        lines += ["# Sulfate / sea-salt fractions (E)", "",
+                  "SO₄/(SS+SO₄) and (SO₄+SS)/total from burden and from deposition, against AAOD, MAC and 1/τ; "
+                  "see fraction_screen.csv.", ""]
+        for it in e_items:
             lines += item_md(it)
     if numbers:
         lines += ["## AeroCom model numbers", "", ", ".join(f"{k} {m}" for m, k in sorted(numbers.items(), key=lambda kv: kv[1])), ""]
@@ -825,10 +1089,86 @@ def build_species(species: str, df_all: pd.DataFrame, obs_all: pd.DataFrame, num
             + (" except GPCP precipitation" if pred == "precip_acc" else "")
             + ", so the relationship explains the spread between members and models but cannot constrain it on "
             "its own. Pairs that are the same quantity by definition (1/τ = E/B, MAC = AAOD/B, MEC = AOD/B, "
-            "MAC_x = MEC_x·(1 − SSA_x), dust_frac = AOD_DU/AOD) are not considered; all pairs are in driver_screen.csv. " + SHORT,
+            "MAC_x = MEC_x·(1 − SSA_x), dust_frac = AOD_DU/AOD) are not considered unless requested; all pairs are "
+            "in driver_screen.csv. "
+            + ("Requested although partly the same quantity: 1/τ = E/B contains the emission, so the "
+               "correlation shows how far the burden follows the emission across members (r near +1 would mean a "
+               "burden that does not scale with E), not an independent removal driver. "
+               if _definitional(target, pred, DRIVERS[species]) else "") + SHORT,
             lambda path, fig_id, t=target, p_=pred, rr=t_regions: density_figure(
                 df, obs, rr, p_, t, path, f"{sp['name']}: {PLAIN.get(t, t)} vs {PLAIN.get(p_, p_)}",
                 LABELS.get(p_, p_), numbers, recs, fig_id))
+    # [2026-11-30] E: sulfate / sea-salt fractions (sea-salt book; ocean boxes incl. outflows)
+    if species == "ss":
+        fdf = df_all.loc[df_all["region"].isin(FRACTION_REGIONS)]
+        fregs = [r for r in FRACTION_REGIONS if r in set(fdf["region"])]
+        aer = fdf.loc[fdf["ppe_id"] == "AeroCom"]
+        n_dep = int(aer["f_so4_dep"].notna().groupby(aer["model"]).any().sum())
+        n_src = aer.drop_duplicates("model")["dep_source_ss"].value_counts().to_dict()
+        frac_common = (
+            "Rows: AAOD and columnar MAC (absorption), and 1/τ of sea salt and of the total aerosol (emission / "
+            "burden; AeroCom reports no DMS or primary SO₄ emission, so its total source is the SO₂-only "
+            "approximation: in the PPEs sulfate is 4–10 % of the marine source in these boxes). Columns: the sea-salt regions "
+            "and the two ocean outflow boxes. Dots: PPE members; diamonds: numbered AeroCom models; lines: OLS per "
+            "model set (faded: slope p ≥ 0.05) with Pearson r, R² and n in each panel. Neither fraction is seen by "
+            "satellites, so these relationships explain model spread, not constrain it. ")
+        dep_note = (f"Deposition: AeroCom only (the ECHAM PPE extract has no deposition, ICON only dry deposition). "
+                    f"Per species the total deposition file is used, else dry + wet (absolute values, since some "
+                    f"models store a negative sink); {n_dep} AeroCom models have all needed fluxes "
+                    f"(sea-salt source: {', '.join(f'{k} {v}' for k, v in n_src.items() if k)}). "
+                    f"Five dryss files are empty in the archive (CAM5-ATRAS, CAM5.3-Oslo, EC-Earth3-AerChem, "
+                    f"ECHAM6.3-HAM2.3, ECHAM6.3-SALSA2.0). ")
+        for frac in FRACTIONS:
+            is_dep = frac.endswith("_dep")
+            what = ("SO₄/(SS+SO₄): the sulfate share of the marine (sea salt + sulfate) aerosol"
+                    if frac.startswith("f_so4") else "(SO₄+SS)/total: the marine share of all aerosol "
+                    "(BC+OA+DU+SS+SO₄)")
+            add("E", f"{frac}: {FRACTIONS[frac]}",
+                f"{what}, computed from regional-mean {'deposition fluxes' if is_dep else 'burdens'}, against "
+                f"absorption and removal. " + frac_common + (dep_note if is_dep else
+                "Burden: all model sets (ECHAM 2024-25, ICON, ECHAM 2010, AeroCom). "),
+                lambda path, fig_id, f=frac, dep_=is_dep: fraction_grid(
+                    fdf, fregs, f, path, f"Sea salt / sulfate: {FRACTIONS[f]}", numbers, recs, fig_id,
+                    sources=("AeroCom",) if dep_ else SOURCES), table=False)
+        fscr = fraction_screen(fdf, fregs)
+        fscr.to_csv(folder / "fraction_screen.csv", index=False)
+        add("E", "fraction_screen: Pearson r of the four fractions",
+            "Pearson r of AAOD, MAC_total, 1/τ_SS and 1/τ_total with the four fractions, per model set and "
+            "region ('·' slope p ≥ 0.05; blank: not available or fewer than 8 members/models). "
+            "Deposition fractions exist for AeroCom only. Full numbers: fraction_screen.csv.",
+            lambda path, fig_id: screen_figure(fscr, path, "Sea salt / sulfate fractions: correlation screen", fig_id),
+            table=False)
+        # [2026-11-30] lifetime screen over all fractions + density figures of the removal rates
+        lscr = lifetime_screen(fdf, fregs)
+        lscr.to_csv(folder / "lifetime_fraction_screen.csv", index=False)
+        lrank = lifetime_rank(lscr)
+        lrank.to_csv(folder / "lifetime_fraction_rank.csv", index=False)
+        aer_note = ("AeroCom total and marine removal rates use the SO₂-only sulfate source (AeroCom reports no DMS or "
+                    "primary SO₄ emission); in the PPEs sulfate is 4–10 % of the marine source in these boxes, so the "
+                    "approximation changes 1/τ by about that much. 1/τ_marine deposition = (dep_SS + dep_SO₄)/burden, "
+                    "AeroCom only. ")
+        add("E", "lifetime_fraction_rank: removal rate vs every fraction",
+            "Pearson r of five removal rates (1/τ of sea salt, marine SS+SO₄, total SO₄-eq., total plain mass sum, "
+            "marine deposition-based) with 14 burden and deposition fractions (SO₄/marine, SS/marine, marine/total, "
+            "SS/total, SO₄/total, DU/total, BC+OA/total). Panel a: median r over every model set × region cell "
+            "with ≥ 8 members/models, median |r| and the number of significant cells; panel b: the cells for "
+            "1/τ_total. " + aer_note + "Full numbers: lifetime_fraction_screen.csv, ranking: lifetime_fraction_rank.csv.",
+            lambda path, fig_id: lifetime_rank_figure(lscr, lrank, path, fig_id), table=False)
+        dens_pairs = [("f_so4_burden", "inv_lifetime"), ("f_marine_burden", "inv_lifetime"),
+                      ("f_so4_burden", "inv_lifetime_marine"), ("f_so4_burden", "inv_lifetime_ss")]
+        if not lrank.empty:  # add the best burden fraction for 1/tau_total if not drawn yet
+            best = lrank.loc[(lrank["target"] == "inv_lifetime") & lrank["predictor"].str.endswith("_burden")]
+            if not best.empty and (best.iloc[0]["predictor"], "inv_lifetime") not in dens_pairs:
+                dens_pairs.append((best.iloc[0]["predictor"], "inv_lifetime"))
+        for frac, target in dens_pairs:
+            add("E", f"{target}_vs_{frac}: {PLAIN.get(target, target)} vs {PLAIN.get(frac, frac)}",
+                f"Density plot of {PLAIN.get(target, target)} against {FRACTIONS_ALL[frac]} in the sea-salt and ocean "
+                f"outflow boxes: PPE members as density contours, AeroCom models as numbered diamonds, OLS per model "
+                f"set with r, R², RMSE. The fraction is a model quantity (not observed), so the relation explains "
+                f"the spread of the removal rate, it does not constrain it. " + aer_note,
+                lambda path, fig_id, f=frac, t=target: density_figure(
+                    fdf, obs, fregs, f, t, path, f"Sea salt / sulfate: {PLAIN.get(t, t)} vs {FRACTIONS_ALL[f]}",
+                    FRACTIONS_ALL[f], numbers, recs, fig_id))
     pd.DataFrame(recs).to_csv(folder / "fits.csv", index=False)
     md = write_captions(species, sp, items, recs, planes, scr, numbers)
     for it in items:
@@ -847,7 +1187,8 @@ DRIVERS = {
     "du": dict(aod="od550dust", emi="emi_du", load="load_du",
                must=[("od550dust", "emi_du"), ("SSA", "dust_frac")]),
     "ss": dict(aod="od550ss", emi="emi_ss", load="load_ss",
-               must=[("od550ss", "emi_ss")]),
+               # [2026-11-30] user request: 1/tau_SS vs SS emission (partly by definition, 1/tau = E/B)
+               must=[("od550ss", "emi_ss"), ("inv_lifetime_ss", "emi_ss")]),
 }
 DRIVER_MAX = 6          # figures per species
 DRIVER_MIN_ABS_R = 0.6  # median |r| over sources and regions for a data-driven pick
@@ -876,8 +1217,9 @@ def driver_screen(df, regions, species, sp) -> pd.DataFrame:
     rows = []
     for target in [t for t in dict.fromkeys(targets) if t]:
         for pred in dict.fromkeys(preds):
-            if pred == target or _definitional(target, pred, d):
-                continue
+            requested = (target, pred) in d["must"]
+            if pred == target or (_definitional(target, pred, d) and not requested):
+                continue  # [2026-11-30] a pair the user asked for is kept and flagged
             for region in regions:
                 if target.startswith("inv_") and reg.REGIONS[region].get("role") == "outflow":
                     continue
@@ -890,7 +1232,7 @@ def driver_screen(df, regions, species, sp) -> pd.DataFrame:
                     if st_["n"] < SCREEN_MIN_N or not np.isfinite(st_["r"]):
                         continue
                     rows.append(dict(species=species, target=target, predictor=pred, region=region,
-                                     source=pid, **st_))
+                                     source=pid, definitional=_definitional(target, pred, d), **st_))
     return pd.DataFrame(rows)
 
 
@@ -1021,25 +1363,32 @@ def write_pdf(books, numbers: Dict[str, int]) -> Path:
         md += [f"{k:2d}  {m}" for m, k in sorted(numbers.items(), key=lambda kv: kv[1])]
         _text_pages(pdf, "Species figure book", md)
         for s, items, cap_md in books:
-            is_d = lambda it: it["id"].split("-")[1].startswith("D")
+            # is_d = lambda it: it["id"].split("-")[1].startswith("D")  # [2026-11-30, old]
+            is_d = lambda it: it["id"].split("-")[1][0] in "DE"
             for it in items:
                 if it["path"] is not None and not is_d(it):
                     _figure_page(pdf, it)
             start = next((i for i, ln in enumerate(cap_md) if ln.startswith("## Strongest")), None)
-            stop = next((i for i, ln in enumerate(cap_md) if ln.startswith("# Model drivers")), None)
+            stop = next((i for i, ln in enumerate(cap_md) if ln.startswith(("# Model drivers", "# Sulfate"))), None)
             extra = [f"# {SPECIES[s]['name']}: summary", ""]
             extra += [f"Not available: {it['id']} {it['title']} — {it.get('why')}" for it in items if it["path"] is None]
             if start is not None:
                 extra += [""] + [ln for ln in cap_md[start:stop] if not ln.startswith("## AeroCom")
                                  and not ln.startswith("1 CAM5")]
-            d_items = [it for it in items if is_d(it) and it["path"] is not None]
+            d_items = [it for it in items if it["id"].split("-")[1].startswith("D") and it["path"] is not None]
+            e_items = [it for it in items if it["id"].split("-")[1].startswith("E") and it["path"] is not None]
             if d_items:  # [2026-11-24] model drivers after the species summary
                 extra += ["", f"# {SPECIES[s]['name']}: model drivers (D)", "",
                           "The next pages show the strongest relationships with model quantities that satellites "
                           "do not observe (emissions, dust fraction, rBC, burdens, meteorology).", ""]
                 extra += [f"    {it['id']}  {it['title'].split(': ', 1)[-1]}" for it in d_items]
+            if e_items:  # [2026-11-30] fractions after the drivers
+                extra += ["", f"# {SPECIES[s]['name']}: sulfate / sea-salt fractions (E)", "",
+                          "SO₄/(SS+SO₄) and (SO₄+SS)/total from burden (all model sets) and deposition (AeroCom), "
+                          "against AAOD, MAC and 1/τ.", ""]
+                extra += [f"    {it['id']}  {it['title'].split(': ', 1)[-1]}" for it in e_items]
             _text_pages(pdf, SPECIES[s]["name"], extra)
-            for it in d_items:
+            for it in d_items + e_items:
                 _figure_page(pdf, it)
         d = pdf.infodict()
         d["Title"] = "Species figure book"
@@ -1050,7 +1399,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--species", nargs="+", default=list(SPECIES))
     args = ap.parse_args(argv)
-    regions = sorted({r for s in args.species for r in SPECIES[s]["regions"]})
+    regions = sorted({r for s in args.species for r in SPECIES[s]["regions"]}
+                     | (set(FRACTION_REGIONS) if "ss" in args.species else set()))  # [2026-11-30] E section
     df, obs = load(regions)
     numbers = pp.model_numbers(df.loc[df["ppe_id"] == "AeroCom", "model"])
     books = []

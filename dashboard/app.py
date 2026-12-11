@@ -38,6 +38,42 @@ app.mount("/static", StaticFiles(directory=STATIC), name="static")
 app.mount("/figures", StaticFiles(directory=ROOT / "figure"), name="figures")
 
 
+# ---------------------------------------------------------------------------
+# [2026-11-30] robustness
+# * an uncaught error used to come back as the plain text "Internal Server
+#   Error", which the pages then failed to parse as JSON ("Unexpected token
+#   'I'"); now every error is JSON {"detail": "..."} and the traceback is logged
+# * NetCDF/HDF5 is not thread-safe and uvicorn runs sync endpoints in a thread
+#   pool: two requests reading files at once (map + compare, map + flowchart)
+#   could fail at random. Endpoints that open NetCDF files run one at a time.
+# ---------------------------------------------------------------------------
+import functools as _functools
+import logging as _logging
+import traceback as _traceback
+
+from fastapi import Request as _Request
+from fastapi.responses import JSONResponse as _JSONResponse
+
+_LOG = _logging.getLogger("dashboard")
+_DATA_LOCK = threading.RLock()
+
+
+@app.exception_handler(Exception)
+async def _json_errors(request: _Request, exc: Exception):
+    _LOG.error("%s %s failed:\n%s", request.method, request.url.path, _traceback.format_exc())
+    return _JSONResponse(status_code=500, content={"detail": f"{type(exc).__name__}: {exc}",
+                                                   "path": request.url.path})
+
+
+def _serialized(fn):
+    """Run a (sync) endpoint while holding the data lock."""
+    @_functools.wraps(fn)
+    def wrapper(*args, **kwargs):
+        with _DATA_LOCK:
+            return fn(*args, **kwargs)
+    return wrapper
+
+
 class RegionMeanRequest(BaseModel):
     dataset: str
     var: str
@@ -87,6 +123,7 @@ class FigureRequest(BaseModel):
 
 
 @app.post("/api/figure.png")
+@_serialized  # [2026-11-30] NetCDF reads one at a time
 def figure_png(body: FigureRequest):
     from dashboard.figure_export import render_figure
     try:
@@ -124,6 +161,7 @@ class CompareRequest(BaseModel):
 
 
 @app.post("/api/compare")
+@_serialized  # [2026-11-30] NetCDF reads one at a time
 def compare_month(body: CompareRequest):
     from dashboard.compare import compare_month as _compare
     try:
@@ -133,6 +171,7 @@ def compare_month(body: CompareRequest):
 
 
 @app.get("/api/validate")
+@_serialized  # [2026-11-30] NetCDF reads one at a time
 def validate_json(
     region: str = Query(...),
     var: str = Query("od550aer"),
@@ -149,6 +188,7 @@ _PLOT_LOCK = threading.Lock()
 
 
 @app.get("/api/notebook_plot.png")
+@_serialized  # [2026-11-30] NetCDF reads one at a time
 def notebook_plot(
     kind: str = Query(...),
     species: str = Query(...),
@@ -309,6 +349,7 @@ def save_polygon(body: PolygonRequest):
 
 
 @app.post("/api/annual_cycle")
+@_serialized  # [2026-11-30] NetCDF reads one at a time
 def annual_cycle(body: AnnualRequest):
     from dashboard.annual import annual_cycle as _cycle
     try:
@@ -347,6 +388,7 @@ def meta():
 
 
 @app.get("/api/field")
+@_serialized  # [2026-11-30] NetCDF reads one at a time
 def field(
     dataset: str = Query(..., description="pd2024 | pd2010 | aerocom | spexone | polder | icon2025"),
     var: str = Query(...),
@@ -372,6 +414,7 @@ def field(
 
 
 @app.get("/api/field_stack")
+@_serialized  # [2026-11-30] NetCDF reads one at a time
 def field_stack(
     dataset: str = Query(...), var: str = Query(...),
     ens: Optional[int] = Query(None), model: Optional[str] = Query(None),
@@ -409,6 +452,79 @@ def register_region(body: RegisterRegionRequest):
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     D.meta_payload.cache_clear()
     return out
+
+
+@app.get("/api/spex_status")
+def spex_status():
+    """[2026-11-30] SPEXone months on disk (native L2, regridded per resolution) and running regrid jobs."""
+    from dashboard import obsmap
+    return obsmap.spex_status()
+
+
+@app.get("/api/backend")
+def backend_info():
+    """[2026-11-30] Backend setup for the flowchart page: every API route with the
+    function and module that serve it, the scripts behind them, and how to run."""
+    import inspect
+    routes = []
+    for r in app.routes:
+        fn = getattr(r, "endpoint", None)
+        methods = sorted(getattr(r, "methods", None) or [])
+        if fn is None or not getattr(r, "path", "").startswith(("/api", "/compare", "/flow", "/plots", "/validate")) \
+                and getattr(r, "path", "") != "/":
+            continue
+        doc = (inspect.getdoc(fn) or "").split("\n")[0]
+        params = []
+        try:
+            for name, prm in inspect.signature(fn).parameters.items():
+                ann = getattr(prm.annotation, "__name__", str(prm.annotation))
+                params.append(f"{name}: {ann}")
+        except (TypeError, ValueError):
+            pass
+        routes.append({"path": r.path, "methods": methods, "function": fn.__name__,
+                       "module": "dashboard/app.py", "doc": doc, "params": params})
+    scripts = [
+        ("dashboard/app.py", "FastAPI app: every /api route below"),
+        ("dashboard/run_dashboard.sh", "launcher: local / srun / sbatch, venv or Apptainer"),
+        ("dashboard/apptainer.def", "Apptainer image recipe (Data/containers/dashboard.sif)"),
+        ("dashboard/data.py", "map fields, region means, datasets/variables (/api/meta, /api/field, /api/region_mean)"),
+        ("dashboard/nc_reader.py", "ECHAM PPE NetCDF reads (Data/PPE_ensemble)"),
+        ("dashboard/iconmap.py", "ICON native-grid reads, 1° binning, cache"),
+        ("dashboard/obsmap.py", "SPEXone / POLDER maps and region values; /api/spex_status"),
+        ("dashboard/annual.py", "annual cycle of a polygon (/api/annual_cycle)"),
+        ("dashboard/compare.py", "Show compare all (/api/compare, /api/validate)"),
+        ("dashboard/region_compare.py", "/compare page data (/api/region_compare)"),
+        ("dashboard/aggplots.py", "free x-y and older species plots (/api/plot.png)"),
+        ("dashboard/obsplots.py", "species presets with observations (/api/obsplot.png, /api/fitstats)"),
+        ("dashboard/polygons.py, extra_regions.py", "save drawn polygons, add them to the main tables"),
+        ("dashboard/aggregate_box.py (+ .sbatch)", "drawn-box aggregation, local or SLURM (/api/jobs)"),
+        ("dashboard/jobs.py, spex_regrid.sbatch, py/SPEXone_regrid_model.py", "SLURM submission: drawn box, SPEXone regrid"),
+        ("dashboard/pipeline_graph.py", "this flowchart (/api/pipeline, /api/pipeline/node/{id})"),
+    ]
+    run = [
+        {"how": "local, project venv", "cmd": "dashboard/run_dashboard.sh local",
+         "when": "a compute node you are on, or the login node for map browsing"},
+        {"how": "local, Apptainer", "cmd": "dashboard/run_dashboard.sh local --apptainer",
+         "when": "same, inside Data/containers/dashboard.sif (no venv needed)"},
+        {"how": "interactive SLURM", "cmd": "dashboard/run_dashboard.sh srun --mem 32G [--apptainer]",
+         "when": "allocates a node (rome, 8 CPUs, 16 GB, 4 h by default) and runs there; Ctrl-C ends it"},
+        {"how": "batch SLURM", "cmd": "dashboard/run_dashboard.sh sbatch [--apptainer] [--time 08:00:00]",
+         "when": "survives a closed terminal; connection line in Data/logs/dashboard-<jobid>.out"},
+        {"how": "automatic", "cmd": "dashboard/run_dashboard.sh",
+         "when": "local inside an allocation, otherwise srun"},
+        {"how": "build the image", "cmd": "dashboard/run_dashboard.sh build-image", "when": "after changing apptainer.def"},
+        {"how": "reach it from a laptop", "cmd": "ssh -L 8765:127.0.0.1:8765 jzhang1@snellius.surf.nl  "
+                                                 "(compute node: add -J jzhang1@snellius.surf.nl … jzhang1@<node>)",
+         "when": "the launcher prints the exact line with node and port"},
+    ]
+    setup = {
+        "server": "FastAPI + uvicorn, one process, sync endpoints in a thread pool; NetCDF endpoints serialised",
+        "python": sys.version.split()[0], "executable": sys.executable,
+        "project_root": str(ROOT), "pythonpath": "py/ and the repo root (PYTHONPATH=py:.)",
+        "caches": str(ROOT / "Data" / "cache" / "dashboard"), "logs": str(ROOT / "Data" / "logs"),
+        "static": "dashboard/static (index.html map, plots.html, compare.html, flow.html; Leaflet stored in the repo)",
+    }
+    return {"setup": setup, "routes": routes, "scripts": [{"path": a, "role": b} for a, b in scripts], "run": run}
 
 
 @app.post("/api/spex_regrid")
@@ -454,6 +570,7 @@ def pipeline_graph():
 
 
 @app.get("/api/pipeline/node/{node_id}")
+@_serialized  # [2026-11-30] NetCDF reads one at a time
 def pipeline_node(node_id: str):
     """Variables (headers / schemas), name mapping and wavelength matrix for one node."""
     from dashboard import pipeline_graph as PG
@@ -464,6 +581,7 @@ def pipeline_node(node_id: str):
 
 
 @app.get("/api/region_compare")
+@_serialized  # [2026-11-30] NetCDF reads one at a time
 def region_compare(region: str = Query(...), ae_pair: str = Query("AE_440_550"),
                    precip_col: str = Query("precip_acc")):
     """[2026-11-23] One-region heatmap / monthly cycle / scatter data for /compare."""
@@ -486,6 +604,7 @@ def flow_page():
 
 
 @app.post("/api/region_mean")
+@_serialized  # [2026-11-30] NetCDF reads one at a time
 def region_mean(body: RegionMeanRequest):
     try:
         return D.region_mean_payload(

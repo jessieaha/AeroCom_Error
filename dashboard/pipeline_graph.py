@@ -393,7 +393,10 @@ def node_detail(node_id: str) -> dict:
     cache[key] = out
     try:
         CACHE.parent.mkdir(parents=True, exist_ok=True)
-        CACHE.write_text(json.dumps(cache, default=str))
+        # CACHE.write_text(json.dumps(cache, default=str))  # [2026-11-30] old: a parallel read saw half a file
+        tmp = CACHE.with_name(f"{CACHE.name}.{os.getpid()}.part")
+        tmp.write_text(json.dumps(cache, default=str))
+        os.replace(tmp, CACHE)
     except OSError:
         pass
     return out

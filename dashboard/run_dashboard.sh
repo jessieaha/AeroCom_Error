@@ -28,8 +28,8 @@
 #                        the dashboard: anyone on the cluster network can open it)
 #
 # Reaching the page from a laptop
-#   login node:   ssh -L 8765:127.0.0.1:8765 jzhang1@snellius.surf.nl
-#   compute node: ssh -J jzhang1@snellius.surf.nl -L 8765:127.0.0.1:8765 jzhang1@<node>
+#   login node:   ssh -L 8765:127.0.0.1:8765 <user>@snellius.surf.nl
+#   compute node: ssh -J <user>@snellius.surf.nl -L 8765:127.0.0.1:8765 <user>@<node>
 #                 (Snellius lets you ssh to a node while your job runs on it)
 # The script prints the exact command with the node name and port.
 
@@ -40,8 +40,8 @@ MODE="auto"
 RUNTIME="venv"
 IMAGE="${DASHBOARD_IMAGE:-${ROOT}/Data/containers/dashboard.sif}"
 PORT=8765
-CPUS=8
-MEM="16G"
+CPUS=16
+MEM="32G"
 TIME="4-23:00:00"
 PARTITION="rome"
 ACCOUNT=""
@@ -79,7 +79,7 @@ pass_opts() {
   echo "${o[@]}"
 }
 slurm_opts() {
-  local o=(-p "${PARTITION}" -N 1 --ntasks=1 --cpus-per-task="${CPUS}" --mem="${MEM}" -t "${TIME}" -J dashboard)
+  local o=(-p "${PARTITION}" -N 1 --ntasks=1 --cpus-per-task="${CPUS}" --mem="${MEM}" -t "${TIME}" -J dashboard )
   [[ -n "${ACCOUNT}" ]] && o+=(--account="${ACCOUNT}")
   echo "${o[@]}"
 }
@@ -122,7 +122,11 @@ serve() {
     echo " laptop:  ssh -L ${port}:127.0.0.1:${port} ${USER}@${LOGIN_HOST}"
   fi
   echo "          then open http://127.0.0.1:${port}"
-  echo " VS Code: forward port ${port} in the Ports tab (remote host = ${node})"
+  # echo " VS Code: forward port ${port} in the Ports tab (remote host = ${node})"  # [2026-11-30, old]
+  echo " VS Code on this node (${node}): forward port ${port} in the Ports tab"
+  echo " VS Code on another node: in its terminal run"
+  echo "          ssh -N -L ${port}:127.0.0.1:${port} ${node} &"
+  echo "          then forward port ${port} in the Ports tab"
   echo "=================================================================="
 
   local cmd=(-m uvicorn dashboard.app:app --host "${HOST}" --port "${port}")

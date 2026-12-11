@@ -158,6 +158,30 @@ def add_budget_columns(df: pd.DataFrame, mask_outflow_lifetimes: bool = True) ->
         with np.errstate(divide="ignore", invalid="ignore"):
             lt = df[lk] / (df[ek] * 86400.0)
         df[name] = lt.where(np.isfinite(lt) & (lt > 0))
+    # [2026-11-30] AeroCom reports no DMS and no primary SO4 emission, so the SO4-eq.
+    # total ("lifetime") was NaN for every AeroCom row. Rows without
+    # those two emissions get the SO2-only approximation (missing terms counted as 0);
+    # rows with a complete source keep the exact value. "<name>_src" says which.
+    # lifetime_SO4 is NOT filled: DMS is 93-100 % of the sulfate source over the ocean boxes
+    # (PPE), so an SO2-only sulfate lifetime is meaningless there (~170 d); for the total and
+    # marine lifetimes sulfate is only 4-10 % of the source, so the approximation holds.
+    for name in ("lifetime",):
+        load_w, emi_w, _label = LIFETIME_DEFS[name]
+        lk, ek = lifetime_load_key(name), lifetime_emi_key(name)
+        if "emiso2" not in df.columns or any(k not in df.columns for k in load_w):
+            continue
+        missing = pd.Series(True, index=df.index)
+        for k in ("emi_SO4", "emi_DMS"):
+            missing &= (df[k].isna() if k in df.columns else True)
+        emi_approx = sum(df[k].astype(float).fillna(0.0) * float(w) if k in df.columns else 0.0
+                         for k, w in emi_w.items())
+        rows = df[name].isna() & missing & df["emiso2"].notna()
+        with np.errstate(divide="ignore", invalid="ignore"):
+            lt = df[lk] / (emi_approx * 86400.0)
+        df[f"{name}_src"] = np.where(df[name].notna(), "SO4-eq. source", None)
+        df.loc[rows, ek] = emi_approx[rows]
+        df.loc[rows, name] = lt[rows].where(np.isfinite(lt[rows]) & (lt[rows] > 0))
+        df.loc[rows & df[name].notna(), f"{name}_src"] = "SO2 only (no DMS / SO4 emission)"
     if mask_outflow_lifetimes and "region" in df.columns:
         outflow = df["region"].map(lambda r: reg.REGIONS.get(r, {}).get("role") == "outflow")
         df.loc[outflow.fillna(False).astype(bool), list(LIFETIME_DEFS)] = np.nan
@@ -679,6 +703,12 @@ def add_lifetime_drivers(df: pd.DataFrame) -> pd.DataFrame:
         else:
             df["precip_acc"] = _col("precip")
     df["load_marine"] = _col("loadss") + _col("loadso4")
+    # df["emi_marine"] = _col("emiss") + so4_src  # [2026-11-30, old] NaN for AeroCom (no DMS / SO4 emission)
+    # [2026-11-30] AeroCom: SO2-only sulfate source when emi_SO4 and emi_DMS are both absent
+    # (marine_src says which); complete sources are unchanged
+    so2_only = _col("emi_SO4").isna() & _col("emi_DMS").isna() & _col("emiso2").notna()
+    so4_src = so4_src.where(~so2_only, w_so2 * _col("emiso2"))
+    df["marine_src"] = np.where(so2_only, "SO2 only (no DMS / SO4 emission)", "SO4-eq. source")
     df["emi_marine"] = _col("emiss") + so4_src
     with np.errstate(divide="ignore", invalid="ignore"):
         df["lifetime_marine"] = df["load_marine"] / (df["emi_marine"] * 86400.0)

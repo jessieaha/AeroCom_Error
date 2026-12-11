@@ -6,6 +6,58 @@ Analysis of AeroCom Phase III (2010) and the Pace ECHAM-HAM perturbed-parameter 
 
 Region geometry and the land/sea mask live in one place: [`py/regions.py`](py/regions.py). Each box has `surface_type` (`land`, `ocean` or `all`). A notebook can pass a different `region_defs` dict into `build_regional` and recompute without editing that file.
 
+## Quick start: run the dashboard
+
+The dashboard is a FastAPI app with a browser page: maps of every model and observation month by month, region comparison (`/compare`), aggregate plots (`/plots`) and the workflow flowchart (`/flow`).
+
+### 1. Get the code and a Python environment
+
+```bash
+git clone https://github.com/jessieaha/AeroCom_Error.git
+cd AeroCom_Error
+python3 -m venv .venv-1                 # Python 3.12 or 3.13
+.venv-1/bin/pip install -r dashboard/requirements.txt
+```
+
+Or use the container instead of a venv (needs Apptainer): `dashboard/run_dashboard.sh build-image`, then add `--apptainer` to the run commands below.
+
+### 2. Get the data
+
+The data is **not in git** (`Data/` is git-ignored). Put it in `Data/` at the top of the repo, or symlink `Data` to a shared copy. Paths are set in `py/PPE_set.py`.
+
+| Folder in `Data/` | Needed for | Size |
+|---|---|---|
+| `PPE_regional/`, `tables/`, `cache/dashboard/` | `/plots`, `/compare`, flowchart (regional tables of all models and observations) | ≈ 170 MB |
+| `AP3_processed_monthly/` | AeroCom Phase III map layers (27 models, 2010) | ≈ 2.5 GB |
+| `PPE_ensemble/` | ECHAM-HAM perturbed-parameter ensemble maps (2010, 2024–25) | ≈ 21 GB |
+| `SPEXone_regridded/`, `Prec/`, `AP3_POLDER_Collocated/` | SPEXone, GPCP and POLDER-GRASP observation maps | ≈ 2.6 GB |
+
+With only the first row the table-based pages work; the map layers need the rest. The ICON-HAM ensemble is read from its native files (`root` of `icon2025` in `py/PPE_set.py`). To get a copy of the data, contact the repository owner.
+
+### 3. Start it
+
+```bash
+dashboard/run_dashboard.sh local              # on the machine you are on
+dashboard/run_dashboard.sh srun --mem 32G     # SLURM, interactive (Ctrl-C ends it)
+dashboard/run_dashboard.sh sbatch --mem 32G   # SLURM batch job; connection info in Data/logs/dashboard-<jobid>.out
+dashboard/run_dashboard.sh --help             # all options (--apptainer, --port, --cpus, --time, --partition, --account)
+```
+
+The script prints the port (8765, or the next free one) and the ssh command to reach it. Then open `http://127.0.0.1:8765`.
+
+### 4. Reach it from your laptop (HPC)
+
+```bash
+# dashboard on the login node
+ssh -L 8765:127.0.0.1:8765 <user>@<login-host>
+# dashboard on a compute node (the node name is printed by the script)
+ssh -J <user>@<login-host> -L 8765:127.0.0.1:8765 <user>@<node>
+```
+
+From VS Code Remote on another node, run `ssh -N -L 8765:127.0.0.1:8765 <node> &` in its terminal and forward port 8765 in the Ports tab.
+
+**Memory.** 8 GB is enough for browsing maps; reserve 32 GB when aggregating drawn regions across all ensembles (see [Dashboard](#dashboard)).
+
 ## Data flow
 
 Three PPEs plus AeroCom feed the same regional tables and BB / SS / DU notebooks.
@@ -132,7 +184,7 @@ Start it with `dashboard/run_dashboard.sh` (`--help` for all options). It prints
 | `… --apptainer` | any of the above inside `Data/containers/dashboard.sif` instead of `.venv-1` |
 | `dashboard/run_dashboard.sh build-image` | builds the image from `dashboard/apptainer.def` (versions pinned to `.venv-1`; the repo is bind-mounted, so code changes need no rebuild) |
 
-From a laptop: login node `ssh -L 8765:127.0.0.1:8765 jzhang1@snellius.surf.nl`; compute node `ssh -J jzhang1@snellius.surf.nl -L 8765:127.0.0.1:8765 jzhang1@<node>`; then open `http://127.0.0.1:8765`. The script moves to the next free port if 8765 is taken. The old direct command still works:
+From a laptop: login node `ssh -L 8765:127.0.0.1:8765 <user>@<login-host>`; compute node `ssh -J <user>@<login-host> -L 8765:127.0.0.1:8765 <user>@<node>`; then open `http://127.0.0.1:8765`. The script moves to the next free port if 8765 is taken. The old direct command still works:
 
 ```bash
 PYTHONPATH=py:. .venv-1/bin/python -m uvicorn dashboard.app:app --host 127.0.0.1 --port 8765

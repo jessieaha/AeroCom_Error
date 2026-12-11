@@ -465,3 +465,44 @@ def region_mean_payload(dataset, var, ring, months=None, surface_type="all",
         "mean": D._weighted_mean_2d(grid, w),
         "n_members": 0,
     }
+
+
+# ---------------------------------------------------------------------------
+# [2026-11-30] What exists on disk, for the map page buttons
+# ---------------------------------------------------------------------------
+def spex_status() -> dict:
+    """Native L2 months, regridded months per resolution, running regrid jobs.
+
+    ``regridded`` follows the same one-file-per-month rule as the loader
+    (``ppe_io.spexone_file``): a 1° month counts if the ``_1deg_`` file or the
+    legacy file exists; other resolutions need their own ``_{res}deg_`` file.
+    """
+    import subprocess
+
+    native = {}
+    _nat = re.compile(r"_(\d{4})_(\d{2})_v4\.0\.parquet$")
+    if SPEX_NATIVE_DIR.is_dir():
+        for p in SPEX_NATIVE_DIR.glob("Extract*L2*.parquet"):
+            hit = _nat.search(p.name)
+            if hit:
+                native.setdefault(int(hit.group(1)), set()).add(int(hit.group(2)))
+    regridded = {}
+    for res in (1.0, 0.5, 0.1):
+        by_year = {}
+        for year in sorted(set(native) | {2024, 2025}):
+            months = [m for m in range(1, 13) if ppe_io.spexone_file(year, m, res) is not None]
+            if months:
+                by_year[year] = months
+        regridded[f"{res:g}"] = by_year
+    jobs = []
+    try:
+        out = subprocess.run(["squeue", "-h", "--me", "-o", "%i|%j|%T|%K"], capture_output=True,
+                             text=True, timeout=10).stdout
+        for line in out.splitlines():
+            jid, name, st, arr = (line.split("|") + ["", "", "", ""])[:4]
+            m = re.match(r"spex_(\d+(?:\.\d+)?)d_(\d{4})$", name)
+            if m:
+                jobs.append({"job": jid, "res": m.group(1), "year": int(m.group(2)), "state": st, "tasks": arr})
+    except Exception:
+        pass
+    return {"native": {y: sorted(v) for y, v in sorted(native.items())}, "regridded": regridded, "jobs": jobs}

@@ -72,12 +72,26 @@ AEROCOM_EXCLUDE = {
     "GISS-ModelE2p1p1-MATRIX_AP3-CTRL",
     "NorESM2-met2010_AP3-CTRL-v3",
 }
+# [2026-11-30, old] without deposition fluxes
+# AEROCOM_VARS = (
+#     "od550aer", "abs550aer", "od440aer", "od865aer", "od870aer",
+#     "od550ss", "od550bc", "od550oa", "od550dust", "od550so4",
+#     "loadbc", "loadoa", "loaddust", "loadso4", "loadss",
+#     "emibc", "emioa", "emidust", "emiso2", "emiss", "emi_SO4", "emi_DMS",
+#     "precip",
+# )
+# [2026-11-30] + total / dry / wet deposition per species (AeroCom only; the PPE
+# extract has none). Regional means of the signed model fields: some models store
+# deposition as a negative flux, so users take abs() (see figure_book.load).
 AEROCOM_VARS = (
     "od550aer", "abs550aer", "od440aer", "od865aer", "od870aer",
     "od550ss", "od550bc", "od550oa", "od550dust", "od550so4",
     "loadbc", "loadoa", "loaddust", "loadso4", "loadss",
     "emibc", "emioa", "emidust", "emiso2", "emiss", "emi_SO4", "emi_DMS",
     "precip",
+    "depss", "depso4", "depbc", "depoa", "depdust",
+    "dryss", "dryso4", "drybc", "dryoa", "drydu",
+    "wetss", "wetso4", "wetbc", "wetoa", "wetdu",
 )
 # [2026-11-24 storage, old] AEROCOM_SEASONAL = PROJECT_ROOT / "tables" / "aerocom_regional_seasonal.parquet"
 AEROCOM_SEASONAL = PROJECT_ROOT / "Data" / "tables" / "aerocom_regional_seasonal.parquet"
@@ -507,7 +521,16 @@ def _open_aerocom_var(model: str, var: str) -> Optional[xr.DataArray]:
     path = AEROCOM_DIR / var / f"{model}_{var}_processed.nc"
     if not path.is_file():
         return None
-    ds = xr.open_dataset(path)
+    # ds = xr.open_dataset(path)  # [2026-11-30, old] an empty file stopped the whole build
+    # [2026-11-30] skip empty / unreadable files (5 AeroCom dryss files are 0 bytes)
+    if path.stat().st_size == 0:
+        log.warning("  %s %s: empty file skipped (%s)", model, var, path)
+        return None
+    try:
+        ds = xr.open_dataset(path)
+    except Exception as exc:
+        log.warning("  %s %s: unreadable file skipped (%s): %s", model, var, path, exc)
+        return None
     try:
         ds = aerocom_data.preprocess_for_save(ds, var, model_hint=model, year=2010)
     except Exception as exc:

@@ -106,7 +106,7 @@
       </select>
     </div>
     <div>
-      <label for="lifetime">Lifetime source</label>
+      <label for="lifetime">1/lifetime source</label>
       <select id="lifetime">
         <option value="emission">Emission</option>
         <option value="deposition">Deposition</option>
@@ -135,8 +135,9 @@
         <select id="p-kind">
           <option value="mac_ssa">MAC [m² g⁻¹] vs 1 − SSA [–]</option>
           <option value="mec_ae">MEC vs AE</option>
-          <option value="lifetime_ae">Lifetime vs AE</option>
-          <option value="lifetime_ae_pr">Lifetime vs AE and precipitation (plane fit)</option>
+          <!-- [2026-11-30, old] Lifetime vs AE / Lifetime vs AE and precipitation -->
+          <option value="lifetime_ae">1/lifetime vs AE</option>
+          <option value="lifetime_ae_pr">1/lifetime vs AE and precipitation (plane fit)</option>
           <option value="model_obs">Model vs observations (AOD, AAOD, 1−SSA, AE, Pr)</option>
         </select>
       </div>
@@ -280,7 +281,7 @@
       const species = document.getElementById("species").value;
       const prefer = {
         ss: ["AE", "MEC_ss"], du: ["AE", "MEC_du"], bb: ["1-SSA", "MAC"],
-        total: ["SSA", "od550aer"], marine: ["AE", "lifetime_marine"],
+        total: ["SSA", "od550aer"], marine: ["AE", "inv_lifetime_marine"],  // [2026-11-30] was lifetime_marine
       }[species] || ["SSA", "od550aer"];
       if (!document.getElementById("xcol").value) document.getElementById("xcol").value = prefer[0];
       if (columns.includes(prefer[0])) document.getElementById("xcol").value = prefer[0];

@@ -28,12 +28,22 @@ from dashboard.polygons import monthly_path, read_polygon, slugify  # noqa: E402
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 FIGURE_DIR = PROJECT_ROOT / "figure" / "dashboard"
 # Notebook figures already drawn with AeroCom diamonds.
+# [2026-11-30, old] notebook folders directly under figure/
+# SPECIES_FIGURE_DIR = {
+#     "du": PROJECT_ROOT / "figure" / "PPE_du",
+#     "ss": PROJECT_ROOT / "figure" / "PPE_ss",
+#     "bb": PROJECT_ROOT / "figure" / "PPE_bb",
+#     "total": PROJECT_ROOT / "figure" / "PPE_AAOD",
+#     "marine": PROJECT_ROOT / "figure" / "PPE_ss",
+# }
+# [2026-11-30] older notebook output now lives in figure/archive/2026-11-30/
+FIGURE_ARCHIVE = PROJECT_ROOT / "figure" / "archive" / "2026-11-30"
 SPECIES_FIGURE_DIR = {
-    "du": PROJECT_ROOT / "figure" / "PPE_du",
-    "ss": PROJECT_ROOT / "figure" / "PPE_ss",
-    "bb": PROJECT_ROOT / "figure" / "PPE_bb",
-    "total": PROJECT_ROOT / "figure" / "PPE_AAOD",
-    "marine": PROJECT_ROOT / "figure" / "PPE_ss",
+    "du": FIGURE_ARCHIVE / "PPE_du",
+    "ss": FIGURE_ARCHIVE / "PPE_ss",
+    "bb": FIGURE_ARCHIVE / "PPE_bb",
+    "total": FIGURE_ARCHIVE / "PPE_AAOD",
+    "marine": FIGURE_ARCHIVE / "PPE_ss",
 }
 # (species, kind, style) -> filename inside that species folder.
 NOTEBOOK_FIGURES = {
@@ -80,16 +90,20 @@ PLOT_DEFS = {
         "column": _COLUMN,
         "mac_ssa": ("1-SSA", "MAC", True, r"Dust: MAC vs 1 − SSA", False),
         "mec_ae": ("AE", "MEC_du", False, r"Dust: MEC$_{DU}$ vs AE", False),
-        "lifetime_ae": ("AE", "lifetime_du", False, r"Dust lifetime vs AE", False),
-        "lifetime_precip": ("AE", "lifetime_du", False, r"Dust lifetime vs AE (precip colour)", False),
+        # [2026-11-30, old] "lifetime_ae": ("AE", "lifetime_du", False, r"Dust lifetime vs AE", False),
+        "lifetime_ae": ("AE", "inv_lifetime_du", False, r"Dust 1/lifetime vs AE", False),
+        # [2026-11-30, old] "lifetime_precip": ("AE", "lifetime_du", False, r"Dust lifetime vs AE (precip colour)", False),
+        "lifetime_precip": ("AE", "inv_lifetime_du", False, r"Dust 1/lifetime vs AE (precip colour)", False),
         "timeseries": ("month", "od550aer", False, r"Dust monthly time series", False),
     },
     "ss": {
         "column": _COLUMN,
         "mac_ssa": ("1-SSA", "MAC", True, r"Sea salt: MAC vs 1 − SSA", False),
         "mec_ae": ("AE", "MEC_ss", False, r"Sea salt: MEC$_{SS}$ vs AE", False),
-        "lifetime_ae": ("AE", "lifetime_ss", False, r"Sea salt lifetime vs AE", False),
-        "lifetime_precip": ("AE", "lifetime_ss", False, r"Sea salt lifetime vs AE (precip colour)", False),
+        # [2026-11-30, old] "lifetime_ae": ("AE", "lifetime_ss", False, r"Sea salt lifetime vs AE", False),
+        "lifetime_ae": ("AE", "inv_lifetime_ss", False, r"Sea salt 1/lifetime vs AE", False),
+        # [2026-11-30, old] "lifetime_precip": ("AE", "lifetime_ss", False, r"Sea salt lifetime vs AE (precip colour)", False),
+        "lifetime_precip": ("AE", "inv_lifetime_ss", False, r"Sea salt 1/lifetime vs AE (precip colour)", False),
         "timeseries": ("month", "od550aer", False, r"Sea salt monthly time series", False),
     },
     "bb": {
@@ -98,25 +112,32 @@ PLOT_DEFS = {
         # [AUDIT 2026-11 D9, old] "MEC vs AE" preset plotted MAC for BB
         # "mec_ae": ("AE", "MAC", False, r"Biomass burning: MAC vs AE", False),
         "mec_ae": ("AE", "MEC", False, r"Biomass burning: MEC vs AE", False),
-        "lifetime_ae": ("AE", "lifetime_BC_OA", False, r"BC+OA lifetime vs AE", False),
-        "lifetime_precip": ("AE", "lifetime_BC_OA", False, r"BC+OA lifetime vs AE (precip colour)", False),
+        # [2026-11-30, old] "lifetime_ae": ("AE", "lifetime_BC_OA", False, r"BC+OA lifetime vs AE", False),
+        "lifetime_ae": ("AE", "inv_lifetime_BC_OA", False, r"BC+OA 1/lifetime vs AE", False),
+        # [2026-11-30, old] "lifetime_precip": ("AE", "lifetime_BC_OA", False, r"BC+OA lifetime vs AE (precip colour)", False),
+        "lifetime_precip": ("AE", "inv_lifetime_BC_OA", False, r"BC+OA 1/lifetime vs AE (precip colour)", False),
         "timeseries": ("month", "od550aer", False, r"BB monthly time series", False),
     },
     "total": {
         "column": ("SSA", "od550aer", False, r"Total column: AOD$_{550}$ vs SSA (BC+OA+DU+SS+SO$_4$)", False),
         "mac_ssa": ("1-SSA", "MAC", True, r"Total column: MAC$_{tot}$ vs 1 − SSA", False),
         "mec_ae": ("AE", "abs550aer", False, r"Total column: AAOD$_{550}$ vs AE", False),
-        "lifetime_ae": ("AE", "lifetime", False, r"Total aerosol lifetime (SO4-eq. source) vs AE", False),
-        "lifetime_mass": ("AE", "lifetime_mass", False, r"Total aerosol lifetime (plain mass sum) vs AE", False),
-        "lifetime_precip": ("AE", "lifetime", False, r"Total aerosol lifetime vs AE (precip colour)", False),
+        # [2026-11-30, old] "lifetime_ae": ("AE", "lifetime", False, r"Total aerosol lifetime (SO4-eq. source) vs AE", False),
+        "lifetime_ae": ("AE", "inv_lifetime", False, r"Total aerosol 1/lifetime (SO4-eq. source) vs AE", False),
+        # [2026-11-30, old] "lifetime_mass": ("AE", "lifetime_mass", False, r"Total aerosol lifetime (plain mass sum) vs AE", False),
+        "lifetime_mass": ("AE", "inv_lifetime_mass", False, r"Total aerosol 1/lifetime (plain mass sum) vs AE", False),
+        # [2026-11-30, old] "lifetime_precip": ("AE", "lifetime", False, r"Total aerosol lifetime vs AE (precip colour)", False),
+        "lifetime_precip": ("AE", "inv_lifetime", False, r"Total aerosol 1/lifetime vs AE (precip colour)", False),
         "timeseries": ("month", "od550aer", False, r"Total column AOD$_{550}$ monthly time series", False),
     },
     "marine": {
         "column": _COLUMN,
         "mac_ssa": ("1-SSA", "MAC", True, r"Marine (SS+SO$_4$): MAC vs 1 − SSA", False),
         "mec_ae": ("AE", "MEC_ss", False, r"Marine: MEC$_{SS}$ vs AE", False),
-        "lifetime_ae": ("AE", "lifetime_marine", False, r"Marine lifetime vs AE", False),
-        "lifetime_precip": ("AE", "lifetime_marine", False, r"Marine lifetime vs AE (precip colour)", False),
+        # [2026-11-30, old] "lifetime_ae": ("AE", "lifetime_marine", False, r"Marine lifetime vs AE", False),
+        "lifetime_ae": ("AE", "inv_lifetime_marine", False, r"Marine 1/lifetime vs AE", False),
+        # [2026-11-30, old] "lifetime_precip": ("AE", "lifetime_marine", False, r"Marine lifetime vs AE (precip colour)", False),
+        "lifetime_precip": ("AE", "inv_lifetime_marine", False, r"Marine 1/lifetime vs AE (precip colour)", False),
         "timeseries": ("month", "od550aer", False, r"Marine monthly time series", False),
     },
 }
@@ -143,8 +164,16 @@ LABELS = {
     "lifetime_du_dep": r"$\tau_{DU}$ dep (days)", "lifetime_ss_dep": r"$\tau_{SS}$ dep (days)",
     "lifetime_BC_OA_dep": r"$\tau_{BC+OA}$ dep (days)",
     "lifetime_dep": r"$\tau$ dep (days)", "lifetime_marine_dep": r"$\tau_{marine}$ dep (days)",
+    # [2026-11-30] burden fractions
+    "f_so4_burden": r"SO$_4$/(SS+SO$_4$) burden", "f_ss_burden": r"SS/(SS+SO$_4$) burden",
+    "f_marine_burden": r"(SO$_4$+SS)/total burden", "f_ss_total_burden": r"SS/total burden",
+    "f_so4_total_burden": r"SO$_4$/total burden", "f_du_total_burden": r"DU/total burden",
+    "f_bcoa_total_burden": r"(BC+OA)/total burden",
     "od550aer": r"AOD$_{550}$", "month": "Month", "precip": "Precipitation",
 }
+# [2026-11-30] 1/tau labels from the tau labels: "$\tau_{SS}$ (days)" -> "1/$\tau_{SS}$ (day$^{-1}$)"
+LABELS.update({f"inv_{k}": "1/" + v.replace("(days)", r"(day$^{-1}$)")
+               for k, v in list(LABELS.items()) if k.startswith("lifetime")})
 
 MARINE_INFO = (
     "Marine = sea salt + sulfate. Sulfate source is primary SO₄ plus half of "
@@ -169,6 +198,26 @@ def _box(name: str):
 
 def _read_parquet(path: Path) -> pd.DataFrame:
     return pl.read_parquet(path).to_pandas()
+
+
+# [2026-11-30] burden fractions, same definitions as py/figure_book.add_fractions
+BURDEN_FRACTIONS = {
+    "f_so4_burden": (("loadso4",), ("loadso4", "loadss")),
+    "f_ss_burden": (("loadss",), ("loadso4", "loadss")),
+    "f_marine_burden": (("loadso4", "loadss"), ("loadbc", "loadoa", "loaddust", "loadss", "loadso4")),
+    "f_ss_total_burden": (("loadss",), ("loadbc", "loadoa", "loaddust", "loadss", "loadso4")),
+    "f_so4_total_burden": (("loadso4",), ("loadbc", "loadoa", "loaddust", "loadss", "loadso4")),
+    "f_du_total_burden": (("loaddust",), ("loadbc", "loadoa", "loaddust", "loadss", "loadso4")),
+    "f_bcoa_total_burden": (("loadbc", "loadoa"), ("loadbc", "loadoa", "loaddust", "loadss", "loadso4")),
+}
+
+
+def _add_burden_fractions(df: pd.DataFrame) -> None:
+    for name, (num, den) in BURDEN_FRACTIONS.items():
+        if set(num) | set(den) <= set(df.columns):
+            with np.errstate(divide="ignore", invalid="ignore"):
+                d = sum(pd.to_numeric(df[c], errors="coerce") for c in den)
+                df[name] = sum(pd.to_numeric(df[c], errors="coerce") for c in num) / d.where(d > 0)
 
 
 def _species_alias_frame(df: pd.DataFrame, species: str) -> pd.DataFrame:
@@ -203,6 +252,21 @@ def _species_alias_frame(df: pd.DataFrame, species: str) -> pd.DataFrame:
             df["lifetime_ss_dep"] = df["loadss"] / (df["depss"] * 86400.0)
         if {"load_BC_OA", "depbc", "depoa"} <= set(df.columns):
             df["lifetime_BC_OA_dep"] = df["load_BC_OA"] / ((df["depbc"] + df["depoa"]) * 86400.0)
+        # [2026-11-30] AeroCom: same plausibility window as py/figure_book.load (BC+OA 0.3-50 d;
+        # total / marine 0.1-50 d), so the dashboard and the PDF show the same AeroCom points
+        if "ppe_id" in df.columns:
+            aer = df["ppe_id"] == "AeroCom"
+            for c, lo in (("lifetime_BC_OA", 0.3), ("lifetime", 0.1), ("lifetime_mass", 0.1),
+                          ("lifetime_marine", 0.1), ("lifetime_marine_dep", 0.1)):
+                if c in df.columns:
+                    v = pd.to_numeric(df[c], errors="coerce")
+                    df.loc[aer & ~v.between(lo, 50.0), c] = np.nan
+        # [2026-11-30] inverse lifetimes (removal rate, day-1) for every lifetime column
+        # for c in [c for c in df.columns if str(c).startswith("lifetime")]:  # [2026-11-30, old]
+        for c in [c for c in df.columns if str(c).startswith("lifetime") and not str(c).endswith("_src")]:
+            v = pd.to_numeric(df[c], errors="coerce")
+            df[f"inv_{c}"] = 1.0 / v.where(v > 0)
+    _add_burden_fractions(df)
     return pp.with_one_minus_ssa(df)
 
 
@@ -522,9 +586,15 @@ def list_plot_columns(species: str) -> List[str]:
     names = list(pl.scan_parquet(cfg.REGIONAL_MONTHLY).collect_schema().names())
     names += [
         "1-SSA", "AE", "MAC", "MEC", "MEC_ss", "MEC_du",
-        "lifetime", "lifetime_mass", "lifetime_marine",
-        "lifetime_ss", "lifetime_du", "lifetime_BC_OA",
+        # [2026-11-30, old] "lifetime", "lifetime_mass", "lifetime_marine",
+        # [2026-11-30, old] "lifetime_ss", "lifetime_du", "lifetime_BC_OA",
+        "inv_lifetime", "inv_lifetime_mass", "inv_lifetime_marine",
+        "inv_lifetime_ss", "inv_lifetime_du", "inv_lifetime_BC_OA",
+        # [2026-11-30] marine deposition lifetime (AeroCom) and burden fractions (figure book section E)
+        "inv_lifetime_marine_dep", *BURDEN_FRACTIONS,
     ]
+    # [2026-11-30] tau columns of the table are offered as 1/tau
+    names = [f"inv_{n}" if str(n).startswith("lifetime") else n for n in names]
     out = []
     for name in names:
         if name in _ID_COLS or name in out:
@@ -540,7 +610,8 @@ def list_saved_figures(species: str) -> List[dict]:
     folder = SPECIES_FIGURE_DIR.get(species, FIGURE_DIR)
     if folder.is_dir():
         out += [
-            {"name": path.name, "url": f"/figures/{folder.name}/{path.name}"}
+            # {"name": path.name, "url": f"/figures/{folder.name}/{path.name}"}  # [2026-11-30, old]
+            {"name": path.name, "url": "/figures/" + path.relative_to(PROJECT_ROOT / "figure").as_posix()}
             for path in sorted(folder.glob("*.png"))
             if path.name.startswith(("ppe_", "combined_", "dashboard_"))
         ]
@@ -589,7 +660,8 @@ def render(
             note = (note + "; " if note else "") + "deposition lifetime unavailable - using emission"
             lifetime_source = "emission"
         else:
-            ycol = dep
+            # ycol = dep  # [2026-11-30, old] tau; presets now plot 1/tau
+            ycol = f"inv_{dep}"
             title = title.replace("lifetime", "deposition lifetime")
 
     if kind == "timeseries":

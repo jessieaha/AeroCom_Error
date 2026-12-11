@@ -182,9 +182,15 @@ PPE_RUNS: Dict[str, dict] = {
         # year_months=[(2024, m) for m in range(6, 13)] + [(2025, m) for m in range(1, 9)],
         # Analysis window = last 12 months (user decision 2026-11-21); the
         # file holds 2024-06 .. 2025-08 (icon_regional.keep_last_months).
-        period=("2024-09-01", "2025-08-31"),
-        year_months=[(2024, m) for m in range(9, 13)] + [(2025, m) for m in range(1, 9)],
-        file_months=[(2024, m) for m in range(6, 13)] + [(2025, m) for m in range(1, 9)],
+        # [2026-12-07, old] months as stamped; ICON stamps each monthly mean at the END of its
+        # interval (time 20240601 = May 2024 mean; icon_regional.icon_year_month), so the
+        # file covers 2024-05 .. 2025-07 and the last 12 months are 2024-08 .. 2025-07
+        # period=("2024-09-01", "2025-08-31"),
+        # year_months=[(2024, m) for m in range(9, 13)] + [(2025, m) for m in range(1, 9)],
+        # file_months=[(2024, m) for m in range(6, 13)] + [(2025, m) for m in range(1, 9)],
+        period=("2024-08-01", "2025-07-31"),
+        year_months=[(2024, m) for m in range(8, 13)] + [(2025, m) for m in range(1, 8)],
+        file_months=[(2024, m) for m in range(5, 13)] + [(2025, m) for m in range(1, 8)],
         file_globs={},
         has_precip=True,
         burden_scale=1.0,
