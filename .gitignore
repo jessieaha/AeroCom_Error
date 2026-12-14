@@ -13,3 +13,4 @@ dashboard/cache/# [2026-11-24] symlinks into Data/
 tables
 logs/
 dashboard/cache
+.netrc
