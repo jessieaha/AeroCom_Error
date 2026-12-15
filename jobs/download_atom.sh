@@ -22,6 +22,9 @@ for f in data/ATom_aerosol_profiles.nc data/ATom_60s_aerosol_data.nc \
          comp/ATom_Aerosol_Properties_V2.pdf comp/Data_Dictionary_ATom_Aerosol_Properties.xlsx; do
   out="${DEST}/$(basename "${f}")"
   [[ -s "${out}" && $(stat -c %s "${out}") -gt 10000 ]] && { echo "have ${out}"; continue; }
-  curl -sS -f -n -L --location-trusted -c "${COOK}" -b "${COOK}" -o "${out}" "${BASE}/${f}" \
+  # [2026-12-14, old] --location-trusted would forward the login to every redirect host;
+  # ~/.netrc (-n) already supplies it to urs.earthdata.nasa.gov only
+  # curl -sS -f -n -L --location-trusted -c "${COOK}" -b "${COOK}" -o "${out}" "${BASE}/${f}"
+  curl -sS -f -n -L -c "${COOK}" -b "${COOK}" -o "${out}" "${BASE}/${f}" \
     && echo "ok   ${out} ($(stat -c %s "${out}") bytes)" || { echo "FAIL ${f}"; rm -f "${out}"; }
 done

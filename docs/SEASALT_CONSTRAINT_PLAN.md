@@ -393,7 +393,7 @@ The years differ from the model runs (2010, 2024–25), so ATom constrains ratio
    - then `monthly_tables` (AeroCom + obs monthly, 30482743).
    Tables before the rebuild are in `Data/PPE_regional/pre_newboxes_2026-12-10/` and `Data/tables/pre_newboxes_2026-12-10/`.
 3. **Done:** the boxes are in the chain. `MARINE_REGIONS` in `py/joint_constraint.py`, `REGIONS` in `py/seasalt_constraint_run.py`, and the sea-salt and fraction regions in `py/figure_book.py` are now SAO_SOND, SPO_DJF, STPO_AMJ, SSPO_AMJ, STPO_W_AMJ, SIO_DJF. Figure layouts scale with the number of boxes. Regenerated 2026-12-10: `figure/seasalt_constraint/SC1–SC7`, `figure/fire_constraint/FC12–FC16`, `figure/species_book/ss` (27 figures) and `figure_book.pdf`.
-4. **ATom: blocked.** There is still no `~/.netrc` with an Earthdata entry; then run `bash jobs/download_atom.sh`.
+4. **Done (2026-12-14): ATom** downloaded and analysed, see section 7.
 5. **Done, observation side:** CCMP moments are in the regional tables via `py/ccmp_regional.py`:
    - `Data/PPE_regional/ccmp_regional_{monthly,seasonal}.parquet`, for every ocean box;
    - periods 2010, 2024-25 (SPEXone, Aug–Jul) and 2024-25_icon (Sep–Aug).
@@ -411,7 +411,7 @@ The years differ from the model runs (2010, 2024–25), so ATom constrains ratio
    | STPO_W_AMJ | 7.2 | 1306 |
    | STPO_AMJ | 7.3 | 1109 |
 
-   **Model side still open:** no model 10 m wind in the tables (ECHAM has only `stress_water`). Section 5, step 1 (extract `wind10` ⟨U^3.41⟩ from the 6-hourly echam stream) is needed before E_SS can be regressed on wind.
+   **Parked (2026-12-14, user decision):** the models are nudged, so wind is not expected to constrain them. The echam stream is also monthly only, so it can give ⟨U⟩ but not ⟨U^3.41⟩; ICON and pd2010 have no wind. `py/echam_wind10_regional.py` is written, but its only run failed (a control-run folder without a member number). Earlier note: no model 10 m wind in the tables (ECHAM has only `stress_water`). Section 5, step 1 (extract `wind10` ⟨U^3.41⟩ from the 6-hourly echam stream) is needed before E_SS can be regressed on wind.
 
 ### 6.7 AeroCom AP3 variables beyond wind (server inventory, 2026-12-10)
 
@@ -454,3 +454,67 @@ All are monthly, 2010, and use the existing script (set `VARIABLES`, `RENEW=FALS
 - Smirnov et al. 2009, JGR 114, D06204: https://ntrs.nasa.gov/api/citations/20090006866/downloads/20090006866.pdf
 - Murphy et al. 2019 and Bian et al. 2019: see section 3.
 - CCMP v3.1 at RSS: https://data.remss.com/ccmp/v03.1/
+
+## 7. Constraint without wind: ATom, fine mode, water, vertical share (2026-12-14)
+
+- **Code:** `py/ap3_extra_vars.py`, `py/atom_marine.py`, `py/seasalt_extras_constraint.py`; run with `sbatch jobs/seasalt_extras.sbatch <script names>`. Inputs: `jobs/download_seasalt_inputs.sbatch`.
+- **Figures:** `figure/seasalt_constraint/SC9_atom_check.png`, `SC10_constraint_without_wind.png`.
+- **Tables:** `atom_summary.csv`, `models_at_atom.csv`, `ss_extras_loo.csv`, `ss_atom_burden.csv` (same folder); `Data/tables/aerocom_extra_regional_monthly.parquet`.
+
+### 7.1 ATom values (ocean 62–8°S, 95 profiles, 24 flight days, all four campaigns)
+
+Models are sampled at the profile positions and months. Ranges are 95 % from a bootstrap over flight days.
+
+| Quantity | ATom | AeroCom at ATom | HAM PPEs at ATom |
+|---|---|---|---|
+| MEC_SS ambient (m² g⁻¹) | **2.13 (1.91–2.40)** | median 2.7, 16–84 %: 1.9–3.5 | – |
+| MEC_SS dry | 0.74 (0.67–0.83) | – | pd2010 0.60, pd2024 0.57 (0.44–0.84) |
+| Ambient / dry sea-salt extinction | 2.9 (2.7–3.1) | – | about 9–24 in the boxes (κ-share of the water AOD) |
+| Water share of AOD | 0.56 (0.51–0.62) | median 0.73 (11 models) | – |
+| Sea-salt column above 2 km | **0.017 (0.007–0.026)** | median 0.15, range 0.03–0.38 (9 models) | – |
+| Sea-salt share of AOD | 0.64 (0.55–0.74) | median 0.65 | – |
+
+**f_SS against AE₅₅₀₋₈₇₀** is the same in ATom and in the models:
+- ATom profiles: f_SS = 0.849 − 0.531 AE, r = −0.91, n = 95, residual sd 0.10.
+- AeroCom models: f_SS = 0.860 − 0.529 AE, r = −0.79, n = 18.
+
+### 7.2 Which observable helps (leave one AeroCom model out, mean RMSE over the six boxes)
+
+| Target | Others' median | First predictor | Second predictor | n |
+|---|---|---|---|---|
+| f_SS | 0.185 | AE **0.073** | fine-mode fraction 0.119 (both: 0.069) | 13 |
+| ln MEC_SS | 0.52 | AE 0.56 | fine-mode fraction 0.61 | 13 |
+| ln MEC_SS | 0.47 | AE 0.61 | fine share of AOD_SS 0.43 | 8 |
+| ln MEC_SS | 0.35 | AE 0.23 | water share 0.30 | 10 |
+| ln τ_SS | 0.59 | precipitation 0.59 | share above 2 km 0.50 | 8 |
+| ln τ_SS | 0.69 | precipitation 0.67 | loadss / sconcss 0.72 | 11 |
+
+- **AE stays the predictor of the sea-salt share.** Fine-mode fraction is weaker and adds almost nothing to AE.
+- **MEC_SS cannot be predicted reliably from column observables.** The AE skill depends on which models are included (0.23 vs 0.35 for 10 models; none for 13). The direct ATom value is the better constraint.
+- **The vertical share is the only new lifetime predictor with some skill**, from 8 models.
+- POLDER-REMOTAP 2010 fine-mode fraction is 0.28–0.33 in the boxes; AeroCom medians are 0.38–0.54. Check that both define fine mode by the same size cut before using this.
+
+### 7.3 Burden: B_SS = f_SS(AE) · AOD_obs / MEC_ATom
+
+- **AeroCom (POLDER 2010):** the median model is within about ±20 % of the constrained burden in SAO, SPO and SIO, and 35–55 % above it in STPO, SSPO and STPO_W. Its high-latitude AOD_SS excess is mainly MEC (ln +0.4 to +0.5), its subtropical excess mainly burden (ln +0.3 to +0.4).
+- **HAM PPEs:** in SAO, SPO and SIO the burden is 4–11 times too low and the ambient MEC 4–9 times too high. The errors compensate, so AOD_SS looks right. The dry MEC agrees with ATom, so the excess is in the water.
+- **The observed AOD is now the largest uncertainty.** SPEXone (0.12–0.15) gives about twice the burden of POLDER (0.07–0.10); the two also cover different years.
+
+### 7.4 Caveats
+
+- **ATom file labels.** In V2.2 `tau_sea_salt` (ambient) equals `tau_dust`, and the ambient sea-salt AOD appears under `tau_biomass_burning`. All optical depths are integrated from the layer extinctions instead.
+- **ATom mass is at STP**, extinction at ambient density (Mie test: slope 1.06, where 1 = STP). Converted.
+- **Clear-air sampling.** Profiles avoid cloud; mass-weighted RH is about 74 %. Monthly model means include more humid conditions, which raises ambient MEC and water share. The dry MEC and the share above 2 km are less affected.
+- **HAM water.** The ambient HAM MEC depends on sharing the water AOD by κ × volume (section 1). Test it with per-species wet extinction if the PPE owners have it.
+- **ATom AOD is low** (0.04 over 62–8°S, against satellite box means of 0.07–0.15). Layers below about 160 m and the coarsest particles are under-sampled, and years and months differ. Only ratios are used.
+- **The two f_SS–AE relations share physics** (Mie, two size modes), so their agreement supports the slope but is not proof of the absolute AOD_SS.
+- **Boxes:** 10 / 11 / 6 profiles in SAO / SSPO / STPO_W in any season, none in SPO, STPO and SIO. The 62–8°S value is applied to all boxes.
+- AeroCom models include related versions (ECHAM, TM5, CAM / NorESM, IFS), so the effective n is smaller than listed.
+- Excluded: GEOS-Chem surface concentrations (kg kg⁻¹, no air density) and its AE (−1.6); `ec550dryaer` (layer extinction, not a column).
+
+### 7.5 Next
+
+1. **HAM water:** ask the PPE owners for wet extinction per species, or recompute the growth factor at the model RH.
+2. **Observed AOD:** resolve SPEXone against POLDER with AERONET / MAN in the clean boxes.
+3. Put the ATom MEC in the joint chain as the MEC term for sea salt, in place of the AE relation.
+4. Lifetime: compare the sea-salt profiles above 2 km with wet and convective removal per model.
