@@ -1,5 +1,7 @@
 # Sea-salt constraint: chain, first results, observation options
 
+**Status: complete (2026-12-15). Final results are in section 8.**
+
 2026-11-30; section 6 added 2026-12-07 (two-group split, cleaner boxes, MEC and lifetime beyond wind, ATom, CCMP).
 - **Code:** `py/seasalt_constraint_run.py`; region screen `py/marine_region_screen.py`; CCMP `py/ccmp_wind_moments.py`.
 - **Figures and CSVs:** `figure/seasalt_constraint/` (SC1–SC8).
@@ -496,6 +498,8 @@ Models are sampled at the profile positions and months. Ranges are 95 % from a b
 
 ### 7.3 Burden: B_SS = f_SS(AE) · AOD_obs / MEC_ATom
 
+These numbers use the satellite AOD and AE as delivered. Section 8.2 replaces them.
+
 - **AeroCom (POLDER 2010):** the median model is within about ±20 % of the constrained burden in SAO, SPO and SIO, and 35–55 % above it in STPO, SSPO and STPO_W. Its high-latitude AOD_SS excess is mainly MEC (ln +0.4 to +0.5), its subtropical excess mainly burden (ln +0.3 to +0.4).
 - **HAM PPEs:** in SAO, SPO and SIO the burden is 4–11 times too low and the ambient MEC 4–9 times too high. The errors compensate, so AOD_SS looks right. The dry MEC agrees with ATom, so the excess is in the water.
 - **The observed AOD is now the largest uncertainty.** SPEXone (0.12–0.15) gives about twice the burden of POLDER (0.07–0.10); the two also cover different years.
@@ -518,3 +522,78 @@ Models are sampled at the profile positions and months. Ranges are 95 % from a b
 2. **Observed AOD:** resolve SPEXone against POLDER with AERONET / MAN in the clean boxes.
 3. Put the ATom MEC in the joint chain as the MEC term for sea salt, in place of the AE relation.
 4. Lifetime: compare the sea-salt profiles above 2 km with wet and convective removal per model.
+
+## 8. Final step: aligned boxes, photometer check, ATom MEC in the chain, wind (2026-12-15)
+
+- **Code:** `py/obs_aod_check.py`, `py/seasalt_final.py`; run with `sbatch jobs/seasalt_final.sbatch [noboxes]`. Result page: `py/seasalt_page.py` with `docs/seasalt_page_template.html`.
+- **Figure:** `figure/seasalt_constraint/SC11_final.png`.
+- **Tables (same folder):** `atom_boxes.csv`, `obs_aod_summary.csv`, `ss_final_chain.csv`, `ss_ship_burden.csv`, `ss_attribution_atom.csv`, `ss_wind_models.csv`, `ss_member_check.csv`.
+- "Windiest boxes" = SAO_SOND, SPO_DJF, SIO_DJF (highest CCMP ⟨U^3.41⟩). "HAM" = ECHAM 2010, ECHAM 2024-25 and ICON 2024-25.
+
+### 8.1 Model boxes on the ATom flight corridors (Feb, May, Aug, Oct)
+
+| Box | Profiles | ATom MEC_SS ambient (95 %) | AeroCom median | ATom MEC_SS dry | HAM dry (ECHAM 2010 / 2024-25) |
+|---|---|---|---|---|---|
+| ATOM_PAC_S | 21 | 2.15 (1.78–3.19) | 2.98 | 0.74 | 0.79 / 0.74 |
+| ATOM_PAC_N | 35 | 1.94 (1.71–2.21) | 2.39 | 0.69 | 0.53 / 0.52 |
+| ATOM_ATL_S | 16 | 2.14 (1.74–2.56) | 2.33 | 0.78 | 0.64 / 0.64 |
+| ATOM_ATL_N | 23 | 2.05 (1.82–2.28) | 2.37 | 0.71 | 0.59 / 0.57 |
+
+ATom is the same in all four corridors within its uncertainty. This supports one value (2.13) for all constraint boxes. ICON is not aggregated here.
+
+### 8.2 Satellites against sun photometers, and the burden
+
+Same-day matches south of 5°S with ships (MAN) and islands (AERONET), level 2.0. Ranges are 95 %, bootstrap over cruise / site months.
+
+| | n | AOD ratio | AE bias (median) |
+|---|---|---|---|
+| POLDER 2010 | 199 | 1.02 (0.91–1.12) | +0.14 (0.04–0.28) |
+| SPEXone 2024– | 55 | **1.32 (1.18–1.52)** | −0.22 (−0.26 to −0.12) |
+
+Both biases are removed. The SPEXone / POLDER burden ratio falls from 2.05 to 1.10 (geometric mean; by box 0.85–1.48). Ships-only uses MAN AOD and AE in the box and season, all years.
+
+| Burden (mg m⁻², 16–84 %) | POLDER | SPEXone | Ships only | AeroCom | ECHAM 2010 | ECHAM 24-25 | ICON 24-25 |
+|---|---|---|---|---|---|---|---|
+| SAO_SOND | 20.6 (17–24) | 20.9 (17–25) | 20.5 (17–24) | 18.6 | 4.9 | 6.3 | 4.3 |
+| SPO_DJF | 23.3 (20–27) | 19.9 (16–24) | 14.4 (7–18) | 24.7 | 5.3 | 4.3 | 3.1 |
+| SIO_DJF | 26.8 (23–31) | 23.0 (19–27) | 16.2 (13–20) | 20.4 | 3.0 | 4.2 | 3.4 |
+| SSPO_AMJ | 20.0 (17–23) | 29.5 (26–34) | 18.9 (11–23) | 25.0 | 22.7 | 16.3 | 8.3 |
+| STPO_AMJ | 21.7 (18–25) | 24.5 (20–29) | 21.1 (18–24) | 28.8 | 40.8 | 30.2 | 9.5 |
+| STPO_W_AMJ | 21.5 (18–25) | 30.6 (26–35) | 17.5 (14–21) | 24.4 | 40.4 | 28.2 | 9.8 |
+
+- **AeroCom:** the median is inside the observed range in all six boxes, but only 3 of 23 models are inside in all three windiest boxes.
+- **HAM:** the median burden in the windiest boxes is 3–9 times too low (3–5.5 times against ships only). 28 of 864 members are inside the range in all three: 23 ECHAM 2024-25, 5 ICON, 0 ECHAM 2010.
+
+### 8.3 Error split: median model / constrained (geometric mean over the boxes)
+
+| Windiest boxes | MEC | Burden | Lifetime | Emission | AOD_SS |
+|---|---|---|---|---|---|
+| AeroCom | 1.6 | 0.90 | 1.1 | 0.68 | 1.4 |
+| ECHAM 2010 | 5.4 | 0.18 | 2.0 | 0.09 | 0.89 |
+| ECHAM 24-25 | 7.1 | 0.23 | 2.4 | 0.09 | 1.6 |
+| ICON 24-25 | 6.6 | 0.17 | 1.6 | 0.10 | 1.1 |
+
+Burden and MEC errors cancel in HAM, so AOD_SS alone does not reveal them. The MEC column depends on the κ × volume split of the water; the burden column does not.
+
+### 8.4 Wind
+
+- **Wind does not separate members.** Ocean wind stress differs by 0.4–1.0 % between ECHAM 2024-25 members, sea-salt emission by 69–76 %. ECHAM 2010 and ICON have no wind output.
+- **Month to month, all models follow CCMP ⟨U^3.41⟩ within a box:** median r 0.95 (AeroCom), 0.76 (ECHAM), 0.89 (ICON).
+- **Across boxes HAM does not.** Emission per ⟨U^3.41⟩ (µg m⁻² d⁻¹ per (m s⁻¹)^3.41) is 1.7–2.8 in the windiest boxes and 6–16 in the others. Constrained: 21–29 and 27–47; AeroCom 15–18 and 19–24.
+- The windiest boxes also reach the coldest water. Too steep a temperature dependence of the HAM source would give this pattern. **Not tested.**
+
+### 8.5 Caveats
+
+- **Clean-sky AOD:** ships give 0.05–0.07 in the boxes, below the corrected satellites (0.07–0.11). One mean ratio over matches with AOD ≈ 0.10 may under-correct.
+- **Few matches:** SPEXone 55, 38 of them at islands. Ships-only has 7 days in SPO_DJF and SSPO_AMJ.
+- **AE wavelengths:** photometer AE is 440–870 nm, satellites and models 550–865/870 nm.
+- **ATom MEC:** the largest particles are missed (true burden higher); clear-air RH of about 74 % (burden lower if the boxes are moister).
+- **Lifetime** is only known within a factor of 1.7, so emission is too. Emission also depends on each model's largest emitted size.
+- **The AE correction was added after the AOD-only result.** Both biases come from the same matches; the AOD-only chain is kept in `ss_final_chain.csv` (`obs_aod`).
+- **MAN data policy:** co-authorship must be offered to the cruise PIs before publication.
+
+### 8.6 After this plan
+
+1. Wet extinction per species from the PPE owners, to test the HAM water.
+2. HAM sea-salt emission per wind against SST.
+3. Parameters shared by the 28 matching members.
