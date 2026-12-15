@@ -19,6 +19,7 @@ import pandas as pd
 
 import atom_marine as am
 import fire_constraint_check as fcc
+import obs_aod_check as oac
 import PPE_set as cfg
 import regions as reg
 import seasalt_constraint_run as sc
@@ -27,6 +28,9 @@ ROOT, OUT = am.ROOT, am.OUT
 BOXES = ["ATOM_PAC_S", "ATOM_PAC_N", "ATOM_ATL_S", "ATOM_ATL_N"]
 POLY = ROOT / "Data/cache/dashboard/polygons"
 RNG = np.random.default_rng(1)
+
+
+CORR = ("as given", "AOD corrected", "AOD and AE corrected")
 
 
 def ae(a, b, l2):
@@ -76,10 +80,13 @@ def chain(P):
     s_tau = L.groupby("region").tau.apply(lambda v: np.sqrt(np.nanmean(v**2)))
     s_f = 0.07                                  # LOO RMSE of f_SS ~ AE (ss_extras_loo.csv)
     rows, att = [], []
-    for corr in ("as given", "photometer-corrected"):
+    # for corr in ("as given", "photometer-corrected"):  # [2026-12-15, old] AOD only
+    for corr in CORR:
         Oc = O.copy()
         if corr != "as given":
             Oc["AOD"] = O.AOD / O.obs.map(lambda s: T.loc[(s, "south of 5S, all"), "ratio"])
+        if corr == CORR[2]:                     # AE sets the share: same matches, median AE bias removed
+            Oc["AE"] = O.AE - O.obs.map(lambda s: T.loc[(s, "south of 5S, all"), "ae_bias"])
         A = sc.attribution(S, Oc, mec_obs=mec)
         A["obs_aod"] = corr
         # attribution() returns dE = model E against E^; burden error follows from B = E tau
@@ -91,7 +98,9 @@ def chain(P):
             rr = T.loc[(x.obs, "south of 5S, all")]
             s_a = (np.log(rr.ratio_hi) - np.log(rr.ratio_lo)) / 3.92 if corr != "as given" else 0.0
             aod = x.AOD_obs * np.exp(RNG.normal(0, s_a, n))
-            f = np.clip(x.f_hat + RNG.normal(0, s_f, n), 0.02, 1)
+            s_ae = 0.53 * (rr.ae_bias_hi - rr.ae_bias_lo) / 3.92 if corr == CORR[2] else 0.0   # x slope of f_SS ~ AE
+            # f = np.clip(x.f_hat + RNG.normal(0, s_f, n), 0.02, 1)  # [2026-12-15, old]
+            f = np.clip(x.f_hat + RNG.normal(0, np.hypot(s_f, s_ae), n), 0.02, 1)
             m = np.exp(RNG.normal(np.log(mec), (np.log(hi) - np.log(lo)) / 3.92, n))
             B = f * aod / m * 1e3
             E = B / (x.tau_hat * np.exp(RNG.normal(0, s_tau[r], n)))
@@ -112,6 +121,31 @@ def chain(P):
     print("LOO ln-RMSE of tau per box", s_tau.round(2).to_dict())
     print(C.round(2).to_string(index=False))
     return S, C
+
+
+def ships(S, P):
+    """Burden from ship photometers alone: AOD and AE of the MAN days in the box and season (2004-2026)."""
+    sh = am.group(P, "SH ocean 62-8S")
+    mec, lo, hi = am.boot(sh, "AOD_SS", "B_SS")
+    M = oac.man().dropna(subset=["aod", "ae", "lat", "lon"])
+    M = M.loc[M.aod > 0]
+    rows = []
+    for r in sc.REGIONS:
+        g = M.loc[reg.points_in_region(M.lon.values, M.lat.values, r) & M.date.dt.month.isin(reg.REGIONS[r]["season_months"])]
+        a = S.loc[(S.region == r) & (S.ppe_id == "AeroCom")]
+        h = sc.train(a)["fss"]
+        u, B = g.name.unique(), []
+        idx = {c: np.flatnonzero(g.name.values == c) for c in u}
+        for _ in range(4000):
+            k = np.concatenate([idx[c] for c in RNG.choice(u, len(u))])
+            f = np.clip(h["intercept"] + h["slope"] * np.median(g.ae.values[k]) + RNG.normal(0, 0.07), 0.02, 1)
+            B.append(f * g.aod.values[k].mean() / np.exp(RNG.normal(np.log(mec), (np.log(hi) - np.log(lo)) / 3.92)) * 1e3)
+        rows.append(dict(region=r, days=len(g), cruises=len(u), AOD=g.aod.mean(), AE=g.ae.median(),
+                         f=h["intercept"] + h["slope"] * g.ae.median(), B=np.median(B), B_lo=np.percentile(B, 16), B_hi=np.percentile(B, 84)))
+    H = pd.DataFrame(rows)
+    H.to_csv(OUT / "ss_ship_burden.csv", index=False)
+    print("\nShips only (MAN AOD and AE, ATom MEC), same boxes and seasons, all years\n", H.round(3).to_string(index=False))
+    return H
 
 
 def wind(S, C):
@@ -154,7 +188,7 @@ def wind(S, C):
     return m, W, cv
 
 
-def figure(A, M, C, W, cv):
+def figure(A, M, C, W, cv, H):
     fig, ax = plt.subplots(1, 4, figsize=(25, 5.6), constrained_layout=True)
     for i, b in enumerate(BOXES):
         a = A.iloc[i]
@@ -166,16 +200,17 @@ def figure(A, M, C, W, cv):
     g = C.loc[C["set"].isin(["AeroCom", "pd2024"])]
     x = np.arange(len(sc.REGIONS))
     for j, (o, c) in enumerate(((("POLDER", "as given"), "tab:purple"), (("SPEXone", "as given"), "tab:orange"),
-                                (("POLDER", "photometer-corrected"), "tab:purple"), (("SPEXone", "photometer-corrected"), "tab:orange"))):
+                                (("POLDER", CORR[2]), "tab:purple"), (("SPEXone", CORR[2]), "tab:orange"))):
         h = g.loc[(g.obs == o[0]) & (g.obs_aod == o[1])].set_index("region").reindex(sc.REGIONS)
         ax[1].errorbar(x + (j - 1.5) * .18, h.B, yerr=[h.B - h.B_lo, h.B_hi - h.B], fmt="s" if j > 1 else "o", color=c,
                        mfc=c if j > 1 else "w", label=" ".join(o))
+    ax[1].errorbar(x + .55, H.B, yerr=[H.B - H.B_lo, H.B_hi - H.B], fmt="D", color="k", label="ships only")
     h = C.loc[(C["set"] == "AeroCom") & (C.obs_aod == "as given")].set_index("region").reindex(sc.REGIONS)
     ax[1].vlines(x + .42, h.Bm_lo, h.Bm_hi, color="0.5", lw=5, alpha=.5, label="AeroCom 16–84 %")
     ax[1].set_xticks(x, sc.REGIONS, fontsize=8, rotation=15)
     ax[1].set(ylabel="sea-salt burden [mg m⁻²]", title="(b) constrained burden", ylim=(0, None))
     ax[1].legend(fontsize=7, frameon=False)
-    k = C.loc[C.obs_aod == "photometer-corrected"]
+    k = C.loc[C.obs_aod == CORR[2]]
     off = 0
     for pid in ("AeroCom", "pd2010", "pd2024", "icon2025"):
         h = k.loc[k["set"] == pid]
@@ -201,8 +236,9 @@ def main():
     pd.set_option("display.width", 260, "display.max_columns", 60)
     A, M, P = atom_boxes()
     S, C = chain(P)
+    H = ships(S, P)
     m, W, cv = wind(S, C)
-    figure(A, M, C, W, cv)
+    figure(A, M, C, W, cv, H)
 
 
 if __name__ == "__main__":

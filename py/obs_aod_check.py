@@ -127,14 +127,15 @@ def main():
         rng = np.random.default_rng(0)
         keys = (g.name if False else g["name"] + g.date.dt.strftime("%Y%m")).values
         u = np.unique(keys)
-        b = []
+        b, ba = [], []
         for _ in range(1000):
             k = np.concatenate([np.flatnonzero(keys == q) for q in rng.choice(u, len(u))])
             b.append(g.aod_sat.values[k].mean() / g.aod.values[k].mean())
+            ba.append(np.nanmedian(e.values[k]))
         return pd.Series(dict(n=n, groups=len(u), ref=g.aod.mean(), sat=g.aod_sat.mean(), bias=d.mean(), med_bias=d.median(),
                               ratio=g.aod_sat.mean() / g.aod.mean(), ratio_lo=np.percentile(b, 2.5), ratio_hi=np.percentile(b, 97.5),
                               rmse=np.sqrt((d**2).mean()), r=g.aod_sat.corr(g.aod), ae_ref=g.ae.median(), ae_sat=g.ae_sat.median(),
-                              ae_bias=e.median()))
+                              ae_bias=e.median(), ae_bias_lo=np.percentile(ba, 2.5), ae_bias_hi=np.percentile(ba, 97.5)))
     rows = []
     for nm, g in A.groupby("sat"):
         for lab, q in (("south of 5S, all", g.lat < -5), ("south of 5S, ships", (g.lat < -5) & (g.src == "MAN")),
