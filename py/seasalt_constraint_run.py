@@ -142,10 +142,14 @@ def train(g):
                 ed=fit(np.log(e["od550aer"]), np.log(e["E"])))
 
 
-def apply(t, o):
+# def apply(t, o):  # [2026-12-15, old] MEC only from the AeroCom AE relation
+def apply(t, o, mec_obs=None):
+    """[2026-12-15] mec_obs: measured ambient MEC_SS (m2 g-1, ATom) used instead of the AE relation."""
     ae, aod = np.asarray(o["AE"], float), np.asarray(o["AOD"], float)
     f = np.clip(t["fss"]["intercept"] + t["fss"]["slope"] * ae, 0.02, 1.0)
     mec = t["mec"]["intercept"] + t["mec"]["slope"] * ae
+    if mec_obs is not None:
+        mec = np.full_like(mec, float(mec_obs))
     tp = t["tau"]
     inv = tp["A"] + tp["alpha"] * np.asarray(o["precip"], float) + tp["beta"] * ae
     tau = np.where(inv > 0, 1 / np.where(inv > 0, inv, 1), np.nan)
@@ -178,7 +182,8 @@ def loo(S):
     return pd.DataFrame(rows)
 
 
-def attribution(S, O):
+# def attribution(S, O):  # [2026-12-15, old]
+def attribution(S, O, mec_obs=None):
     rows = []
     for region, g in S.groupby("region"):
         tr = train(g.loc[g["ppe_id"] == "AeroCom"])
@@ -187,7 +192,8 @@ def attribution(S, O):
             if ob.empty:
                 continue
             ob = ob.iloc[0]
-            c = apply(tr, dict(AOD=ob["AOD"], AE=ob["AE"], precip=ob["precip"]))
+            # c = apply(tr, dict(AOD=ob["AOD"], AE=ob["AE"], precip=ob["precip"]))  # [2026-12-15, old]
+            c = apply(tr, dict(AOD=ob["AOD"], AE=ob["AE"], precip=ob["precip"]), mec_obs=mec_obs)
             L = fcr._ln
             for _, m in g.loc[g["ppe_id"] == pid].iterrows():
                 rows.append(dict(region=region, ppe_id=pid, model=m["model"], obs=ob["obs"],
