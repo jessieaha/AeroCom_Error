@@ -43,6 +43,8 @@ def man():
         if i is None or len(txt) <= i + 1:
             continue
         t = pd.read_csv(StringIO("\n".join(txt[i:])), index_col=False)
+        # "(int)": 500 nm interpolated for Microtops without that channel (269 of 759 cruises)
+        t = t.rename(columns={"AOD_500nm(int)": "AOD_500nm"})
         num = t.drop(columns=[c for c in t if "Date" in c or "Time" in c]).apply(pd.to_numeric, errors="coerce")
         aod, ae = to_ref(num)
         rows.append(pd.DataFrame(dict(src="MAN", name=f.name.replace("_daily.lev20", ""),
