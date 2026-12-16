@@ -13,3 +13,5 @@ The agent is allowed to make new suggestion and test ideas, and using existing l
 The agent can question user's input and be very critical to user's input. The agent should brainstorm with the user and provide suggestions for new ideas and improvements to the code.  
 
 Refer to the dashboard/STYLE_GUIDE.md for rules. Be flexible on the UV and other dependency depending on HPC infrastructure and exisiting containter, but when migrate to public cloud stick with all rules for fastapi
+
+Optimize the RAM and CPU usage with memory. Do not abuse computational resources for the dashboard development. 

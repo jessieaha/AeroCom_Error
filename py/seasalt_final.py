@@ -17,8 +17,11 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
+import ae_pair as ap
+
 import atom_marine as am
 import fire_constraint_check as fcc
+import obs_harmonized as oh
 import obs_aod_check as oac
 import PPE_set as cfg
 import regions as reg
@@ -30,6 +33,12 @@ POLY = ROOT / "Data/cache/dashboard/polygons"
 RNG = np.random.default_rng(1)
 
 
+# [2026-12-15] ln error of using the corridor MEC in another box, from the perfect-model test
+# (robust sd over AeroCom models and six boxes, seasalt_sensitivity.py V1)
+# S_TRANSFER = 0.14  # [2026-12-16, old] one value; the OSSE (seasalt_exact_osse.py) showed that the 16-84 % range then
+#                      held the true burden in only 41 % of the cases in the windy boxes (69 % in the others)
+# [2026-12-16] calibrated on AeroCom truths so that 16-84 % holds 68 % and 5-95 % holds 90 %
+S_TRANSFER = {r: 0.34 if r in ("SAO_SOND", "SPO_DJF", "SIO_DJF") else 0.14 for r in sc.REGIONS}
 CORR = ("as given", "AOD corrected", "AOD and AE corrected")
 
 
@@ -44,16 +53,17 @@ def atom_boxes():
     for b in BOXES:
         spec = json.loads((POLY / f"{b}.json").read_text())
         g = P.loc[reg.ring_contains(P.lon.values, P.lat.values, spec["ring"])]
-        r = dict(box=b, n=len(g), days=g.date.nunique(), AOD=g.AOD.mean(), AE=ae(g.AOD.sum(), g.AOD870.sum(), 870), RH=g.RH_ss.median())
+        r = dict(box=b, n=len(g), days=g.date.nunique(), AOD=g.AOD.mean(), AE=ap.atom(g[["AOD440", "AOD", "AOD870"]].sum()), RH=g.RH_ss.median())
         for k in ("MEC_SS", "MEC_SS_dry", "f_SS", "f_H2O", "growth_SS", "ssfrac_ft"):
             r[k], r[k + "_lo"], r[k + "_hi"] = am.boot(g, *am.RATIOS[k])
         rows.append(r)
         m = pd.read_parquet(POLY / f"{b}_monthly.parquet")
         m = m.loc[pd.to_datetime(m.time).dt.month.isin(spec["season_months"])]
-        cols = [c for c in ("od550aer", "od550ss", "loadss", "od865aer", "od870aer", "emiss") if c in m]
+        cols = [c for c in ("od550aer", "od550ss", "loadss", "od440aer", "od865aer", "od870aer", "emiss", "ANG_440nm_670nm_f", "ANG_550nm_865nm_f") if c in m]
         s = m.groupby(["ppe_id", "model"])[cols].mean().reset_index()
-        a865, a870 = ae(s.od550aer, s.od865aer, 865), ae(s.od550aer, s.od870aer, 870)
-        s["AE"] = a865.where(np.isfinite(a865), a870)
+        # a865, a870 = ae(s.od550aer, s.od865aer, 865), ae(s.od550aer, s.od870aer, 870)  # [2026-12-16, old]
+        # s["AE"] = a865.where(np.isfinite(a865), a870)
+        s["AE"] = ap.model(s)
         s.loc[~s.AE.between(-0.5, 2.5), "AE"] = np.nan
         s["MEC"] = s.od550ss / s.loadss / 1e3
         s["f_SS"] = s.od550ss / s.od550aer
@@ -72,13 +82,15 @@ def atom_boxes():
 
 def chain(P):
     S = sc.season_frame(fcc.load_monthly(sc.REGIONS))
-    O = sc.obs_season(pd.read_parquet(cfg.REGIONAL_DIR / "obs_monthly.parquet"))
+    # O = sc.obs_season(pd.read_parquet(cfg.REGIONAL_DIR / "obs_monthly.parquet"))  # [2026-12-16, old] raw regional means
+    O = oh.harmonize(sc.obs_season(pd.read_parquet(cfg.REGIONAL_DIR / "obs_monthly.parquet")))  # [2026-12-16] harmonized by default
     sh = am.group(P, "SH ocean 62-8S")
     mec, lo, hi = am.boot(sh, "AOD_SS", "B_SS")
     T = pd.read_csv(OUT / "obs_aod_summary.csv").set_index(["sat", "sample"])
     L = sc.loo(S)
     s_tau = L.groupby("region").tau.apply(lambda v: np.sqrt(np.nanmean(v**2)))
-    s_f = 0.07                                  # LOO RMSE of f_SS ~ AE (ss_extras_loo.csv)
+    # s_f = 0.07  # [2026-12-16, old]
+    s_f = ap.s_f()                                  # LOO RMSE of f_SS ~ AE (ss_extras_loo.csv)
     rows, att = [], []
     # for corr in ("as given", "photometer-corrected"):  # [2026-12-15, old] AOD only
     for corr in CORR:
@@ -98,10 +110,11 @@ def chain(P):
             rr = T.loc[(x.obs, "south of 5S, all")]
             s_a = (np.log(rr.ratio_hi) - np.log(rr.ratio_lo)) / 3.92 if corr != "as given" else 0.0
             aod = x.AOD_obs * np.exp(RNG.normal(0, s_a, n))
-            s_ae = 0.53 * (rr.ae_bias_hi - rr.ae_bias_lo) / 3.92 if corr == CORR[2] else 0.0   # x slope of f_SS ~ AE
+            s_ae = ap.slope() * (rr.ae_bias_hi - rr.ae_bias_lo) / 3.92 if corr == CORR[2] else 0.0   # x slope of f_SS ~ AE
             # f = np.clip(x.f_hat + RNG.normal(0, s_f, n), 0.02, 1)  # [2026-12-15, old]
             f = np.clip(x.f_hat + RNG.normal(0, np.hypot(s_f, s_ae), n), 0.02, 1)
-            m = np.exp(RNG.normal(np.log(mec), (np.log(hi) - np.log(lo)) / 3.92, n))
+            # m = np.exp(RNG.normal(np.log(mec), (np.log(hi) - np.log(lo)) / 3.92, n))  # [2026-12-15, old] sampling error only
+            m = np.exp(RNG.normal(np.log(mec), np.hypot((np.log(hi) - np.log(lo)) / 3.92, S_TRANSFER[r]), n))
             B = f * aod / m * 1e3
             E = B / (x.tau_hat * np.exp(RNG.normal(0, s_tau[r], n)))
             mod = S.loc[(S.region == r) & (S.ppe_id == pid)]
@@ -138,8 +151,9 @@ def ships(S, P):
         idx = {c: np.flatnonzero(g.name.values == c) for c in u}
         for _ in range(4000):
             k = np.concatenate([idx[c] for c in RNG.choice(u, len(u))])
-            f = np.clip(h["intercept"] + h["slope"] * np.median(g.ae.values[k]) + RNG.normal(0, 0.07), 0.02, 1)
-            B.append(f * g.aod.values[k].mean() / np.exp(RNG.normal(np.log(mec), (np.log(hi) - np.log(lo)) / 3.92)) * 1e3)
+            f = np.clip(h["intercept"] + h["slope"] * np.median(g.ae.values[k]) + RNG.normal(0, ap.s_f()), 0.02, 1)
+            # B.append(f * g.aod.values[k].mean() / np.exp(RNG.normal(np.log(mec), (np.log(hi) - np.log(lo)) / 3.92)) * 1e3)  # [2026-12-15, old]
+            B.append(f * g.aod.values[k].mean() / np.exp(RNG.normal(np.log(mec), np.hypot((np.log(hi) - np.log(lo)) / 3.92, S_TRANSFER[r]))) * 1e3)
         rows.append(dict(region=r, days=len(g), cruises=len(u), AOD=g.aod.mean(), AE=g.ae.median(),
                          f=h["intercept"] + h["slope"] * g.ae.median(), B=np.median(B), B_lo=np.percentile(B, 16), B_hi=np.percentile(B, 84)))
     H = pd.DataFrame(rows)

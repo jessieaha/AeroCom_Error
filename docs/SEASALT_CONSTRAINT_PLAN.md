@@ -525,9 +525,10 @@ These numbers use the satellite AOD and AE as delivered. Section 8.2 replaces th
 
 ## 8. Final step: aligned boxes, photometer check, ATom MEC in the chain, wind (2026-12-15)
 
-- **Code:** `py/obs_aod_check.py`, `py/seasalt_final.py`; run with `sbatch jobs/seasalt_final.sbatch [noboxes]`. Result page: `py/seasalt_page.py` with `docs/seasalt_page_template.html`.
+- **Code:** `py/obs_aod_check.py`, `py/seasalt_final.py`; run with `sbatch jobs/seasalt_final.sbatch [noboxes]`. Result page: `py/seasalt_page.py` with `docs/seasalt_page_template.html` (mini paper: introduction, method, results, limits, next steps; SC1, SC2, SC8 and SC9 redrawn).
 - **Figure:** `figure/seasalt_constraint/SC11_final.png`.
 - **Tables (same folder):** `atom_boxes.csv`, `obs_aod_summary.csv`, `ss_final_chain.csv`, `ss_ship_burden.csv`, `ss_attribution_atom.csv`, `ss_wind_models.csv`, `ss_member_check.csv`.
+- **Updated by section 9:** burden ranges now include a 14 % error for using the ATom MEC outside the corridors, so 31 (not 28) of 864 members and 4 (not 3) AeroCom models match the three windiest boxes. "HAM" below means the three PPEs, not the AeroCom HAM run, which has enough sea salt.
 - "Windiest boxes" = SAO_SOND, SPO_DJF, SIO_DJF (highest CCMP ⟨U^3.41⟩). "HAM" = ECHAM 2010, ECHAM 2024-25 and ICON 2024-25.
 
 ### 8.1 Model boxes on the ATom flight corridors (Feb, May, Aug, Oct)
@@ -580,7 +581,7 @@ Burden and MEC errors cancel in HAM, so AOD_SS alone does not reveal them. The M
 - **Wind does not separate members.** Ocean wind stress differs by 0.4–1.0 % between ECHAM 2024-25 members, sea-salt emission by 69–76 %. ECHAM 2010 and ICON have no wind output.
 - **Month to month, all models follow CCMP ⟨U^3.41⟩ within a box:** median r 0.95 (AeroCom), 0.76 (ECHAM), 0.89 (ICON).
 - **Across boxes HAM does not.** Emission per ⟨U^3.41⟩ (µg m⁻² d⁻¹ per (m s⁻¹)^3.41) is 1.7–2.8 in the windiest boxes and 6–16 in the others. Constrained: 21–29 and 27–47; AeroCom 15–18 and 19–24.
-- The windiest boxes also reach the coldest water. Too steep a temperature dependence of the HAM source would give this pattern. **Not tested.**
+- The windiest boxes also reach the coldest water. Too steep a temperature dependence of the HAM source would give this pattern. Tested in 9.4.
 
 ### 8.5 Caveats
 
@@ -597,3 +598,150 @@ Burden and MEC errors cancel in HAM, so AOD_SS alone does not reveal them. The M
 1. Wet extinction per species from the PPE owners, to test the HAM water.
 2. HAM sea-salt emission per wind against SST.
 3. Parameters shared by the 28 matching members.
+
+## 9. Storyline, sensitivity, verification, wind check (2026-12-15)
+
+- **Code:** `py/seasalt_sensitivity.py`, `py/seasalt_appendix.py` (`jobs/seasalt_sensitivity.sbatch`); `py/era5_wind_check.py` (`jobs/era5_wind.sbatch`). Order: `seasalt_final` → `seasalt_page` (writes `ss_member_check.csv`) → `seasalt_sensitivity` → `seasalt_page`.
+- **Tables:** `sens_*.csv`, `ver_v*.csv`, `app_*.csv`, `era5_wind_*.csv` in `figure/seasalt_constraint/`; ERA5 moments in `Data/ERA5/moments/`.
+
+### 9.1 Storyline
+
+1. Models with AOD within 20 % of corrected POLDER differ 7-12 times in sea-salt burden (5-95 %).
+2. In-situ extinction per gram (ATom) breaks this degeneracy.
+3. The PPEs are 3-9 times too low over the windy, cold boxes. Tuning ECHAM 2024-25 cannot repair it: the source pattern is wrong.
+4. The missing emission follows cold water, which points to the temperature dependence of the source.
+5. For high impact: carry it to CCN and forcing with the pre-industrial runs. Not done.
+
+### 9.2 Sensitivity
+
+- **Burden variance:** MEC used in another region 42 %, share relation 38 %, MEC sampling 7 %, satellite AOD 7 %, satellite AE 6 %. **Emission variance:** lifetime 85 %.
+- **Choices (mean over boxes):** SPEXone uncorrected 1.81x, share relation from the PPEs 1.42x, SPEXone corrected 1.10x, ships only 0.80x, modelled MEC 0.78x; the others within 12 %.
+- **Parameters (pd2024):** wind exponent 50 % and coarse emission scale 37 % of the burden variance. Lifetime varies by only 10 % in the PPE.
+- **Spread (5-95 %):** AeroCom burden range cut by 54-83 % (mean 72 %), emission by 40-78 % (mean 62 %). Against all models together the emission range grows, because the PPEs are narrow and biased low.
+
+### 9.3 Verification
+
+| Test | Result |
+|---|---|
+| V1 each AeroCom model as truth | median error 1.12x (1.44x without constraint); 97 % within a factor of 2; +17 % bias in the windiest boxes |
+| V2 ATom measured mass, corridors | satellites + chain 1.3-2.2x above ATom; ECHAM 2.3-3.1x below ATom in PAC_S (ATom 95 % range 5-27), 1.3-2.5x above in the two low-latitude boxes |
+| V3 months and year not used | POLDER 1.27x (constant per box 1.31x); SPEXone 1.41x (constant 1.28x): modest skill |
+| V4 24 matching pd2024 members | 2.3-4.1x too much in the warmer boxes, AOD 2.3-4.6x too high; 0 of 200,000 emulated settings fit six boxes, 1 within a factor of 2 |
+| V5 AeroCom ECHAM6.3-HAM2.3 vs pd2010 median | 5-7x the burden, 1.5-1.7x the AOD (windiest boxes) |
+
+Still to do: a re-simulation with only the sea-salt source or its SST dependence changed (decisive), and surface sea salt at coastal Antarctic stations and on ships (closest to an outflow: no or little local source).
+
+### 9.4 Temperature and wind
+
+- Emission per U^3.41 from 6 to 26 C: PPEs x7-9, AeroCom x1.4, constrained x1.2 (POLDER) to x2.3 (SPEXone). Six boxes; SST, season and latitude are confounded.
+- pd2024 uses `nseasalt = 7` (Long et al. 2011; with the Sofiev et al. 2011 SST dependence according to Tegen et al. 2019). The source of the AeroCom HAM run is not confirmed.
+- ERA5 against CCMP: mean wind -4 to +0.5 %, emission -1 to -12 %. Against RSS radiometers (2010): emission +16 to +22 % in the windiest boxes, -6 to -10 % elsewhere. 2-degree averaging: -2 to -7 %. All small against the 8-17x emission gap.
+- ECHAM stress is 0.96-1.21x the ERA5 bulk stress if the stored value is the mean stress magnitude; it does not fit a vector mean. To be confirmed.
+
+### 9.5 Absorption and fine mode (page appendix)
+
+- 1-SSA: satellites 2-21x the AeroCom median, and they disagree on the pattern. Not usable.
+- POLDER-REMOTAP FMF 0.28-0.33 gives f_SS 0.76-0.83 (AE: 0.50-0.64), so a 29-53 % higher burden.
+
+## 10. Validation, exact ATom regions, OSSE, attribution, meteorology (2026-12-16)
+
+Answers the list of 2026-12-16. Where numbers differ from sections 8 and 9, this section holds: the chain now uses harmonized satellites and a wider MEC transfer error. Results are on the page (`py/seasalt_page.py`, `py/seasalt_page_extra.py`).
+
+### 10.1 Decisions
+
+| Change | Reason |
+|---|---|
+| Harmonized SPEXone and POLDER are the default in `seasalt_final.py` (raw values before) | The raw satellite mean is not sampled like the model mean. POLDER AE stays raw: pd2010 has no 870 nm output |
+| MEC transfer error 0.34 (ln) in the three windiest boxes, 0.14 elsewhere (`S_TRANSFER`; 0.14 everywhere before) | OSSE: the old 68 % range held the truth in only 41 % of the windy-box cases; now 69 % |
+| VIIRS is a check, not a fourth estimate | Largest ocean bias, least comparable AE, no 2010 data |
+| ICON-HAM re-run is the first next step, before ECHAM | Same cold-water deficit, easier to run |
+
+### 10.2 Results
+
+- **Burden, POLDER / SPEXone, mg m⁻²:** SAO 14.7 / 19.5, SPO 20.6 / 19.8, SIO 27.8 / 21.5, SSPO 19.1 / 28.5, STPO 22.5 / 24.8, STPO_W 21.0 / 29.4. PPEs 3-9x too low in the windiest boxes; AeroCom median inside the range in all six.
+- **Members matching the three windiest boxes:** 60 of 864 (36 pd2024, 24 icon2025, 0 pd2010). No setting of 200,000 emulated fits all six boxes; 3 come within a factor of 2.
+- **AERONET and ships:** SPEXone ratio 0.97 over land, 1.20 at coasts and islands, 1.12 against ships (23 matches); +0.042 where AOD < 0.1. POLDER 1.02, 1.11, 0.99. VIIRS 1.24-1.30 over ocean.
+- **VIIRS burden, windiest boxes:** 23-31 mg m⁻². Does not rescue the PPEs.
+- **Exact ATom boxes and months:** constrained 19-27 (error 15-20 %), AeroCom 21-24, ATom mass 11-16. ATom saw AOD 0.04-0.05 where the satellites average 0.07-0.12; scaled to the satellite AOD it gives 22-34.
+- **OSSE, RMS factor in the windiest boxes:** burden 1.48 as used, 1.81 without ATom, 1.28 with MEC measured in the box, 1.34 with the share known, 1.47 with perfect AOD. Emission 1.91; 1.48 with lifetime known. With a pd2024 member as truth the 68 % range holds it in only 39 % (windiest) and 3 % (other) of cases.
+- **Attribution, windiest boxes:** emission about 0.1x, lifetime 1.6-2.4x, MEC 5-7x; they cancel in AOD_SS.
+- **Wind:** only MIROC-SPRINTARS archived it: 3-20 % more emission than ERA5 wind. ERA5 against CCMP -1 to -12 %.
+- **Humidity:** not nudged (only vorticity and divergence). pd2024 is +3 to +4 points against ERA5 in SAO and SPO, about equal in SIO, -4 to -5 in the tropical Pacific. MEC changes 1.5 % per point, so below 10 %.
+- **Mixing height:** ERA5 0.8-1.0 km; CAM5-ATRAS 0.36-0.60, SPRINTARS 0.7-1.0, INCA 1.2-1.5. Most models keep 9-30x more sea salt than ATom at 2-3 km; SPRINTARS and GEOS do not.
+- **Vertical profiles:** ten runs of nine models archived sea-salt profiles (page, Appendix E).
+
+### 10.3 Caveats
+
+- Harmonized POLDER uses the spatial pattern of pd2010, which is under test. It matters in SAO: 0.063 harmonized, 0.088 raw, 0.069 ships.
+- The transfer error was tuned on the AeroCom truths, so its coverage there is not independent evidence.
+- The aircraft mass verifies the burden only within a factor of about 2.4.
+
+### 10.4 Code
+
+- **New:** `obs_harmonized.py`, `obs_validation.py`, `get_viirs_aeronet.py`, `seasalt_exact_osse.py`, `era5_met_check.py`, `atom_figures.py`, `atom_dashboard_table.py`, `icon_polygons.py`, `seasalt_page_extra.py` (all in `py/`), `dashboard/atom.py`, `dashboard/static/atom.html`.
+- **Bug fixed:** the dashboard read the ICON box tables one month late, because the time stamp is the end of the mean. Tables repaired; originals in `Data/cache/dashboard/polygons/_before_icon_fix/`. The sea-salt chain was not affected.
+- **Data:** on jzhang2 `Data` links to `/projects/prjs2432/AeroCom_Error/Data`; ICON PPE files in `/projects/prjs2432/ICON-HAM-PPE_24_25/PD`.
+
+### 10.5 Next
+
+1. ICON-HAM, three one-year runs: present source, no temperature dependence, second source function. Output AOD and water per mode, sea-salt profiles, RH, 10 m wind. Needs the present source scheme from the ICON team.
+2. Extinction per gram in the windy boxes (other Southern Ocean flights, ship nephelometers).
+3. Surface sea salt at coastal Antarctic stations and on ships.
+
+## 11. Cross term, OSSE detail and AE 440-550 nm (2026-12-16)
+
+*The covariance numbers in 11.1 and the open problems in 11.4 are superseded by section 12.*
+
+**11.1 Cross term.** AOD_SS = E tau MEC is a product, so ln errors add exactly (residual < 1e-14) and there is no cross term. The fire
+analysis uses a linear split and needs one. For factor-10 errors the linear cross term would be -4.3 to -5.8 times the constrained AOD_SS
+in the windy boxes (`error_correlations.csv`). Errors can still be correlated: the OSSE gives the covariance terms of the mean-square ln B
+error (`osse_cross_terms.csv`, `py/seasalt_osse_detail.py`): AeroCom truth, windy +8 %; ECHAM 2024-25 -56 %, ICON -126 % (share and MEC
+errors cancel); in the other boxes +30 % for both. The stated uncertainty treats inputs as independent, which holds only for AeroCom truths.
+
+**11.2 OSSE on the page.** Section 4 now has the five steps, the assumed errors and the burden error per box; Appendix F (cross term) and
+G (per truth model, emission, perfect inputs for three kinds of truth, joint terms) are new. No new simulation was run.
+
+**11.3 AE 440-550 nm.** SPEXone measures about 385-770 nm, so 865 nm is extrapolated. `py/seasalt_share_ae440.py` -> SC13 and page figure.
+ATom: f = 0.92 - 0.48 AE, r -0.91. AeroCom: f = 0.86 - 0.51 AE, r -0.70, leave-one-out error 0.13 (0.10 with 550-870 nm).
+
+**11.4 Open problems.** (a) The photometer AE is 440-870 nm but the satellite AE is 550-865 nm, so the AE correction (SPEXone -0.22,
+POLDER +0.14) mixes wavelength pairs; SPEXone burdens are provisional. (b) SPEXone files hold no AOD below 0.05 (checked 2024-12, 2025-05).
+(c) To do, if agreed: validation and chain with AE 440-550 (ICON 440-670), old results kept beside the new ones.
+
+## 12. Chain repeated with AE 440-550 nm (2026-12-16, SLURM job 30652251)
+
+**12.1 What changed.** `py/ae_pair.py` holds the wavelength pair for the whole chain (default 440-550; `AE_PAIR=550-865` gives the old chain,
+`SS_OUT` another folder). With the old pair the new code reproduces every earlier CSV and parquet value (difference 0). Old results:
+`figure/seasalt_constraint_ae550-865/`. Run: `jobs/seasalt_ae_rerun.sbatch`.
+- Share relation: f = 0.86 - 0.51 AE over AeroCom; leave-one-out error 0.13 (0.10 at 550-865; the 0.07 used before came from 13 of 19 models).
+- Photometer AE: 440-870 nm converted with the ATom fit AE(440-550) = 1.064 AE(440-870) + 0.106. The direct value scatters by 0.6-0.8 on ships.
+- Model check: a model whose AE leaves -0.5..2.5 in a third of the boxes loses its AE (CAM5_CTRL2016). Four models have no usable 440 nm AE.
+- POLDER AE is now harmonized too (pd2010 has 440 nm).
+- SPEXone's 0.05 AOD cut-off is kept as it is (decided 2026-12-16).
+
+**12.2 Results.** Burden, mg m-2, POLDER / SPEXone / ships:
+
+| Box | POLDER | SPEXone | Ships |
+|---|---|---|---|
+| SAO_SOND | 14.2 | 19.8 | 18.2 |
+| SPO_DJF | 16.5 | 16.2 | 11.3 |
+| SIO_DJF | 25.2 | 17.5 | 13.5 |
+| SSPO_AMJ | 16.0 | 26.7 | 16.1 |
+| STPO_W_AMJ | 17.7 | 25.5 | 15.2 |
+| STPO_AMJ | 19.9 | 21.8 | 18.5 |
+
+- SPEXone / POLDER burden: 2.27 uncorrected, 1.16 corrected (0.69 to 1.66 per box).
+- Windy boxes: ensembles 3 to 8 times too low (2 to 5 against ships), emission 6 to 17 times; 113 of 864 members match all three.
+- The share relation is now the largest burden term (59 % of the variance), then ATom MEC used elsewhere (31 %).
+- OSSE, AeroCom truth, windy: burden error 1.53x; share known 1.31x; MEC in the box 1.33x; both 1.05x. Joint term +16 % (AeroCom), +14 % (ECHAM), -10 % (ICON).
+- Weaker than before: predicting unseen months is no better than a constant per box (POLDER 1.33x both; SPEXone 1.48x against 1.39x).
+
+**12.3 SPEXone AE.** The low bias stays at 440-550 nm: -0.16 (-0.28 to -0.03) south of 5S; -0.16 coasts, -0.24 ships, -0.26 land.
+So the extrapolated 865 nm value is not its cause.
+
+**12.4 Page and figures.** The page is the full workflow document: no abstract, summary in section 7, wind section, box sheets (Appendix H),
+satellites against photometers (I), choice of the pair (J). Every page figure and table is saved as `figure/seasalt_constraint/PG_*.png`
+with `py/export_page_figures.js` (needs Playwright).
+
+**12.5 Open.** (a) POLDER compresses AE, so one constant shift is right only near the AE of the matches. (b) The share relation: test FMF and AE
+together, or weight the AeroCom models. (c) Water per size mode, ICON-HAM rerun: as in section 10.

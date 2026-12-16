@@ -351,6 +351,8 @@
         <div class="check"><input type="checkbox" id="show-coast" checked /><label for="show-coast" style="margin:0">Coastline</label></div>
         <div class="check"><input type="checkbox" id="show-countries" /><label for="show-countries" style="margin:0">Country borders</label></div>
         <div class="check"><input type="checkbox" id="show-lakes" /><label for="show-lakes" style="margin:0">Lakes</label></div>
+        <!-- [2026-12-16] ATom aircraft profiles; details on /atom -->
+        <div class="check"><input type="checkbox" id="show-atom" /><label for="show-atom" style="margin:0">ATom profiles</label>&nbsp;<a href="/atom" style="color:#7fc8ff">details</a></div>
         <div class="check" style="display:none"><input type="checkbox" id="show-pipeline" /><label for="show-pipeline">Flowchart</label></div>`;
       L.DomEvent.disableClickPropagation(div);
       L.DomEvent.disableScrollPropagation(div);
@@ -1185,6 +1187,26 @@
       return L.geoJSON({ type: "FeatureCollection", features: feats }, { pane: "borders", style, interactive: false }).addTo(map);
     }
 
+    // [2026-12-16] ATom profiles as points on three world copies; fetched once, then kept
+    async function syncAtom() {
+      const on = document.getElementById("show-atom").checked;
+      if (!on) { if (state.atomLayer) map.removeLayer(state.atomLayer); return; }
+      if (!state.atomLayer) {
+        const res = await fetch("/api/atom/profiles");
+        const body = await res.json();
+        if (!res.ok) throw new Error(body.detail || res.statusText);
+        state.atomLayer = L.layerGroup();
+        for (const p of body.filter((q) => q.usable)) {
+          for (const dx of [-360, 0, 360]) {
+            L.circleMarker([p.lat, p.lon + dx], { radius: 4, weight: 1.5, color: "#10151d", fillColor: "#f0a742", fillOpacity: 0.95 })
+              .bindTooltip(`${p.campaign} ${p.time}<br>AOD ${fmt(p.AOD)}, sea-salt AOD ${fmt(p.AOD_SS)}<br>sea-salt burden ${fmt(p.B_SS)} mg m⁻²`)
+              .addTo(state.atomLayer);
+          }
+        }
+      }
+      if (document.getElementById("show-atom").checked) state.atomLayer.addTo(map);
+    }
+
     async function syncBorders() {
       const wantCoast = document.getElementById("show-coast").checked;
       const wantCountries = document.getElementById("show-countries").checked;
@@ -1513,6 +1535,9 @@
     });
     document.getElementById("show-coast").addEventListener("change", () => {
       syncBorders().catch((e) => setStatus(e.message));
+    });
+    document.getElementById("show-atom").addEventListener("change", () => {
+      syncAtom().catch((e) => { document.getElementById("show-atom").checked = false; setStatus("ATom profiles: " + e.message); });
     });
     document.getElementById("show-lakes").addEventListener("change", () => {
       syncBorders().catch((e) => setStatus(e.message));

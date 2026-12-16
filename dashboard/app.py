@@ -152,6 +152,47 @@ def validate_page():
     return FileResponse(STATIC / "validate.html")
 
 
+# [2026-12-16] ATom aircraft profiles; small tables held in memory, no NetCDF, so no data lock
+@app.get("/atom")
+def atom_page():
+    return FileResponse(STATIC / "atom.html")
+
+
+@app.get("/api/atom/options")
+def atom_options() -> dict:
+    from dashboard import atom
+    return atom.options()
+
+
+@app.get("/api/atom/profiles")
+def atom_profiles() -> list[dict]:
+    from dashboard import atom
+    return atom.points()
+
+
+@app.get("/api/atom/profiles/{p}")
+def atom_profile(p: int) -> dict:
+    from dashboard import atom
+    try:
+        return atom.profile(p)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.get("/api/atom/selection")
+def atom_selection(
+    campaigns: str = Query("", description="comma-separated, e.g. ATom-1,ATom-3; empty = all"),
+    region: str = Query("all", description="all, an ATom corridor or a sea-salt box"),
+    ocean_only: bool = Query(True),
+) -> dict:
+    from dashboard import atom
+    names = [c for c in campaigns.split(",") if c]
+    try:
+        return atom.selection(names, region, ocean_only)
+    except atom.UnknownRegionError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
 class CompareRequest(BaseModel):
     var: str
     month: int

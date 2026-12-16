@@ -35,6 +35,7 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
 import PPE_set as cfg  # noqa: E402
+import ae_pair as ap  # noqa: E402
 import figure_book as fb  # noqa: E402
 import fire_constraint_check as fcc  # noqa: E402
 import fire_constraint_run as fcr  # noqa: E402
@@ -44,13 +45,15 @@ import regions as reg  # noqa: E402
 
 warnings.filterwarnings("ignore", category=RuntimeWarning)
 
-OUT = cfg.PROJECT_ROOT / "figure" / "seasalt_constraint"
+# OUT = cfg.PROJECT_ROOT / "figure" / "seasalt_constraint"  # [2026-12-16, old]
+OUT = ap.OUT
 # REGIONS = ["SAO_SOND", "SPO_DJF", "STPO_AMJ"]  # [2026-12-10, old]
 # [2026-12-10] clean boxes SSPO_AMJ / STPO_W_AMJ / SIO_DJF added (docs/SEASALT_CONSTRAINT_PLAN.md 6.3)
 REGIONS = ["SAO_SOND", "SPO_DJF", "STPO_AMJ", "SSPO_AMJ", "STPO_W_AMJ", "SIO_DJF"]
 SETS = fb.SOURCES
 TAU_OK = (0.05, 20.0)   # AeroCom sea-salt lifetime window (d)
-ADD = fcr.ADD + ["emiss", "loadss"]
+# ADD = fcr.ADD + ["emiss", "loadss"]  # [2026-12-16, old]
+ADD = fcr.ADD + ["emiss", "loadss", "ANG_440nm_670nm_f"]
 
 
 def season_frame(m: pd.DataFrame) -> pd.DataFrame:
@@ -76,17 +79,23 @@ def season_frame(m: pd.DataFrame) -> pd.DataFrame:
     s.loc[aer & ~s["tau"].between(*TAU_OK), "tau"] = np.nan
     s.loc[aer & s["tau"].isna(), "E"] = np.nan
     s["inv_tau"] = 1 / s["tau"]
-    ae865 = -np.log(s["od550aer"] / s["od865aer"]) / np.log(550 / 865)
-    ae870 = -np.log(s["od550aer"] / s["od870aer"]) / np.log(550 / 870)
-    s["AE"] = ae865.where(np.isfinite(ae865), ae870)
-    if "ANG_550nm_865nm_f" in s:
-        s["AE"] = s["AE"].where(np.isfinite(s["AE"]), s["ANG_550nm_865nm_f"])
+    # ae865 = -np.log(s["od550aer"] / s["od865aer"]) / np.log(550 / 865)  # [2026-12-16, old] now in ae_pair.model
+    # ae870 = -np.log(s["od550aer"] / s["od870aer"]) / np.log(550 / 870)
+    # s["AE"] = ae865.where(np.isfinite(ae865), ae870)
+    # if "ANG_550nm_865nm_f" in s:
+    #     s["AE"] = s["AE"].where(np.isfinite(s["AE"]), s["ANG_550nm_865nm_f"])
+    s["AE"] = ap.model(s)
     s["SSA"] = 1 - s["abs550aer"] / s["od550aer"]
     # QC (AeroCom reporting conventions, not physics): AE outside -0.5..2.5 (od870 / od550 mismatch),
     # precipitation exactly 0 (field missing), sea-salt AOD share < 0.1 over these open-ocean boxes
     # (species AOD without water). Flags are kept in qc_flag; the values are set to NaN.
     s["qc_flag"] = ""
     bad_ae = aer & ~s["AE"].between(-0.5, 2.5)
+    if ap.new():
+        # [2026-12-16] CAM5_CTRL2016: od440 and od550 do not belong together (AE -1.3 to +2 between sea-salt boxes). It fails the
+        # range in 4 of 6 boxes and would pass in 2 with a wrong value, so a model that fails in a third of the boxes loses all AE.
+        fail = (bad_ae & s["AE"].notna()).groupby(s["model"]).transform("mean")
+        bad_ae |= aer & (fail >= 1 / 3)
     bad_pr = aer & (s["precip_x"] <= 0)
     bad_f = aer & (s["f_SS"] < 0.1)
     for mask, col, tag in ((bad_ae, ["AE"], "AE"), (bad_pr, ["precip_x"], "precip"),
@@ -101,7 +110,8 @@ def obs_season(om: pd.DataFrame) -> pd.DataFrame:
     for (pid, region), g in om.loc[om["region"].isin(REGIONS)].groupby(["ppe_id", "region"]):
         g = g.loc[g["month"].isin(reg.REGIONS[region]["season_months"])]
         piv = g.pivot_table(index=["year", "month"], columns="variable", values="mean")
-        ae = "AE_550_865" if fcr.OBS_FOR[pid] == "SPEXone" else "AE_550_870"
+        # ae = "AE_550_865" if fcr.OBS_FOR[pid] == "SPEXone" else "AE_550_870"  # [2026-12-16, old]
+        ae = ap.sat_var(fcr.OBS_FOR[pid])
         n = g.loc[g["variable"] == "AOD", "n"].sum()
         rows.append(dict(ppe_id=pid, region=region, obs=fcr.OBS_FOR[pid],
                          months=" ".join(f"{y}-{mo:02d}" for y, mo in piv.index), n_retrievals=int(n),

@@ -22,6 +22,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+
+import ae_pair as ap
 import xarray as xr
 
 import cameo_toolbox as ct
@@ -29,7 +31,8 @@ import regional_aggregates as ra
 import regions as reg
 
 ROOT = Path(__file__).resolve().parents[1]
-SRC, OUT = ROOT / "Data" / "ATom", ROOT / "figure" / "seasalt_constraint"
+# SRC, OUT = ROOT / "Data" / "ATom", ROOT / "figure" / "seasalt_constraint"  # [2026-12-16, old]
+SRC, OUT = ROOT / "Data" / "ATom", ap.OUT
 BASE = ROOT / "Data" / "AP3_processed_monthly"
 DZ = 1000.0
 L550, L870, L440 = 5, 7, 3       # 550, 870, 440 nm

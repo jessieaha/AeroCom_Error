@@ -20,6 +20,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+
+import ae_pair as ap
 import xarray as xr
 
 import atom_marine as am
@@ -117,7 +119,8 @@ def main():
     # ATom relation and MEC
     P = pd.read_parquet(ROOT / "Data/ATom/atom_profile_columns.parquet")
     sh = am.group(P, "SH ocean 62-8S")
-    ae = -np.log(sh.AOD / sh.AOD870) / np.log(550 / 870)
+    # ae = -np.log(sh.AOD / sh.AOD870) / np.log(550 / 870)  # [2026-12-16, old]
+    ae = ap.atom(sh)
     t = sc.fit(ae, sh.AOD_SS / sh.AOD)
     resid = (sh.AOD_SS / sh.AOD) - (t["intercept"] + t["slope"] * ae)
     mec, mlo, mhi = am.boot(sh, "AOD_SS", "B_SS")
@@ -158,7 +161,7 @@ def main():
     ax[0].scatter(ae, sh.AOD_SS / sh.AOD, s=9, color="0.6", zorder=0, label="ATom profiles")
     xx = np.linspace(-0.2, 1.8, 10)
     ax[0].plot(xx, t["intercept"] + t["slope"] * xx, color="0.3", lw=1.5, label="ATom fit")
-    ax[0].set(xlabel="AE (550 to 865 / 870 nm)", ylabel="AOD$_{SS}$ / AOD", title="(a) share against AE", ylim=(0, 1.05))
+    ax[0].set(xlabel=f"AE ({ap.PAIR} nm)", ylabel="AOD$_{SS}$ / AOD", title="(a) share against AE", ylim=(0, 1.05))
     ax[0].legend(fontsize=7, frameon=False)
     ax[1].set(xlabel="fine-mode fraction of AOD$_{550}$", ylabel="AOD$_{SS}$ / AOD", ylim=(0, 1.05),
               title="(b) share against fine-mode fraction (dotted: POLDER-REMOTAP 2010)")

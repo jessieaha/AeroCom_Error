@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ATom aircraft profiles</title>
+  <!-- [2026-12-16] ATom sea-salt profiles, 2016-2018. Offline (vendored Leaflet). Data: /api/atom/* -->
+  <link rel="stylesheet" href="/static/vendor/leaflet.css" />
+  <style>
+    :root { --bg: #0f1419; --panel: #1a2332; --border: #2d3a4d; --text: #e7ecf3; --muted: #9aa8bc; --accent: #3d8bfd; --model: #7f8da3; --obs: #f0a742; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: system-ui, sans-serif; font-size: 0.86rem; }
+    header, #controls { background: var(--panel); border-bottom: 1px solid var(--border); padding: 10px 16px; display: flex; gap: 8px 18px; flex-wrap: wrap; align-items: baseline; }
+    h1 { font-size: 1rem; margin: 0; } h2 { font-size: 0.9rem; margin: 0 0 6px; } p { margin: 0; }
+    a { color: var(--accent); } .muted { color: var(--muted); }
+    #controls { align-items: flex-end; }
+    #controls label.top, fieldset legend { display: block; color: var(--muted); font-size: 0.75rem; margin-bottom: 3px; padding: 0; }
+    fieldset { border: 0; margin: 0; padding: 0; display: flex; gap: 10px; flex-wrap: wrap; }
+    select { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; }
+    main { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 12px; padding: 12px 16px; }
+    section { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; min-width: 0; }
+    #map { height: 400px; background: #111a25; border-radius: 6px; }
+    #scale { display: flex; gap: 8px; align-items: center; margin-top: 6px; color: var(--muted); }
+    #bar { height: 10px; width: 180px; border-radius: 3px; }
+    table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+    th, td { text-align: right; padding: 3px 6px; border-bottom: 1px solid var(--border); } th { color: var(--muted); font-weight: 500; }
+    th:first-child, td:first-child { text-align: left; }
+    tr.obs td { color: var(--obs); font-weight: 600; }
+    .scroll { max-height: 360px; overflow: auto; }
+    svg { width: 100%; height: auto; display: block; } svg text { fill: var(--muted); font-size: 11px; } svg .t { fill: var(--text); }
+    @media (max-width: 800px) { main { grid-template-columns: minmax(0, 1fr); } #map { height: 300px; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>ATom aircraft profiles</h1>
+    <p class="muted">Sea salt and aerosol optics measured over the remote oceans, 2016–2018. Pick campaigns and a region; click a point for one profile.</p>
+    <a href="/">← map</a>
+  </header>
+  <div id="controls">
+    <fieldset id="camp"><legend>Campaign</legend></fieldset>
+    <div><label class="top" for="region">Region</label><select id="region"><option value="all">All profiles</option></select></div>
+    <div><label class="top" for="col">Colour</label><select id="col">
+      <option value="B_SS">Sea-salt burden (mg m⁻²)</option><option value="AOD">AOD 550 nm</option><option value="AOD_SS">Sea-salt AOD 550 nm</option>
+      <option value="f_SS">Sea-salt share of AOD</option><option value="MEC_SS">Sea-salt MEC (m² g⁻¹)</option><option value="AE">Ångström exponent 550–870</option>
+      <option value="sconc">Sea salt in the lowest km (µg m⁻³)</option><option value="RH_ss">RH in the sea-salt layer (%)</option></select></div>
+    <label><input type="checkbox" id="ocean" checked /> Ocean only</label>
+    <span id="status" class="muted" role="status"></span>
+  </div>
+  <main>
+    <section><h2>Profiles</h2><div id="map"></div><div id="scale"><span id="lo"></span><div id="bar"></div><span id="hi"></span><span>grey: not enough layers measured</span></div></section>
+    <section><h2 id="vtitle">Mean vertical profile</h2><svg id="vert" viewBox="0 0 460 400" role="img" aria-label="Sea-salt mass against altitude"></svg></section>
+    <section><h2>Measured columns in the selection</h2><table id="stats"></table><p class="muted" style="margin-top:6px">Ratios are sums over sums. Range: 95 %, flight days resampled (at least 3 days).</p></section>
+    <section><h2>AeroCom models at the same positions and months</h2><div class="scroll"><table id="models"></table></div><p class="muted" id="mnote" style="margin-top:6px"></p></section>
+  </main>
+  <script src="/static/vendor/leaflet.js"></script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const COLORS = ["#0d366b", "#1c5cab", "#3987e5", "#86b6ef", "#cde2fb"];
+    const fmt = (v, d = 3) => (v === null || v === undefined ? "–" : String(Number(Number(v).toPrecision(d))));
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    const state = { points: [], boxes: {}, request: 0 };
+    $("bar").style.background = `linear-gradient(90deg, ${COLORS.join(",")})`;
+    const map = L.map("map", { minZoom: 1, maxZoom: 7, preferCanvas: true }).setView([0, -110], 1);
+    const west = (lon) => (lon > 70 ? lon - 360 : lon);   // one seamless strip, 70 E eastwards round to 70 E: both ATom oceans
+    const dots = L.layerGroup().addTo(map), outline = L.layerGroup().addTo(map);
+
+    async function get(url) {
+      const res = await fetch(url);
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.detail || res.statusText);
+      return body;
+    }
+    const campaigns = () => [...document.querySelectorAll("#camp input:checked")].map((b) => b.value);
+
+    function color(v, lo, hi) {
+      const t = Math.min(1, Math.max(0, (v - lo) / (hi - lo || 1))) * (COLORS.length - 1);
+      return COLORS[Math.round(t)];
+    }
+    function drawMap() {
+      const key = $("col").value, on = campaigns();
+      const shown = state.points.filter((p) => on.includes(p.campaign) && (!$("ocean").checked || p.ocean));
+      const v = shown.map((p) => p[key]).filter((x) => x !== null).sort((a, b) => a - b);
+      const lo = v[Math.floor(v.length * 0.02)] ?? 0, hi = v[Math.floor(v.length * 0.98)] ?? 1;
+      $("lo").textContent = fmt(lo, 2); $("hi").textContent = fmt(hi, 2);
+      dots.clearLayers();
+      for (const p of shown) {
+        const has = p[key] !== null;
+        L.circleMarker([p.lat, west(p.lon)], { radius: has ? 5 : 2.5, weight: has ? 1 : 0, color: "#0b1016", fillOpacity: has ? 0.95 : 0.5, fillColor: has ? color(p[key], lo, hi) : "#5b6880" })
+          .bindTooltip(`${esc(p.campaign)} ${esc(p.time)}<br>${esc($("col").selectedOptions[0].text)}: ${fmt(p[key])}`)
+          .on("click", () => showOne(p.p)).addTo(dots);
+      }
+    }
+    function drawVertical(layers, title) {
+      $("vtitle").textContent = title;
+      const W = 460, H = 400, L0 = 46, R = 12, T = 10, B = 44, ok = layers.filter((d) => d.ss_mass !== null && d.ss_mass > 0);
+      if (!ok.length) { $("vert").innerHTML = `<text x="20" y="40">No sea-salt layers in this selection.</text>`; return; }
+      const x = (v) => L0 + ((Math.log10(Math.min(100, Math.max(0.001, v))) + 3) / 5) * (W - L0 - R), y = (a) => H - B - (a / 13000) * (H - T - B);
+      let s = "";
+      for (const e of [-3, -2, -1, 0, 1, 2]) s += `<line x1="${x(10 ** e)}" x2="${x(10 ** e)}" y1="${T}" y2="${H - B}" stroke="#2d3a4d"/><text x="${x(10 ** e)}" y="${H - B + 15}" text-anchor="middle">${10 ** e}</text>`;
+      for (let a = 0; a <= 12; a += 2) s += `<text x="${L0 - 6}" y="${y(a * 1000) + 4}" text-anchor="end">${a}</text>`;
+      s += `<text x="${(L0 + W - R) / 2}" y="${H - 8}" text-anchor="middle">Sea-salt mass (µg m⁻³, log scale)</text><text transform="translate(13 ${H / 2}) rotate(-90)" text-anchor="middle">Altitude (km)</text>`;
+      for (const d of ok) if (d.ss_p25 !== null && d.n > 1) s += `<rect x="${x(d.ss_p25)}" width="${Math.max(1, x(d.ss_p75) - x(d.ss_p25))}" y="${y(d.alt) - 8}" height="16" fill="#f0a742" opacity="0.25"/>`;
+      s += `<polyline fill="none" stroke="#f0a742" stroke-width="2" points="${ok.map((d) => `${x(d.ss_mass)},${y(d.alt)}`).join(" ")}"/>`;
+      for (const d of ok) s += `<circle cx="${x(d.ss_mass)}" cy="${y(d.alt)}" r="4.5" fill="#f0a742"><title>${d.alt / 1000} km: mean ${fmt(d.ss_mass)} µg m⁻³, RH ${fmt(d.rh, 2)} %, n=${d.n}</title></circle>`;
+      $("vert").innerHTML = s + (ok.some((d) => d.n > 1) ? `<text x="${W - R}" y="${T + 12}" text-anchor="end">line: mean; band: middle half of the profiles</text>` : "");
+    }
+    function drawTables(d) {
+      const rows = [["AOD", "AOD 550 nm"], ["AOD_SS", "Sea-salt AOD"], ["f_SS", "Sea-salt share of AOD"], ["B_SS", "Sea-salt burden (mg m⁻²)"], ["MEC_SS", "Sea-salt MEC (m² g⁻¹)"], ["AE", "Ångström exponent"]];
+      $("stats").innerHTML = "<tr><th>Quantity</th><th>Value</th><th>95 % range</th></tr>" + rows.map(([k, l]) => { const q = d.stats[k] || {}; return `<tr><td>${l}</td><td>${fmt(q.value)}</td><td>${q.low == null ? "–" : fmt(q.low) + " to " + fmt(q.high)}</td></tr>`; }).join("");
+      const q = (k) => fmt((d.stats[k] || {}).value);
+      $("models").innerHTML = "<tr><th>Model</th><th>Burden</th><th>AOD</th><th>Share</th><th>MEC</th></tr>" + `<tr class="obs"><td>ATom</td><td>${q("B_SS")}</td><td>${q("AOD")}</td><td>${q("f_SS")}</td><td>${q("MEC_SS")}</td></tr>` +
+        d.models.map((m) => `<tr><td>${esc(m.model)}</td><td>${fmt(m.B_SS)}</td><td>${fmt(m.AOD)}</td><td>${fmt(m.f_SS)}</td><td>${fmt(m.MEC_SS)}</td></tr>`).join("");
+      $("mnote").textContent = d.models.length ? `Models are 2010 monthly means, sampled at ${d.model_profiles} of the ${d.n} profiles (ocean, 62–8° S); ATom are single days.` : "Models were sampled only over the ocean at 62–8° S: no match here.";
+    }
+    async function refresh() {
+      const id = ++state.request, on = campaigns();
+      drawMap(); outline.clearLayers();
+      const box = state.boxes[$("region").value];
+      const ringLon = box ? box.map(([lo]) => (lo + 360) % 360) : [];
+      const shift = ringLon.length && Math.max(...ringLon) - Math.min(...ringLon) > 180 ? 1 : 0;   // box across Greenwich
+      const lons = ringLon.map((lo) => (shift ? (lo > 180 ? lo - 360 : lo) : lo > 70 ? lo - 360 : lo));
+      if (box) L.polygon(box.map(([, la], i) => [la, lons[i]]), { color: "#f0a742", weight: 2, fill: false }).addTo(outline);
+      if (!on.length) { $("status").textContent = "Select at least one campaign."; drawVertical([], "Mean vertical profile"); drawTables({ stats: {}, models: [], n: 0 }); return; }
+      $("status").textContent = "Loading…";
+      try {
+        const d = await get(`/api/atom/selection?campaigns=${encodeURIComponent(on.join(","))}&region=${encodeURIComponent($("region").value)}&ocean_only=${$("ocean").checked}`);
+        if (id !== state.request) return;
+        $("status").textContent = `${d.n} usable profiles on ${d.flight_days} flight days`;
+        drawVertical(d.layers, "Mean vertical profile"); drawTables(d);
+      } catch (err) { if (id === state.request) $("status").textContent = `Could not load: ${err.message}`; }
+    }
+    async function showOne(p) {
+      try { const d = await get(`/api/atom/profiles/${p}`); drawVertical(d.layers, `One profile: ${d.campaign}, ${d.time} UTC, ${d.lat}°, ${d.lon}° E`); }
+      catch (err) { $("status").textContent = `Could not load: ${err.message}`; }
+    }
+    async function start() {
+      try {
+        const [opt, points, coast] = await Promise.all([get("/api/atom/options"), get("/api/atom/profiles"), get("/static/geo/coastline.geojson")]);
+        const moved = (c, dx) => (typeof c[0] === "number" ? [c[0] + dx, c[1]] : c.map((x) => moved(x, dx)));
+        const features = [-360, 0].flatMap((dx) => coast.features.map((f) => ({ ...f, geometry: { ...f.geometry, coordinates: moved(f.geometry.coordinates, dx) } })));
+        L.geoJSON({ type: "FeatureCollection", features }, { style: { color: "#6b7a92", weight: 0.8 }, interactive: false }).addTo(map);
+        for (const c of Object.keys(opt.campaigns)) $("camp").insertAdjacentHTML("beforeend", `<label title="${opt.campaigns[c]}"><input type="checkbox" value="${c}" checked /> ${c}</label>`);
+        for (const b of opt.regions) { state.boxes[b.name] = b.ring; $("region").insertAdjacentHTML("beforeend", `<option>${b.name}</option>`); }
+        state.points = points;
+        const want = new URLSearchParams(location.search).get("region");
+        if (state.boxes[want]) $("region").value = want;
+        document.querySelectorAll("#camp input, #region, #ocean").forEach((e) => e.addEventListener("change", refresh));
+        $("col").addEventListener("change", drawMap);
+        await refresh();
+      } catch (err) { $("status").textContent = `Could not load: ${err.message}`; }
+    }
+    start();
+  </script>
+</body>
+</html>

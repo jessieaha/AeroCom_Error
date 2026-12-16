@@ -16,15 +16,18 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+import ae_pair as ap
+
 import regions as reg
 from seasalt_constraint_run import REGIONS
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "figure" / "seasalt_constraint"
+# OUT = ROOT / "figure" / "seasalt_constraint"  # [2026-12-16, old]
+OUT = ap.OUT
 D = ROOT / "Data" / "AERONET"
 
 
-def to_ref(t):
+def to_ref(t, direct=False):
     t = t.where(t > -900)
     a = t["440-870nm_Angstrom_Exponent"] if "440-870nm_Angstrom_Exponent" in t else t["440-870_Angstrom_Exponent"]
     base, lam = t["AOD_500nm"], pd.Series(500.0, t.index)
@@ -32,10 +35,11 @@ def to_ref(t):
         v = t[f"AOD_{w}nm"]
         use = base.isna() & v.notna()
         base, lam = base.where(~use, v), lam.where(~use, float(w))
-    return base * (550 / lam) ** (-a), a
+    # return base * (550 / lam) ** (-a), a  # [2026-12-16, old] AE 440-870
+    return base * (550 / lam) ** (-a), ap.photometer(t, a, direct)   # AOD at 550 nm as before, AE at the pair of the chain
 
 
-def man():
+def man(direct=False):
     rows = []
     for f in sorted((D / "man" / "AOD").glob("*_daily.lev20")):
         txt = f.read_text(encoding="latin-1").splitlines()
@@ -46,7 +50,7 @@ def man():
         # "(int)": 500 nm interpolated for Microtops without that channel (269 of 759 cruises)
         t = t.rename(columns={"AOD_500nm(int)": "AOD_500nm"})
         num = t.drop(columns=[c for c in t if "Date" in c or "Time" in c]).apply(pd.to_numeric, errors="coerce")
-        aod, ae = to_ref(num)
+        aod, ae = to_ref(num, direct)
         rows.append(pd.DataFrame(dict(src="MAN", name=f.name.replace("_daily.lev20", ""),
                                       date=pd.to_datetime(t.iloc[:, 0], format="%d:%m:%Y"),
                                       lat=num["Latitude"], lon=num["Longitude"] % 360, aod=aod, ae=ae)))
@@ -88,20 +92,22 @@ def match(ref, sat, r):
 
 
 def polder(days):
+    # the column "a870" and "lam2" hold the second wavelength of the pair (440 or 870 nm)  [2026-12-16]
+    two = f"AOD_{ap.second('POLDER')}"
     t = pd.read_parquet(ROOT / "Data/AP3_POLDER_Collocated/POLDER_GRASP_coloc_3h_AP3_2010_v1.parquet",
-                        columns=["time", "longitude", "latitude", "AOD_550", "AOD_870"])
+                        columns=["time", "longitude", "latitude", "AOD_550", two])
     t["date"] = pd.to_datetime(t.time).dt.normalize()
-    t = t.loc[t.date.isin(days) & (t.AOD_550 > 0.01) & (t.AOD_870 > 0)]
-    return t.rename(columns=dict(longitude="lon", latitude="lat", AOD_550="aod", AOD_870="a870")).assign(lon=lambda x: x.lon % 360, lam2=870.0)
+    t = t.loc[t.date.isin(days) & (t.AOD_550 > 0.01) & (t[two] > 0)]
+    return t.rename(columns={"longitude": "lon", "latitude": "lat", "AOD_550": "aod", two: "a870"}).assign(lon=lambda x: x.lon % 360, lam2=float(ap.second("POLDER")))
 
 
 def spexone(days):
-    parts = []
+    parts, two = [], f"aot_{ap.second('SPEXone')}nm"
     for f in sorted((ROOT / "Data/SPEXone").glob("*OCEAN*.parquet")):
-        t = pd.read_parquet(f, columns=["lat", "lon", "date", "aot_550nm", "aot_865nm"])
+        t = pd.read_parquet(f, columns=["lat", "lon", "date", "aot_550nm", two])
         t["date"] = pd.to_datetime(t.date, utc=True).dt.tz_localize(None).dt.normalize()
-        t = t.loc[t.date.isin(days) & (t.aot_550nm > 0.01) & (t.aot_865nm > 0)]
-        parts.append(t.rename(columns=dict(aot_550nm="aod", aot_865nm="a870")).assign(lon=lambda x: x.lon % 360, lam2=865.0))
+        t = t.loc[t.date.isin(days) & (t.aot_550nm > 0.01) & (t[two] > 0)]
+        parts.append(t.rename(columns={"aot_550nm": "aod", two: "a870"}).assign(lon=lambda x: x.lon % 360, lam2=float(ap.second("SPEXone"))))
     return pd.concat(parts, ignore_index=True)
 
 

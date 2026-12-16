@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import logging
+import os  # [2026-12-16]
 import pickle
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence
@@ -85,7 +86,8 @@ EXTENSIVE = [
 
 
 def _icon_root() -> Path:
-    return Path(cfg.get_run(PPE_ID)["root"])
+    # return Path(cfg.get_run(PPE_ID)["root"])  # [2026-12-16, old]
+    return Path(os.environ.get("ICON_PPE_ROOT") or cfg.get_run(PPE_ID)["root"])  # [2026-12-16] copy in the project space, for jzhang2
 
 
 def member_ids(root: Path) -> List[str]:

@@ -112,7 +112,7 @@ def aggregate_icon(defs: Dict[str, dict], workers: int = 4) -> pd.DataFrame:
     import icon_regional as ir
 
     root = ir._icon_root()
-    name, rcfg = next(iter(defs.items()))
+    # name, rcfg = next(iter(defs.items()))  # [2026-12-16, old] one polygon per pass over the files
     sample = root / "TAU_2D_550nm" / "ens_000_PD_TAU_2D_550nm.nc"
     with xr.open_dataset(sample) as ds:
         lon = np.degrees(np.asarray(ds["clon"].values, dtype=float)) % 360.0
@@ -122,19 +122,23 @@ def aggregate_icon(defs: Dict[str, dict], workers: int = 4) -> pd.DataFrame:
         time = np.asarray(ds["time"].values)
     area = ir._spherical_excess(blo, bla)
     area = np.where(np.isfinite(area) & (area > 0), area, 0.0)
-    mask = reg.ring_contains(lon, lat, rcfg["ring"])
-    surface = rcfg.get("surface_type", "all")
-    if surface in ("land", "ocean"):
-        land = np.asarray(ir._land_mask(lon, lat), dtype=bool)
-        mask &= land if surface == "land" else ~land
-    weight = np.where(mask, area, 0.0)
-    if weight.sum() <= 0:
-        raise ValueError(f"{name}: polygon holds no ICON cells for surface {surface}")
-    bundle = {
-        "weights": {name: weight},
-        "months": np.array([int(t) // 100 % 100 for t in time], dtype=int),
-        "years": np.array([int(t) // 10000 for t in time], dtype=int),
-    }
+    weights, land = {}, None
+    for name, rcfg in defs.items():  # [2026-12-16] all polygons in one pass
+        mask = reg.ring_contains(lon, lat, rcfg["ring"])
+        surface = rcfg.get("surface_type", "all")
+        if surface in ("land", "ocean"):
+            land = np.asarray(ir._land_mask(lon, lat), dtype=bool) if land is None else land
+            mask &= land if surface == "land" else ~land
+        weights[name] = np.where(mask, area, 0.0)
+        if weights[name].sum() <= 0:
+            raise ValueError(f"{name}: polygon holds no ICON cells for surface {surface}")
+    # bundle = {  # [2026-12-16, old] month of the stamp; the stamp is the END of the mean, so every month was one late
+    #     "weights": {name: weight},
+    #     "months": np.array([int(t) // 100 % 100 for t in time], dtype=int),
+    #     "years": np.array([int(t) // 10000 for t in time], dtype=int),
+    # }
+    years, months = ir.icon_year_month(time)  # [2026-12-16] same correction as py/icon_regional.py (2026-12-07)
+    bundle = {"weights": weights, "months": months, "years": years}
     members = ir.member_ids(root)
     with tempfile.NamedTemporaryFile(suffix=".pkl", delete=False) as handle:
         pickle.dump(bundle, handle, protocol=4)
