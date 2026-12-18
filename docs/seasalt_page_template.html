@@ -3,20 +3,20 @@
 <head>
 <meta charset="utf-8">
 <title>Sea-salt constraint results</title>
-<meta name="claude:search" content="Results of constraining sea-salt burden, extinction efficiency, lifetime and emission in AeroCom, ECHAM-HAM and ICON-HAM with POLDER, SPEXone, ATom aircraft data, ship sun photometers and CCMP wind. Mini paper: introduction, method, results, sensitivity and verification, limits, next steps, and appendices on absorption, fine mode, wind, humidity and mixing height, the ATom campaign, and which model provides which variable.">
+<meta name="claude:search" content="Results of constraining sea-salt burden and extinction efficiency in AeroCom, ECHAM-HAM and ICON-HAM with POLDER, SPEXone, ATom aircraft data, ship sun photometers and CCMP wind. Mini paper: introduction, method, results, sensitivity and verification, limits, next steps, and appendices on absorption, fine mode, wind, humidity and mixing height, the ATom campaign, and which model provides which variable.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root{color-scheme:light dark;
 --plane:light-dark(#f9f9f9,#0b0b0b);--surface:light-dark(#fff,#191919);--ink:light-dark(#191919,#efefef);--ink2:light-dark(#5c5c5c,#a6a6a6);
---grid:light-dark(#e7e7e7,#303030);--obs:light-dark(#257de0,#338ced);--ham:light-dark(#f47230,#e76624);--aer:light-dark(#7a7a7a,#9c9c9c);
---ph:light-dark(#00b894,#00a888);--s1:light-dark(#7a4fd0,#9b7bea);--s2:light-dark(#c98500,#c98a1a);--s3:light-dark(#d6457f,#d95a8c);--band:light-dark(#257de024,#338ced38);--lo:light-dark(#b6d5f8,#17477f);--lo1:light-dark(#e0edfc,#1d2f44);--hi:light-dark(#f6b9b9,#7a2c2d);--hi1:light-dark(#fbe3e3,#442526)}
+--grid:light-dark(#e7e7e7,#303030);--obs:light-dark(#8e24aa,#b968d6);--spx:light-dark(#e6550d,#f07a3a);--ham:light-dark(#d62728,#e8605c);--aer:light-dark(#7a7a7a,#9c9c9c);
+--ph:light-dark(#00b894,#00a888);--s1:light-dark(#2ca02c,#4fb94f);--s2:light-dark(#1f77b4,#4b9fd8);--v1:light-dark(#257de0,#338ced);--v2:light-dark(#c98500,#c98a1a);--s3:light-dark(#d6457f,#d95a8c);--kS:light-dark(#f2a600,#d99a10);--k4:light-dark(#00b894,#0ea585);--kO:light-dark(#f47230,#e0703a);--kB:light-dark(#257de0,#4b93e6);--kD:light-dark(#ee7fac,#d56f99);--kW:light-dark(#b4b4b4,#7d7d7d);--cE:light-dark(#7cc938,#7fc940);--cT:light-dark(#eb96e6,#d98ad5);--cX:light-dark(#f4b238,#e0a02e);--cD:light-dark(#c8a165,#b58f55);--cW:light-dark(#3182bd,#4a97cf);--cS:light-dark(#007a68,#0a7a66);--band:light-dark(#8e24aa1f,#b968d638);--lo:light-dark(#b6d5f8,#17477f);--lo1:light-dark(#e0edfc,#1d2f44);--hi:light-dark(#f6b9b9,#7a2c2d);--hi1:light-dark(#fbe3e3,#442526)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:var(--plane);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
 main{max-width:1080px;margin:0 auto;padding:48px 20px 72px}
 h1{font-size:clamp(28px,4.6vw,44px);line-height:1.13;letter-spacing:-.02em;margin:0 0 18px;max-width:21em;text-wrap:balance}
 h2{font-size:clamp(22px,2.8vw,28px);line-height:1.2;letter-spacing:-.01em;margin:68px 0 12px;max-width:27em;text-wrap:balance}
-h3{font-size:19px;line-height:1.3;margin:30px 0 6px}h3.sp{margin-top:46px}figure h3{font-size:16px;margin:0 0 2px}
+h3{font-size:19px;line-height:1.3;margin:30px 0 6px}h3.sp{margin-top:46px}figure h3{font-size:16px;margin:0 0 2px}h4{font-size:17px;line-height:1.35;margin:38px 0 6px;max-width:40em}
 html{scroll-behavior:smooth}h2,li[id]{scroll-margin-top:16px}a{color:light-dark(#1b64be,#6aabf1)}main p a[href^="#r"],main li a[href^="#r"],td a[href^="#r"]{text-decoration:none}
 nav{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:15px;margin:0 0 26px}
 .abs{background:var(--surface);border:1px solid var(--grid);border-radius:10px;padding:20px 24px}.abs h3{margin:0 0 6px}.abs p{max-width:none;margin:0}
@@ -36,7 +36,7 @@ svg{display:block;width:100%;overflow:visible}svg text{font-size:13px;fill:var(-
 .eq span{font-size:14px;line-height:1.45;color:var(--ink2);display:block;margin-top:4px}
 .scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
 th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--grid);vertical-align:top}th{font-weight:600}td.n,th.n{text-align:right;white-space:nowrap}
-.heat td.n{border:2px solid var(--surface)}.heat th.n,#wind th.n,#budget th.n,#two th.n,#viirs th.n,#val th.n,#cov th.n,#oerr th.n,#lin th.n,.bt th.n,#pairt th.n,#pairb2 th.n,#cross th.n,#met th.n,#inv th.n{white-space:normal}#inv td.n,#inv th.n{text-align:center}#inv th.n{font-size:13px;vertical-align:bottom;line-height:1.3}#inv td{padding:6px 12px}.four{display:grid;grid-template-columns:1fr 1fr;gap:20px 28px;margin-top:12px}.four h3{font-size:16px;margin:0 0 4px}
+.heat td.n{border:2px solid var(--surface)}.heat th.n,#wind th.n,#budget th.n,#two th.n,#viirs th.n,#val th.n,#cov th.n,#oerr th.n,#lin th.n,.bt th.n,#pairt th.n,#pairb2 th.n,#cross th.n,#met th.n,#lfs th.n,#inv th.n{white-space:normal}#inv td.n,#inv th.n{text-align:center}#inv th.n{font-size:13px;vertical-align:bottom;line-height:1.3}#inv td{padding:6px 12px}.four{display:grid;grid-template-columns:1fr 1fr;gap:20px 28px;margin-top:12px}.four h3{font-size:16px;margin:0 0 4px}
 ul{padding-left:20px;max-width:44em}li{margin-bottom:9px}
 .bt small{font-size:13px;color:var(--ink2)}tr.sep td{border-top:2px solid var(--ink2)}details{margin-top:14px}summary{cursor:pointer;font-size:15px;color:var(--ink2)}
 #tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--plane);font-size:14px;line-height:1.4;padding:7px 10px;border-radius:6px;max-width:260px;opacity:0;z-index:9}
@@ -48,9 +48,9 @@ ul{padding-left:20px;max-width:44em}li{margin-bottom:9px}
 <body>
 <main>
 <h1>Constraining sea salt over the southern oceans: workflow, results and validation</h1>
-<nav><a href="#intro">1 Introduction</a><a href="#method">2 Method</a><a href="#results">3 Results</a><a href="#checks">4 Sensitivity and verification</a><a href="#limits">5 Limits</a><a href="#next">6 Next steps</a><a href="#sum">7 Summary</a><a href="#app">Appendix A–J</a><a href="#refs">References</a></nav>
+<nav><a href="#intro">1 Introduction</a><a href="#method">2 Method</a><a href="#results">3 Results</a><a href="#checks">4 Sensitivity and verification</a><a href="#limits">5 Limits</a><a href="#next">6 Next steps</a><a href="#sum">7 Summary</a><a href="#app">Appendix A–P</a><a href="https://claude.ai/artifact/TM8wWXzaMUvF4WdnEyVRDP">Lifetime document</a><a href="#refs">References</a></nav>
 
-<p class="lead">This document describes the full workflow: the data, the method, every check, and a sheet for each region. The summary is in <a href="#sum">Section 7</a>.</p>
+<p class="lead">This document describes the full workflow: the data, the method, every check, and a sheet for each region. The main result is in <a href="#results">Section 3</a> and the summary in <a href="#sum">Section 7</a>.</p>
 <h2 id="intro">1&ensp;Introduction</h2>
 <h3>Why sea salt matters</h3>
 <p>Sea salt has the largest emitted mass of any aerosol in global models, and over remote oceans it supplies most of the optical depth. It is also part of the natural background against which human influence is measured. Natural emissions, sea spray among them, explain about 45 % of the variance in modelled aerosol forcing since 1750 <a href="#r1">[1]</a>.</p>
@@ -62,7 +62,7 @@ ul{padding-left:20px;max-width:44em}li{margin-bottom:9px}
 <figure>
 <figcaption>Figure @rel. Total AOD against sea-salt emission, far South Pacific, Dec–Feb (log scales)</figcaption>
 <div class="two"><div><h3>ECHAM 2024–25: one model, 251 members</h3><small id="r_h"></small><div id="relh"></div></div><div><h3>AeroCom: 23 models</h3><small id="r_a"></small><div id="rela"></div></div></div>
-<p class="note">Emission in mg m⁻² per day. The other five boxes behave the same way: r is 0.70 to 0.81 for ECHAM 2024–25 and −0.20 to 0.08 for AeroCom.</p>
+<p class="note">Emission in mg m⁻² per day. The other five boxes behave the same way: r is 0.70 to 0.81 for ECHAM 2024–25 and −0.06 to 0.19 for AeroCom.</p>
 </figure>
 <h3>The previous approach and where it stops</h3>
 <p>Zhong et al. <a href="#r4">[4]</a> addressed this for biomass-burning aerosol. They found relations across the AeroCom models, used observed rainfall and Ångström exponent to constrain lifetime and MEC, and took emission as the remainder. We first applied the same chain to sea salt and tested it by hiding one model at a time and predicting it from the others.</p>
@@ -90,7 +90,7 @@ ul{padding-left:20px;max-width:44em}li{margin-bottom:9px}
 <tr><td>ECHAM-HAM ensemble, 251 members (28 perturbed parameters)</td><td>2024–25</td><td>Evaluated against SPEXone</td></tr>
 <tr><td>ICON-HAM ensemble, 392 members</td><td>2024–25</td><td>Evaluated against SPEXone</td></tr>
 <tr><td>POLDER-GRASP and SPEXone, harmonized</td><td>2010; 2024–25</td><td>Total AOD and AE</td></tr>
-<tr><td>VIIRS Deep Blue, SNPP and NOAA-20, monthly</td><td>2024–25</td><td>Independent check of AOD and AE</td></tr>
+<tr><td>VIIRS Deep Blue on SNPP, NOAA-20 and NOAA-21</td><td>2024–25</td><td>AOD and AE; each satellite corrected on its own</td></tr>
 <tr><td>ATom aircraft, 95 ocean profiles on 24 flight days <a href="#r6">[6]</a></td><td>2016–18</td><td>MEC, sea-salt share, height</td></tr>
 <tr><td>Sun photometers: ships (Maritime Aerosol Network <a href="#r7">[7]</a>) and AERONET, 693 sites</td><td>2004–26; 2010 and 2024–25</td><td>Satellite bias; a burden estimate without satellites</td></tr>
 <tr><td>CCMP v3.1 wind; GPCP rainfall</td><td>As the models</td><td>Emission per unit of wind; lifetime</td></tr>
@@ -126,7 +126,7 @@ ul{padding-left:20px;max-width:44em}li{margin-bottom:9px}
 <figcaption>Figure @shorter. Sea-salt share of AOD against the Ångström exponent at 440–550 nm, the pair used here</figcaption>
 <div class="key"><span><i class="dot" style="background:var(--obs)"></i>ATom profile</span><span><i class="dot" style="background:var(--aer)"></i>AeroCom model in one study box</span></div>
 <div id="share440"></div>
-<p class="note">Lines are linear fits. ATom: <i>f</i> = 0.92 − 0.48 AE (r = −0.91, 95 profiles). AeroCom: <i>f</i> = 0.86 − 0.51 AE (r = −0.70, 114 points in six boxes). At the same AE, ATom’s share is 0.06 to 0.09 higher, so the burden would be 10 to 23 % higher with the ATom relation.</p>
+<p class="note">Lines are linear fits. ATom: <i>f</i> = 0.92 − 0.48 AE (r = −0.91, 95 profiles). AeroCom: <i>f</i> = 0.86 − 0.51 AE (r = −0.70, 114 points in six boxes). At the same AE, ATom’s share is 0.06 to 0.09 higher, so the burden would be 10 to 23 % higher with the ATom relation.</p>
 </figure>
 <p style="margin-top:20px">Part of the AeroCom scatter comes from comparing boxes instead of flight positions. Figure @share reads the models exactly where and when ATom flew, at the longer pair for which those fields exist. There the two lines are almost the same.</p>
 <figure>
@@ -135,44 +135,40 @@ ul{padding-left:20px;max-width:44em}li{margin-bottom:9px}
 <div id="share"></div>
 <p class="note">ATom: <i>f</i> = 0.85 − 0.53 AE (r = −0.91, 95 profiles). AeroCom: <i>f</i> = 0.86 − 0.53 AE (r = −0.79, 18 models).</p>
 </figure>
+<h3 class="sp">IFS sea salt converted to dry mass</h3>
+<p>IFS expresses sea-salt emission, mass and particle radii at 80 % relative humidity <a href="#r13">[13]</a>; all other models report dry mass. We convert IFS with the growth that the model itself uses in its optics. Table 3 of the CAMEO report on the IFS optical operator <a href="#r16">[16]</a> gives sea salt 0.503 below 40 % humidity and 1 at 80 %, after Tang et al. <a href="#r17">[17]</a>. These are ratios of radius, so the mass follows from the cube and the change in density:</p>
+<p class="f"><b><i>m</i><sub>80 %</sub> ÷ <i>m</i><sub>dry</sub> = (ρ<sub>80 %</sub> ÷ ρ<sub>dry</sub>) ÷ 0.503³ = (1.183 ÷ 2.165) ÷ 0.127 = 4.29</b><span>(3)</span></p>
+<p>The density at 80 % humidity, 1.183 g cm⁻³, is the IFS value <a href="#r13">[13]</a>. The result matches the factor of 4.3 that Rémy et al. prescribe. Burden, emission and deposition get the same factor. IFS lifetime and AOD therefore stay the same, and its extinction per gram rises by 4.29. The constrained burden does not change, because IFS enters it only through AOD and AE.</p>
+<p><strong>Optical setup of IFS</strong> <a href="#r16">[16]</a>. Extinction comes from a look-up table made with Mie calculations for spheres. Sea salt has three size bins, with radii of 0.03–0.5, 0.5–5 and 5–20 µm at 80 % humidity, and the refractive index of the OPAC database. The table depends on humidity through the same growth factors, and the refractive index is mixed with water by volume. AOD is the extinction per gram of each species times its mass, summed over the column. The report describes cycle 48r1 and states that this calculation has not changed in concept from earlier cycles. Appendix K shows the effect of the conversion.</p>
 <h3 class="sp">Satellite correction</h3>
 <p>Two corrections are applied. First, the satellite values are <strong>harmonized</strong>. A satellite sees a box only where and when it retrieves, so each ensemble is sampled the same way, and the fit between its sampled and full means (r² at least 0.98 for AOD) is applied to the satellite. This changes SPEXone AOD by −7 to +1 %. POLDER AOD falls by 28 % in the South Atlantic and changes by −11 to +5 % elsewhere. AE changes by at most 0.06.</p>
 <p>Second, each satellite is matched with ships and remote islands on the same day, within 1° for POLDER and 0.5° for SPEXone. The mean AOD ratio and the median AE difference south of 5°S are removed. A third burden estimate uses ship AOD and AE only, with no satellite.</p>
 <p>The reference AE needs care. At an AOD of 0.05, small errors in single channels make a directly measured 440–550 nm exponent useless: ship days scatter by 0.6 to 0.8. We therefore take the well-measured 440–870 nm exponent and convert it with a fit to the 95 ATom profiles, AE<sub>440–550</sub> = 1.06 AE<sub>440–870</sub> + 0.11 (scatter 0.08). Hazier AERONET days give values 0.05 to 0.06 lower, which is 0.03 in the sea-salt share.</p>
 <h3 class="sp">Emission, error split and wind</h3>
-<p>Dividing the burden by lifetime gives emission. In the example above, 0.34 days gives about 41 mg m⁻² per day. Lifetime comes from rainfall and AE across AeroCom. The error of each model then splits exactly:</p>
-<p class="f"><b>ln(AOD<sub>SS</sub> error) = ln(<i>E</i> error) + ln(<i>τ</i> error) + ln(MEC error)</b><span>(3)</span></p>
+<p>The main result stops at the burden. This step is used only in Appendix N. Dividing the burden by lifetime gives emission. In the example above, 0.34 days gives about 41 mg m⁻² per day. Lifetime comes from rainfall and AE across AeroCom. The error of each model then splits exactly:</p>
+<p class="f"><b>ln(AOD<sub>SS</sub> error) = ln(<i>E</i> error) + ln(<i>τ</i> error) + ln(MEC error)</b><span>(4)</span></p>
 <p>This split has no cross term. Sea-salt AOD is the product <i>E</i> × <i>τ</i> × MEC, and the logarithm of a product is an exact sum. A split into plain differences does need cross terms, such as (<i>E</i> error) × (MEC error). Those can be ignored only when the errors are small. Here emission is off by a factor of 8 to 9 and extinction per gram by 5 to 7, so the cross term would be about as large as the biggest error (Appendix F).</p>
 <p>The three errors can still be related to each other. That does not change the split of one model, but it matters for the error of an estimate. The simulated-observation test in Section 4 measures it.</p>
+<p>The emission error is split once more, into wind and source function. The wind part is the ratio of ERA5 wind, averaged to the 2° model grid, to CCMP wind, both as wind speed to the power 3.41. The source function is the remainder.</p>
 <p>Finally, emission is divided by the mean of wind speed to the power 3.41, the scaling used for sea-spray production, to compare sources at equal wind.</p>
 <h3 class="sp">Uncertainty</h3>
-<p>Ranges are 16–84 % from random sampling of all input errors, unless marked 95 %. The share is known to ±0.13, the error when a model is predicted from the others. MEC is uncertain by about 6 % from sampling. Using it outside the flight corridors adds 14 %, or a factor of 1.4 in the three windiest boxes; this number comes from the simulated-observation test in Section 4. The burden is then known within a factor of 1.3 to 1.5, or 1.6 to 1.9 in the windiest boxes. Lifetime is known only within a factor of 1.8, and emission within 1.9 to 2.3. The “observed range” spans all three burden estimates.</p>
+<p>Ranges are 16–84 % from random sampling of all input errors, unless marked 95 %. The share is known to ±0.13, the error when a model is predicted from the others. MEC is uncertain by about 6 % from sampling. Using it outside the flight corridors adds 14 %, or a factor of 1.4 in the three windiest boxes; this number comes from the simulated-observation test in Section 4. The burden is then known within a factor of 1.3 to 1.5, or 1.6 to 1.9 in the windiest boxes. Lifetime is known only within a factor of 1.8, and emission within 1.9 to 2.3. The “observed range” in the box figures spans the POLDER, SPEXone and ship estimates.</p>
 
 <h2 id="results">3&ensp;Results</h2>
-<h3>One extinction value holds along every flight corridor</h3>
-<p>ATom gives 1.9–2.2 m² g⁻¹ in all four corridors, which supports using one value everywhere. The AeroCom medians are 2.3–3.0.</p>
+<p>The result is the <strong>burden</strong>, the mass of sea salt in the column. It needs only AOD, the sea-salt share and the measured extinction per gram, and no lifetime or emission. What the burden implies for emission is in Appendix N, and the lifetime has its own <a href="https://claude.ai/artifact/TM8wWXzaMUvF4WdnEyVRDP">lifetime document</a>.</p>
+<h3>The same optical depth hides very different mass</h3>
+<p>Keeping only the models whose total AOD is within 20 % of corrected POLDER leaves 132 to 222 simulations per box. Their burdens still span a factor of 7 to 10.</p>
+<figure>
+<figcaption>Figure @same. Burden of all models with AOD within 20 % of the observed value, mg m⁻² (log scale)</figcaption>
+<div class="key"><span><i class="bar" style="background:var(--ink2)"></i>5–95 % of these models</span><span><i class="bar" style="background:var(--obs)"></i>constrained burden, all three estimates</span></div>
+<div id="same"></div>
+</figure>
+<h3 class="sp">One extinction value holds along every flight corridor</h3>
+<p>ATom gives 1.9–2.2 m² g⁻¹ in all four corridors, which supports using one value everywhere. The AeroCom medians are 2.8–3.3.</p>
 <figure>
 <figcaption>Figure @mec. Extinction per gram of sea salt at ambient humidity, m² g⁻¹ (log scale)</figcaption>
 <div class="key"><span><i class="dot" style="background:var(--obs)"></i>ATom, 95 % range</span><span><i class="dot" style="background:var(--aer)"></i>one AeroCom model</span></div>
 <div id="mec"></div>
-</figure>
-<h3 class="sp">SPEXone reads high over ocean but not over land</h3>
-<p>Against all AERONET sites, SPEXone is almost unbiased over land (ratio 0.97) but 20 % high in its ocean retrievals. The error is mostly an offset: where AERONET measures less than 0.1, SPEXone adds 0.042. That is the range of our boxes. POLDER is within 2 % of the ships and 11 % high at coasts and islands.</p>
-<figure>
-<figcaption>Figure @val. Ocean retrievals against AERONET and ships, AOD at 550 nm, same day (log scales)</figcaption>
-<div class="two"><div><h3>POLDER 2010</h3><small id="v_p"></small><div id="valp"></div></div><div><h3>SPEXone 2024–25</h3><small id="v_s"></small><div id="vals"></div></div></div>
-<p class="note">The line marks perfect agreement. SPEXone is averaged within 25 km and POLDER within 100 km of the site.</p>
-</figure>
-<figure>
-<figcaption>Table @val. Satellites against sun photometers</figcaption>
-<div class="scroll"><table id="val"></table></div>
-<p class="note">VIIRS is compared month by month at sites with at least 8 days, the others day by day. The AE wavelengths differ slightly between instruments. AERONET level 2.0 is used where it exists and level 1.5 otherwise (20 % of the site days).</p>
-</figure>
-<h3 class="sp">VIIRS supports the corrected values</h3>
-<p>AOD alone does not give the sea-salt share, so VIIRS needs its AE as well, and it reads 24 to 30 % high over ocean itself. In the three windiest boxes its uncorrected AOD is close to that of SPEXone. Corrected in the same way, it gives a burden of 13 to 22 mg m⁻² there, inside the observed range. A third satellite therefore does not rescue the ensembles. We keep it out of the observed range because its AE is the least comparable and it has no 2010 data.</p>
-<figure>
-<figcaption>Table @viirs. AOD before → after removing the bias against photometers, and the burden, mg m⁻²</figcaption>
-<div class="scroll"><table id="viirs"></table></div>
 </figure>
 <h3 class="sp">Most of the satellite disagreement was bias</h3>
 <p>At the ships and islands used for the correction, POLDER has the right AOD (ratio 1.02, 95 % range 0.91–1.12) and SPEXone reads 32 % high (1.18–1.52). Their AE errors have opposite signs: POLDER +0.21 (−0.02 to 0.36), SPEXone −0.16 (−0.28 to −0.03). AE sets the sea-salt share, so both corrections matter. They bring the mean burden ratio between the satellites from 2.3 down to 1.2. Appendix I shows the comparison in detail.</p>
@@ -186,77 +182,40 @@ ul{padding-left:20px;max-width:44em}li{margin-bottom:9px}
 <p>The three observed estimates broadly agree. The AeroCom median lies inside their range in every box. All three HAM ensembles fall well below it in the top row. There the median member holds 3 to 8 times less sea salt than the constrained value. Only 113 of the 864 members match all three windiest boxes: 60 from ECHAM 2024–25, 53 from ICON and none from ECHAM 2010. Section 4 shows that the ECHAM matches are right for the wrong reason.</p>
 <figure>
 <figcaption>Figure @burden. Sea-salt burden in six ocean boxes, mg m⁻² (log scale)</figcaption>
-<div class="key"><span><i class="sw" style="background:var(--band)"></i>observed range</span><span><i class="dot" style="background:var(--obs)"></i>observed estimate</span><span><i class="dot" style="background:var(--aer)"></i>AeroCom models</span><span><i class="dot" style="background:var(--ham)"></i>HAM ensembles</span></div>
+<div class="key"><span><i class="sw" style="background:var(--band)"></i>observed range</span><span><i class="dot" style="background:var(--obs)"></i>observed estimate</span><span><i class="dot" style="background:var(--aer)"></i>AeroCom models</span><span><i class="dot" style="background:var(--s2)"></i>ECHAM 2010</span><span><i class="dot" style="background:var(--ham)"></i>ECHAM 2024–25</span><span><i class="dot" style="background:var(--s1)"></i>ICON 2024–25</span></div>
 <div class="facets" id="burden"></div>
 <p class="note">Dots are medians and bars 16–84 %. The top row holds the three windiest boxes. POLDER is for 2010, SPEXone for 2024–25, ships for 2004–2026. ECHAM 2010 and AeroCom are compared with POLDER, the other two with SPEXone.</p>
 </figure>
-<h3 class="sp">The same optical depth hides very different mass</h3>
-<p>Keeping only the models whose total AOD is within 20 % of corrected POLDER leaves 132 to 222 simulations per box. Their burdens still span a factor of 7 to 10.</p>
+<h3 class="sp">Four estimates combined separate the models</h3>
+<p>We combine POLDER, SPEXone, VIIRS and ships into one burden per box. The result is 18 to 22 mg m⁻² in all six boxes, known within a factor of about 1.3 in three boxes and 1.6 in the windy ones (one standard deviation).</p>
+<p><strong>In the windy boxes the median ensemble member holds 3 to 7 times less.</strong> Below the 5–95 % range lie 86 to 100 % of the ECHAM 2010 members, 66 to 85 % of ECHAM 2024–25 and 83 to 94 % of ICON, but only 8 to 16 % of the AeroCom models. Ten of the 25 AeroCom models fit all six boxes, 3 % of ICON and no ECHAM member.</p>
 <figure>
-<figcaption>Figure @same. Burden of all models with AOD within 20 % of the observed value, mg m⁻² (log scale)</figcaption>
-<div class="key"><span><i class="bar" style="background:var(--ink2)"></i>5–95 % of these models</span><span><i class="bar" style="background:var(--obs)"></i>constrained burden, all three estimates</span></div>
-<div id="same"></div>
-</figure>
-<h3 class="sp">Too little salt and too much extinction cancel</h3>
-<p>In the windiest boxes the HAM errors in burden and MEC offset each other, so sea-salt AOD ends up within a factor of about 1.9 of the constrained value.</p>
-<figure>
-<figcaption>Table @split. Median model divided by the constrained value</figcaption>
-<div class="scroll"><table class="heat" id="split"></table></div>
-<p class="note">Geometric mean over three boxes. Red is too high, blue too low; stronger colour means beyond a factor of 2. Lifetime and emission are the uncertain columns. HAM does not report water per species, so its extinction assigns water to sea salt by hygroscopicity and volume. The burden column does not depend on that choice.</p>
+<figcaption>Figure @bonly. Combined observed burden against the models, mg m⁻² (log scale)</figcaption>
+<div class="key"><span><i class="dot" style="background:var(--obs)"></i>observed, bar 5–95 %</span><span><i class="dot" style="background:var(--aer)"></i>AeroCom</span><span><i class="dot" style="background:var(--s2)"></i>ECHAM 2010</span><span><i class="dot" style="background:var(--ham)"></i>ECHAM 2024–25</span><span><i class="dot" style="background:var(--s1)"></i>ICON 2024–25</span><span>models: median and 16–84 %</span></div>
+<div id="bonly"></div>
+<p class="note">The estimates are weighted by their own error and by the scatter between them. The error of the share relation and of the extinction per gram is common to all of them and is added afterwards.</p>
 </figure>
 <figure>
-<figcaption>Figure @attr. Where the error in sea-salt AOD comes from: emission, lifetime and extinction per gram</figcaption>
-<div class="key"><span><i class="sw" style="background:var(--s1)"></i>emission</span><span><i class="sw" style="background:var(--s2)"></i>lifetime</span><span><i class="sw" style="background:var(--s3)"></i>extinction per gram</span><span><i class="dot" style="background:var(--ink)"></i>sea-salt AOD (sum of the three)</span></div>
-<div class="two"><div><h3>Three windiest boxes</h3><div id="st1"></div></div><div><h3>Other three boxes</h3><div id="st2"></div></div></div>
-<h3 style="margin-top:22px">Each AeroCom model, three windiest boxes</h3><div id="st3"></div>
-<p class="note">Bars to the left are too low, to the right too high; the axis shows factors. Mean of the log error over members and boxes, so the parts add up exactly. Table @split gives medians, which differ slightly. In all three ensembles a large emission deficit is hidden by too much extinction per gram. The two IFS forecast models show the reverse. Emission and lifetime share the uncertainty in lifetime, so an error there moves between the two bars. Shown are the 19 AeroCom models that report all three terms.</p>
+<figcaption>Table @btar. Sea-salt burden that the models should reach, mg m⁻²</figcaption>
+<div class="scroll"><table id="btar" class="bt"></table></div>
+<p class="note">Observed: all four estimates combined, with the 5–95 % range. Models: medians now. Bold: the median lies outside the observed range.</p>
 </figure>
-<p style="margin-top:20px">HAM’s dry extinction per gram (0.57–0.60 m² g⁻¹) is close to ATom’s 0.74 (0.67–0.83). The excess is therefore in the water.</p>
-<h3 class="sp">Emission follows the wind from month to month, but not from box to box</h3>
-<p>Sea-spray production grows steeply with wind, so emission should follow the wind forcing (wind speed to the power 3.41). We tested this with the monthly emission of every model.</p>
-<p><strong>Within a box it holds for every model.</strong> From month to month the correlation is at least 0.70, with medians of 0.76 to 0.95. The slope is 0.8 to 0.9, close to the 1 expected from the exponent.</p>
-<p><strong>Between boxes it fails in the ensembles.</strong> Across all six boxes and twelve months the median correlation is 0.99 for AeroCom, but −0.41 for ECHAM 2010, −0.18 for ECHAM 2024–25 and 0.03 for ICON. Figure @wem shows why: the ensembles emit least where the wind blows hardest.</p>
-<p>Errors in the wind itself cannot explain this. ERA5, which drives the ensembles, is within 4 % of CCMP in every box and within 0.8 m s⁻¹ of the aircraft at every height (Appendix C). That changes emission by at most 22 %, against a gap of 6 to 17 times.</p>
+<p style="margin-top:20px"><strong>Limit of the method.</strong> It narrows the AeroCom spread by about half outside the windy boxes, and hardly at all inside them.</p>
+<h3 class="sp">Why a low burden goes unnoticed</h3>
+<p>The burden error splits exactly into three parts: total AOD, sea-salt share and extinction per gram. In the windy boxes the ensembles have a plausible total AOD. Too much extinction per gram makes up for the missing salt, so <strong>the AOD looks right while the mass is 3 to 7 times too low.</strong></p>
 <figure>
-<figcaption>Figure @wem. Sea-salt emission against wind forcing in the six boxes (log scales)</figcaption>
-<div class="key"><span><i class="dot" style="background:var(--obs)"></i>constrained, POLDER</span><span><i class="ring" style="border-color:var(--obs)"></i>constrained, SPEXone</span><span><i class="dot" style="background:var(--aer)"></i>AeroCom median</span><span><i class="dot" style="background:var(--s2)"></i>ECHAM 2010</span><span><i class="dot" style="background:var(--ham)"></i>ECHAM 2024–25</span><span><i class="dot" style="background:var(--s1)"></i>ICON 2024–25</span></div>
-<div id="wem"></div>
-<p class="note">One point per box, in its season. The wind is CCMP, averaged as wind speed to the power 3.41. If wind alone set the emission, the points would lie on one rising line.</p>
+<figcaption>Figure @bsplit. Burden error of the models, split into total AOD, sea-salt share and extinction per gram</figcaption>
+<div class="key"><span><i class="sw" style="background:var(--aer)"></i>total AOD</span><span><i class="sw" style="background:var(--v1)"></i>sea-salt share</span><span><i class="sw" style="background:var(--cX)"></i>extinction per gram (inverse)</span><span><i class="dot" style="background:var(--ink)"></i>burden</span></div>
+<div class="two"><div><h3>Three windiest boxes</h3><div id="bs0"></div></div><div><h3>Other three boxes</h3><div id="bs1"></div></div></div>
+<p class="note">Model divided by observed. This split needs no lifetime and no emission, and it is exact. Mean of the log errors over members and boxes.</p>
 </figure>
-<h3 class="sp">The open question about aerosol water</h3>
-<p>Water makes up most of the light extinction of sea salt, but HAM does not say which water belongs to which species. It writes one water AOD for all aerosol together. To compare with ATom we must hand out that water, and we give each species a share by its volume and hygroscopicity. In the windy boxes this gives HAM 4 to 9 times the extinction per gram that ATom measured. There are two explanations:</p>
-<ul><li><strong>The model really holds too much water.</strong> Its particles would then be too small or grow too much, which is an error in HAM.</li><li><strong>We hand sea salt water that belongs to sulfate.</strong> The gap would then come from our bookkeeping, and the model’s sea-salt AOD would be lower than shown here.</li></ul>
-<p>One output decides it: AOD and water <em>per size mode</em>. Sea salt dominates the coarse mode, so water found there is sea-salt water. The raw ECHAM files hold these fields. The burden result does not depend on the answer.</p>
-<h3 class="sp">HAM itself can hold enough sea salt</h3>
-<p>AeroCom includes a standard ECHAM6.3-HAM2.3 run for the same year as the 2010 ensemble. It carries 5 to 7 times more sea salt than the ensemble median in the windiest boxes, yet its AOD is only 1.5 to 1.7 times higher.</p>
+<p style="margin-top:20px">HAM’s dry extinction per gram (0.57–0.60 m² g⁻¹) is close to ATom’s 0.74 (0.67–0.83), so the excess is in the water. Whether that is real water in the model or our way of assigning it to sea salt is open (Appendix P). The observed burden does not depend on the answer.</p>
+<h3 class="sp">The method finds a burden it was not told</h3>
+<p>We let one AeroCom model play the truth, simulate the observations from it and estimate its burden from the other models. The method is closer than the plain median of the models: a factor of 1.5 instead of 1.7 in the windiest boxes, and 1.2 instead of 2.2 in the others. <strong>The stated range is honest:</strong> the 68 % range holds the truth in 71 and 76 % of the cases. Section 4 gives the details.</p>
 <figure>
-<figcaption>Table @two. One model family in two configurations, 2010</figcaption>
-<div class="scroll"><table id="two"></table></div>
-<p class="note">The ECHAM 2024–25 namelists select the Long et al. <a href="#r8">[8]</a> source. In HAM2.3 it is the default and includes the temperature dependence of Sofiev et al. <a href="#r9">[9]</a>, <a href="#r10">[10]</a>. The AeroCom run emits about four times more sea salt worldwide (5,900 against 1,500 Tg per year), which suggests an older source. We have not confirmed which one it used.</p>
-</figure>
-<h3 class="sp">Wind cannot rank members, but it shows where the source goes wrong</h3>
-<p>The simulations are nudged, so the members see nearly the same wind (checked for ECHAM 2024–25). Across regions the wind does help. Per unit of wind forcing, the ensembles release 2–3 units in the windiest boxes and 6–16 in the others. The constrained values (14–47) and AeroCom (15–24) vary less.</p>
-<figure>
-<figcaption>Figure @eff. Emission per unit of wind forcing, µg m⁻² d⁻¹ per (m s⁻¹)<sup>3.41</sup> (log scale), windiest box first</figcaption>
-<div class="key"><span><i class="dot" style="background:var(--obs)"></i>constrained (POLDER, SPEXone)</span><span><i class="dot" style="background:var(--aer)"></i>AeroCom median</span><span><i class="dot" style="background:var(--ham)"></i>HAM ensemble medians</span></div>
-<div id="eff"></div>
-<p class="note">The constrained values inherit the lifetime uncertainty, a factor of 1.8. The ensembles’ gap in the windiest boxes is a factor of 6 to 17.</p>
-</figure>
-<h3 class="sp">The missing emission follows cold water</h3>
-<p>The windy boxes are also the coldest. Per unit of wind forcing, the ensembles’ emission rises 7 to 9 times between 6 and 26 °C. AeroCom rises 1.3 times, and the constrained values 1.1 (POLDER) to 3.4 times (SPEXone). SPEXone thus allows some weakening over cold water, but less than half of what the ensembles have.</p>
-<figure>
-<figcaption>Figure @sst. Emission per unit of wind forcing against sea-surface temperature</figcaption>
-<div class="key"><span><i class="dot" style="background:var(--obs)"></i>constrained (POLDER, SPEXone)</span><span><i class="dot" style="background:var(--aer)"></i>AeroCom median</span><span><i class="dot" style="background:var(--ham)"></i>ensemble medians</span></div>
-<div id="sst"></div>
-<p class="note">One point per box and data set; units as in Figure @eff, linear scale. The pattern is what a source that weakens strongly in cold water would give. It is not proof: temperature, season and latitude vary together across six boxes.</p>
-</figure>
-<h3 class="sp">Models lift too much sea salt above 2 km</h3>
-<p>ATom finds that sea salt drops 17-fold between the layers at 1–2 and 2–3 km. Most models with profiles keep 9 to 30 times more than ATom at 2–3 km; only SPRINTARS and GEOS come close. Overall ATom has 1.7 % of the column above 2 km, against a median of 15 % in nine models. This may mean that removal is too weak, or that models mix too much air out of the boundary layer (Appendix C).</p>
-<figure>
-<figcaption>Figure @vert. Mean sea-salt mass with height along the ATom flights, µg m⁻³ (log scale)</figcaption>
-<div class="key"><span><i class="bar" style="background:var(--obs)"></i>ATom</span><span><i class="bar" style="background:var(--aer)"></i>one AeroCom model (hover for the name)</span></div>
-<div id="vert"></div>
-<p class="note">95 ocean profiles, 62–8°S. Models are monthly means of 2010, read at the aircraft’s position, month and pressure. ATom profiles avoid cloud, so some of the difference aloft may come from sampling.</p>
+<figcaption>Table @bosse. Burden with a known truth: typical error of the method and of the plain model median</figcaption>
+<div class="scroll"><table id="bosse" class="bt"></table></div>
+<p class="note">Simulated observations as in Section 4. The target for the last two columns is 68 % and 90 %.</p>
 </figure>
 
 <h2 id="checks">4&ensp;Sensitivity and verification</h2>
@@ -268,7 +227,7 @@ ul{padding-left:20px;max-width:44em}li{margin-bottom:9px}
 <p class="note">Mean over six boxes and two satellites. Errors are one standard deviation. The share relation is now the largest burden term. It can be reduced by measuring the sea-salt share directly, or by choosing which AeroCom models to trust. Extinction measured in the windy boxes would reduce the second term.</p>
 </figure>
 <h3 class="sp">Correcting SPEXone is the choice that matters most</h3>
-<p>Most alternatives move the mean burden by less than 25 %. Uncorrected SPEXone raises it by 83 %. Taking the share relation from the ensembles raises it by 22 %, and from ATom by 17 %. Using POLDER without harmonizing changes the mean by only 9 %, but the South Atlantic by 38 %.</p>
+<p>Most alternatives move the mean burden by less than 25 %. Uncorrected SPEXone raises it by 83 %. Taking the share relation from the ensembles raises it by 22 %, and from ATom by 17 %. Using POLDER without harmonizing changes the mean by only 9 %, but the South Atlantic by 38 %.</p>
 <figure>
 <figcaption>Figure @choice. Burden with another choice, relative to the reference (corrected POLDER)</figcaption>
 <div class="key"><span><i class="dot" style="background:var(--obs)"></i>mean over six boxes</span><span><i class="bar" style="background:var(--obs);opacity:.5"></i>lowest to highest box</span></div>
@@ -282,17 +241,16 @@ ul{padding-left:20px;max-width:44em}li{margin-bottom:9px}
 <p class="note">From a linear regression on all 28 parameters, mean over six boxes. Cross-validated R² is 0.89 to 1.00.</p>
 </figure>
 <h3 class="sp">The method recovers a known burden</h3>
-<p>Each model in turn plays the truth. We “observe” its AOD and AE in a box and its extinction per gram only along the ATom corridors, then estimate its burden. For AeroCom, 69 % of the estimates fall within a factor of 1.25 and 96 % within 2. Without the constraint it is 25 % and 76 %.</p>
+<p>Each model in turn plays the truth. We “observe” its AOD and AE in a box and its extinction per gram only along the ATom corridors, then estimate its burden. Of the estimates, 69 % fall within a factor of 1.25 and 96 % within 2. Without the constraint it is 38 % and 85 %.</p>
 <figure>
 <figcaption>Figure @perfect. Typical burden error when a model plays the truth, as a factor</figcaption>
-<div class="key"><span><i class="dot" style="background:var(--aer)"></i>AeroCom model as truth</span><span><i class="dot" style="background:var(--ham)"></i>ECHAM 2024–25 member as truth</span></div>
 <div id="perfect"></div>
 <p class="note">Median over models and boxes; 1× is perfect. The relations come only from the other AeroCom models. In the windiest boxes the method overestimates by about 17 %, because models extinguish more per gram there than along the corridors. ATom does not show such a contrast.</p>
 </figure>
 <h3 class="sp">A simulated-observation test shows which measurement would help most</h3>
 <p>The test above uses perfect satellites and knows each model’s extinction along the corridors exactly. An observing-system simulation experiment (OSSE) is stricter, because the observations also get realistic errors. It has five steps:</p>
 <ol class="steps">
-<li><strong>Choose a truth.</strong> One model is the atmosphere, so its burden and emission are known. We use 14 AeroCom models, 50 ECHAM 2024–25 members and 77 ICON members, in all six boxes.</li>
+<li><strong>Choose a truth.</strong> One model is the atmosphere, so its burden and emission are known. We use 14 AeroCom models in all six boxes. Ensemble members are not used as truth: they are one model with its parameters changed on purpose, so a member is not an independent picture of the atmosphere.</li>
 <li><strong>Simulate the observations.</strong> Its AOD, AE and rainfall get random errors of realistic size, and its extinction per gram is read only where ATom flew (Table @oerr).</li>
 <li><strong>Run the chain.</strong> Equation 2 gives the burden, and dividing by lifetime gives emission. The share and lifetime relations are fitted to AeroCom without the model that plays the truth.</li>
 <li><strong>Compare with the truth.</strong> We record the log error and whether the stated range contains the true value. Each truth and box is repeated 40 times with new random errors.</li>
@@ -301,14 +259,14 @@ ul{padding-left:20px;max-width:44em}li{margin-bottom:9px}
 <figure>
 <figcaption>Table @oerr. Errors in the simulated observations, and what the chain assumes</figcaption>
 <div class="scroll"><table id="oerr"><thead><tr><th>Input</th><th>Error put into the simulated observation</th><th>Uncertainty the chain assumes</th></tr></thead><tbody>
-<tr><td>Satellite AOD</td><td>5 % (POLDER) or 6.5 % (SPEXone), from the photometer matches</td><td>The same</td></tr>
+<tr><td>Satellite AOD</td><td>5 % (POLDER) or 6.5 % (SPEXone), from the photometer matches</td><td>The same</td></tr>
 <tr><td>Satellite AE</td><td>0.10 (POLDER) or 0.06 (SPEXone), from the same matches</td><td>The same, carried into the share</td></tr>
 <tr><td>Sea-salt share</td><td>None added: the truth has its own share, which need not follow the relation</td><td>±0.13</td></tr>
-<tr><td>Extinction per gram</td><td>Read only at the 95 profiles, with flight days drawn at random; the box has its own value</td><td>6 % for sampling, plus 14 % for use elsewhere, or a factor of 1.4 in the windiest boxes</td></tr>
-<tr><td>Rainfall</td><td>10 %</td><td>Included in the lifetime error</td></tr>
+<tr><td>Extinction per gram</td><td>Read only at the 95 profiles, with flight days drawn at random; the box has its own value</td><td>6 % for sampling, plus 14 % for use elsewhere, or a factor of 1.4 in the windiest boxes</td></tr>
+<tr><td>Rainfall</td><td>10 %</td><td>Included in the lifetime error</td></tr>
 <tr><td>Lifetime</td><td>None added: the truth has its own lifetime</td><td>A factor of about 1.8, from leaving out one model at a time</td></tr>
 </tbody></table></div>
-<p class="note">Truths from 2010 get POLDER errors, truths from 2024–25 get SPEXone errors. ECHAM and ICON have no output at the ATom profiles, so their extinction per gram is the mean of the four corridor boxes. The errors are those of a seasonal box mean. Gaps in satellite coverage are not simulated.</p>
+<p class="note">The AeroCom runs are for 2010, so they get POLDER errors. The errors are those of a seasonal box mean. Gaps in satellite coverage are not simulated.</p>
 </figure>
 <p>The OSSE showed that our first error bars were too narrow in the windy boxes: the 16–84 % range held the truth in only 41 % of cases. Carrying the extinction value there needs a factor of 1.4, not 14 %. All ranges on this page use the wider value.</p>
 <figure>
@@ -319,23 +277,22 @@ ul{padding-left:20px;max-width:44em}li{margin-bottom:9px}
 </figure>
 <figure>
 <figcaption>Figure @obox. Estimated burden divided by the true burden (log scale)</figcaption>
-<div class="key"><span><i class="dot" style="background:var(--aer)"></i>AeroCom model as truth</span><span><i class="dot" style="background:var(--ham)"></i>ECHAM 2024–25 member</span><span><i class="dot" style="background:var(--s1)"></i>ICON member</span></div>
 <div id="obox"></div>
-<p class="note">Median and 16–84 % of all runs. With an AeroCom truth the median is within 39 % in every box. With an ECHAM or ICON truth the method gives 2.1 to 3.3 times too much in the far South Pacific and South Indian Ocean, and 0.4 to 0.9 times the truth in the three less windy boxes. Emission is in Appendix G.</p>
+<p class="note">Median and 16–84 % of all runs. The median is within 39 % in every box. Emission is in Appendix G.</p>
 </figure>
-<p style="margin-top:20px">The test also shows how far the errors depend on each other. In the windy boxes the errors in share and extinction per gram are nearly independent: their joint term is +16 % of the mean-square burden error with an AeroCom truth, +14 % with ECHAM and −10 % with ICON. In the other boxes it ranges from −45 % (AeroCom) to +39 % (ICON), but the error itself is small there for AeroCom. Our stated ranges treat the errors as independent, which is a fair approximation where it matters most (Appendix G).</p>
+<p style="margin-top:20px">The test also shows how far the errors depend on each other. In the windy boxes the errors in share and extinction per gram are nearly independent: their joint term is +16 % of the mean-square burden error. In the other boxes it is −45 %, but the error itself is small there. Our stated ranges treat the errors as independent, which is a fair approximation where it matters most (Appendix G).</p>
 <figure>
 <figcaption>Table @cov. How often the stated range contains the true burden</figcaption>
 <div class="scroll"><table id="cov"></table></div>
-<p class="note">The target is 68 % and 90 %. The wider error was tuned on these same AeroCom models, so the first two rows are a calibration, not an independent test. With an ECHAM member as the truth the stated range often misses. In ECHAM the sea-salt share does not follow the AeroCom relation, and extinction per gram changes more between regions. If the real atmosphere behaved like that, our ranges would be too narrow. ATom argues against it: it confirms the AeroCom share relation and finds nearly equal extinction in all four corridors.</p>
+<p class="note">The target is 68 % and 90 %. The wider error was tuned on these same AeroCom models, so this is a calibration, not an independent test. It also assumes that the real atmosphere lies within the spread of the AeroCom models. ATom supports this: it confirms the AeroCom share relation and finds nearly equal extinction in all four corridors.</p>
 </figure>
 <h3 class="sp">Members that match the windy boxes fail over warm water</h3>
-<p>The 60 ECHAM members that match the windy boxes get there by raising all sea-salt emission. In the warmer boxes they then carry 2.0 to 3.5 times too much, and their total AOD is 1.9 to 3.6 times too high in every box. An emulator of the ensemble finds no setting among 200,000 that fits all six boxes, and only 0.04 % that come within a factor of 2. The error is in the pattern of the source, which tuning its strength cannot change.</p>
+<p>The 60 ECHAM members that match the windy boxes get there by raising all sea-salt emission. In the warmer boxes they then carry 2.0 to 3.5 times too much, and their total AOD is 1.9 to 3.6 times too high in every box. An emulator of the ensemble finds no setting among 200,000 that fits all six boxes, and only 0.04 % that come within a factor of 2. The error is in the pattern of the source, which tuning its strength cannot change.</p>
 <figure>
 <figcaption>Figure @held. ECHAM 2024–25 burden divided by the constrained burden (log scale)</figcaption>
 <div class="key"><span><i class="ring" style="border-color:var(--ham)"></i>all other members</span><span><i class="dot" style="background:var(--ham)"></i>60 members that match the windy boxes</span></div>
 <div id="held"></div>
-<p class="note">Medians. Only the first three rows were used for the selection; the last four are flight-corridor boxes. ICON behaves better: 26 of its 392 members stay within a factor of 2 in all six boxes, as do 9 AeroCom models.</p>
+<p class="note">Medians. Only the first three rows were used for the selection; the last four are flight-corridor boxes. ICON behaves better: 26 of its 392 members stay within a factor of 2 in all six boxes, as do 11 AeroCom models.</p>
 </figure>
 <h3 class="sp">The constrained source predicts unseen months, but no better than a constant</h3>
 <p>Emission per unit of wind is taken from POLDER in one season per box. Wind, rainfall and AE then predict sea-salt AOD in other months, and in another year with another satellite. For POLDER the error is 1.33×, the same as when a constant value per box is assumed. For SPEXone the constant does better (1.39× against 1.48×), although the constrained source follows the variations more closely.</p>
@@ -345,13 +302,13 @@ ul{padding-left:20px;max-width:44em}li{margin-bottom:9px}
 <p class="note" id="m_n"></p>
 </figure>
 <h3 class="sp">Inside the exact ATom regions the result holds</h3>
-<p>Here satellites, models and aircraft cover the same boxes and calendar months, and each box uses its own measured extinction per gram. No extinction value is carried to another region, so the remaining error (29–45 %) comes mainly from the share relation. The constrained burden is 18 to 23 mg m⁻² in all four corridors. The AeroCom medians agree (21 to 24). In the two southern corridors the ensembles are 2 to 6 times too low.</p>
+<p>Here satellites, models and aircraft cover the same boxes and calendar months, and each box uses its own measured extinction per gram. No extinction value is carried to another region, so the remaining error (29–45 %) comes mainly from the share relation. The constrained burden is 18 to 23 mg m⁻² in all four corridors. The AeroCom medians agree (21 to 22). In the two southern corridors the ensembles are 2 to 6 times too low.</p>
 <p>ATom’s own mass uses no satellite and no extinction. It also puts the far South Pacific above the ensembles, but at 11 to 16 mg m⁻² it is 1.2 to 2.0 times below the constrained burden. The aircraft flew on 4 to 10 days per box in clear air, with an AOD of 0.04–0.05 where the satellites average 0.07–0.12. Scaled to the satellite AOD, the aircraft burden becomes 22 to 35 mg m⁻². The gap is therefore in the AOD of those days, not in the share or the extinction per gram.</p>
 <figure>
 <figcaption>Figure @mass. Burden in the four ATom corridor boxes, campaign months, mg m⁻² (log scale)</figcaption>
-<div class="key"><span><i class="bar" style="background:var(--ink)"></i>ATom measured mass, 95 % range</span><span><i class="dot" style="background:var(--obs)"></i>constrained, POLDER and SPEXone, 16–84 %</span><span><i class="dot" style="background:var(--aer)"></i>AeroCom median</span><span><i class="dot" style="background:var(--ham)"></i>ensemble medians</span></div>
+<div class="key"><span><i class="bar" style="background:var(--ink)"></i>ATom measured mass, 95 % range</span><span><i class="dot" style="background:var(--obs)"></i>constrained, POLDER and SPEXone, 16–84 %</span><span><i class="dot" style="background:var(--aer)"></i>AeroCom median</span><span><i class="dot" style="background:var(--s2)"></i>ECHAM 2010</span><span><i class="dot" style="background:var(--ham)"></i>ECHAM 2024–25</span><span><i class="dot" style="background:var(--s1)"></i>ICON 2024–25</span></div>
 <div id="mass"></div>
-<p class="note">AeroCom models read at the exact profile positions and months also hold 1.5 to 2.1 times more than ATom (medians 23 to 24 mg m⁻²). The absolute burden is therefore verified by aircraft mass only within about a factor of 2.</p>
+<p class="note">AeroCom models read at the exact profile positions and months also hold 1.3 to 1.9 times as much as ATom (medians 18 to 21 mg m⁻²). The absolute burden is therefore verified by aircraft mass only within about a factor of 2.</p>
 </figure>
 
 <h2 id="limits">5&ensp;Limits</h2>
@@ -361,38 +318,46 @@ ul{padding-left:20px;max-width:44em}li{margin-bottom:9px}
 <li><strong>One AE correction is applied to all boxes.</strong> POLDER compresses the AE: it reports about 0.7 where photometers measure 0.1, and too little where they measure more than 1. A constant shift is right only near the AE of the matches. The SPEXone shift is known to about ±0.12, or ±0.06 in the sea-salt share. ICON has no output at 440–550 nm, so its 440–670 nm exponent is shown instead; it does not enter the constraint.</li>
 <li><strong>The SPEXone product is cut off at an AOD of 0.05.</strong> This keeps out retrievals with too little signal, and we use the product as it is. Very clean scenes are absent, so a clean-ocean average lies slightly higher than the true mean. The ratio correction against photometers takes out the average effect.</li>
 <li><strong>ATom’s extinction per gram can be off either way.</strong> It misses the largest particles, so the true burden could be higher. It flew in clear, drier air (about 74 % humidity); moister air extinguishes more per gram, so the burden could be lower.</li>
-<li><strong>The share relation comes from models.</strong> It is the largest error in the burden. ATom confirms its slope but lies 0.06 to 0.09 higher, and both rest on similar optics. Fine-mode fraction would raise the share, and with it the burden, by 49–74 % (Appendix B).</li>
+<li><strong>The share relation comes from models.</strong> It is the largest error in the burden. ATom confirms its slope but lies 0.06 to 0.09 higher, and both rest on similar optics. Fine-mode fraction would raise the share, and with it the burden, by 49–74 % (Appendix B).</li>
 <li><strong>The parameter analysis covers ECHAM 2024–25 only.</strong> We do not yet have the parameters of the other two ensembles.</li>
+<li><strong>One IFS file is uncertain.</strong> The CY42R1 file may already be dry (Appendix K), because the humidity table probably came into the IFS only around cycle 45. This is being checked and does not affect the observed burden.</li>
+<li><strong>The source-function check is not fully independent.</strong> Burden ÷ lifetime uses lifetimes from AeroCom, and several of those models use the same published functions. The wind part of the error split uses ERA5 for every data set. The models’ own wind differs little in the windy boxes, but ECHAM’s gives 36 to 40 % more emission in the two tropical Pacific boxes (Appendix C).</li>
+<li><strong>Emission is less certain than burden.</strong> It carries the lifetime error, a factor of 1.8, which no observation reduces yet (<a href="https://claude.ai/artifact/TM8wWXzaMUvF4WdnEyVRDP">lifetime document</a>).</li>
 <li><strong>Emission depends on the largest size each model emits</strong>, so compare burden before emission.</li>
 <li><strong>Harmonizing borrows from the ensembles.</strong> The POLDER fit uses the spatial pattern of ECHAM 2010, the pattern this study questions. It matters in one box, the South Atlantic; there the harmonized AOD (0.063) is closer to the ships (0.069) than the raw one (0.088).</li>
 <li><strong>Extinction per gram depends on humidity.</strong> In the ATom profiles it rises by about 1.5 % per percentage point of relative humidity (Appendix D). We use one value for all boxes.</li>
 </ul>
 
 <h2 id="next">6&ensp;Next steps</h2>
-<p>Measured extinction per gram turns satellite AOD into a burden that can separate models, which AOD alone cannot. The ensembles reach a plausible AOD over the windy southern ocean with far too little sea salt, and in ECHAM 2024–25 no setting of the perturbed parameters repairs it. The evidence points to a source that emits too little over cold water. Six steps would complete the case:</p>
+<p>Measured extinction per gram turns satellite AOD into a burden that can separate models, which AOD alone cannot. The ensembles reach a plausible AOD over the windy southern ocean with far too little sea salt, and in ECHAM 2024–25 no setting of the perturbed parameters repairs it. The evidence points to a source that emits too little over cold water. These steps would complete the case:</p>
 <ul>
-<li><strong>Re-run ICON-HAM with another source.</strong> ICON shows the same cold-water deficit and is easier to run again than ECHAM. Three one-year runs with the default parameters are enough to start: the present source, the same source without its temperature dependence, and a second source function. Output should include AOD and water per size mode, sea-salt profiles, humidity and 10 m wind. If the cold-to-warm contrast shrinks from about 7 to between 1 and 3, the source is confirmed. We still need the source scheme of the present runs from the ICON team.</li>
+<li><strong>Re-run ICON-HAM with another source.</strong> ICON shows the same cold-water deficit and is easier to run again than ECHAM. Three one-year runs with the default parameters are enough to start: the present source, the same source without its temperature dependence, and Gong with the Jaeglé temperature dependence or Grythe, scaled to the burden. Output should include AOD and water per size mode, sea-salt profiles, humidity and 10 m wind. If the cold-to-warm contrast shrinks from about 7 to between 1 and 3, the source is confirmed. We still need the source scheme of the present runs from the ICON team.</li>
 <li><strong>Measure extinction per gram and the sea-salt share in the windy boxes.</strong> The simulated-observation test ranks these two first for the burden, with about equal gain. Existing Southern Ocean flights and ship nephelometers are the place to look.</li>
 <li><strong>Verify where nothing is emitted.</strong> Surface sea salt at coastal Antarctic stations and on ships is the closest match to an outflow test.</li>
 <li><strong>Split the water by size mode</strong> in the raw ECHAM output, to settle the open question about aerosol water.</li>
 <li><strong>Carry the result to climate forcing.</strong> Pre-industrial runs of the ensembles exist, so the effect of a better natural background can be estimated. Southern Ocean measurements already suggest that default sea spray is too low in another model <a href="#r12">[12]</a>.</li>
+<li><strong>Find out whether IFS CY42R1 is already dry.</strong> The 80 % humidity convention is clear for the later cycles. The CY42R1 file looks dry, and the question is with Samuel Rémy.</li>
+<li><strong>Explain La Réunion.</strong> SPEXone and all VIIRS satellites read about twice the photometer AOD there, POLDER in 2010 did not. To check: the photometer’s height above the sea, cloud and volcanic plumes near the island, and the same days over open water upwind.</li>
+<li><strong>Measure how strongly the smoke absorbs over the South-east Atlantic.</strong> Absorption can split smoke from sea salt only if this is known (Appendix M). Aircraft campaigns in that region are the place to look.</li>
 <li><strong>Offer co-authorship to the ship-cruise investigators</strong> before publishing, as the Maritime Aerosol Network data policy requires.</li>
 </ul>
 
 <h2 id="sum">7&ensp;Summary</h2>
 <ul>
 <li><strong>Question.</strong> Models can reach the right AOD over the southern oceans with very different amounts of sea salt. We tested whether observations can fix the amount itself.</li>
-<li><strong>Method.</strong> Satellite AOD, corrected with ships and islands, is multiplied by a sea-salt share taken from the Ångström exponent at 440–550 nm, and divided by the extinction per gram measured on the ATom flights (2.13 m² g⁻¹).</li>
-<li><strong>Burden.</strong> The satellites give 14 to 27 mg m⁻² in all six boxes, ships alone 11 to 18. POLDER and SPEXone agree within 16 % on average, and within a factor of 1.7 in single boxes. The AeroCom median lies inside the observed range everywhere.</li>
-<li><strong>Main finding.</strong> In the three windiest boxes the ECHAM and ICON ensembles hold 3 to 8 times too little sea salt, or 2 to 5 times too little if only ships are used. Their AOD still looks plausible, because their extinction per gram is 4 to 9 times too high.</li>
-<li><strong>Likely cause.</strong> Emission is 6 to 17 times too low there. It follows the wind within each box but not between boxes, and the deficit grows towards cold water. This points to the source function, not to the wind.</li>
+<li><strong>Method.</strong> Satellite AOD, corrected with ships and islands, is multiplied by a sea-salt share taken from the Ångström exponent at 440–550 nm, and divided by the extinction per gram measured on the ATom flights (2.13 m² g⁻¹). No lifetime or emission is needed.</li>
+<li><strong>Burden.</strong> POLDER, SPEXone, VIIRS and ships combined give 18 to 22 mg m⁻² in every box, known within a factor of 1.3 to 1.6. POLDER and SPEXone agree within 16 % on average, and within a factor of 1.7 in single boxes.</li>
+<li><strong>Main finding.</strong> In the three windiest boxes the median ECHAM and ICON members hold 3 to 7 times too little sea salt, and 66 to 100 % of the members lie below the 5–95 % range. The AeroCom median lies inside the range of the observed estimates everywhere.</li>
+<li><strong>Why it goes unnoticed.</strong> The AOD still looks plausible, because the extinction per gram of the ensembles is 4 to 9 times too high. A good AOD is no proof of a good burden.</li>
 <li><strong>No tuning repairs it.</strong> The 60 ECHAM members that match the windy boxes carry 2 to 3.5 times too much over warm water.</li>
-<li><strong>Confidence.</strong> In a test with AeroCom models as the known truth, 96 % of the estimates fall within a factor of 2. With ECHAM or ICON as the truth the method would overestimate 2 to 3 times in two windy boxes, so part of the gap would remain even then. Aircraft mass supports the burden within about a factor of 2. The largest error is the share relation, then the use of ATom’s extinction outside the flight corridors. Fine-mode fraction and the ATom relation both suggest that the true burden is higher, ships that it is lower.</li>
-<li><strong>Not settled.</strong> Whether the excess extinction is real water in the model or our way of assigning it to sea salt. The burden result does not depend on the answer.</li>
+<li><strong>Confidence.</strong> In a test with AeroCom models as the known truth, 96 % of the estimates fall within a factor of 2. The stated ranges hold the truth as often as they should, provided the atmosphere lies within the spread of these models. Aircraft mass supports the burden within about a factor of 2. The largest error is the share relation, then the use of ATom’s extinction outside the flight corridors.</li>
+<li><strong>Consequence for emission</strong> (Appendix N). Burden ÷ lifetime points to an emission 6 to 17 times too low in the windy boxes, with a deficit that grows towards cold water. With the slower deposition that the particle sizes of ATom suggest, it is 3 to 7 times too low. Both are less certain than the burden, because the lifetime is uncertain. The <a href="https://claude.ai/artifact/TM8wWXzaMUvF4WdnEyVRDP">lifetime document</a> explains why.</li>
+<li><strong>Sulfate and smoke.</strong> Sea salt supplies 62 to 77 % of the AOD in AeroCom and sulfate 14 to 19 %. A separate sulfate constraint would hardly improve the sea-salt burden. Where smoke shares the column, the method still gives an honest range, but a wide one.</li>
+<li><strong>Not settled.</strong> Whether the excess extinction is real water in the model or our way of assigning it to sea salt. The observed burden does not depend on the answer.</li>
 </ul>
 
 <h2 id="app">Appendix</h2>
-<p>A absorption · B fine mode · C wind, humidity and mixing height · D the ATom campaign · E model variables · F error split · G simulated observations · H box by box · I satellites against photometers · J choice of the Ångström pair</p>
+<p>A absorption · B fine mode · C wind, humidity and mixing height · D the ATom campaign · E model variables · F error split · G simulated observations · H box by box · I satellites against photometers · J choice of the Ångström pair · K IFS dry mass · L sulfate · M smoke · N from burden to emission · O source functions · P supporting results</p>
 <h3>A&ensp;Absorption cannot separate sea salt yet</h3>
 <p>Sea salt hardly absorbs, so the absorbing fraction of AOD should show how much other aerosol is present. In these boxes the satellites report 2 to 21 times more absorption than the AeroCom median, and they disagree with each other on where it is highest. The signal is smaller than the retrieval error, so we do not use it.</p>
 <figure>
@@ -402,7 +367,7 @@ ul{padding-left:20px;max-width:44em}li{margin-bottom:9px}
 <p class="note">An error of 1 percentage point in SSA shifts the non-marine share by 0.13–0.22.</p>
 </figure>
 <h3 class="sp">B&ensp;Fine-mode fraction supports a high sea-salt share</h3>
-<p>POLDER-REMOTAP puts 28 to 33 % of AOD in the fine mode; the AeroCom medians are 38 to 54 %. Through the AeroCom relation this gives a sea-salt share of 0.76 to 0.83, against 0.47 to 0.55 from AE. It would raise the burden by 49 to 74 % and widen the ensembles’ gap. We keep AE because it predicts the share better across the 13 models that report both (error 0.10 against 0.12). The difference is small, so the fine mode is a serious sign that our burden may be too low.</p>
+<p>POLDER-REMOTAP puts 28 to 33 % of AOD in the fine mode; the AeroCom medians are 38 to 54 %. Through the AeroCom relation this gives a sea-salt share of 0.76 to 0.83, against 0.47 to 0.55 from AE. It would raise the burden by 49 to 74 % and widen the ensembles’ gap. We keep AE because it predicts the share better across the 13 models that report both (error 0.10 against 0.12). The difference is small, so the fine mode is a serious sign that our burden may be too low.</p>
 <figure>
 <figcaption>Figure @B:fine. Fine-mode fraction of AOD, 2010</figcaption>
 <div class="key"><span><i class="dot" style="background:var(--obs)"></i>POLDER-REMOTAP</span><span><i class="dot" style="background:var(--aer)"></i>AeroCom, 14 models, 16–84 %</span></div>
@@ -434,7 +399,13 @@ ul{padding-left:20px;max-width:44em}li{margin-bottom:9px}
 <div class="two"><div><h3>40–62°S, 38 profiles</h3><div id="wa0"></div></div><div><h3>8–40°S, 57 profiles</h3><div id="wa1"></div></div></div>
 <p class="note">ERA5 is within 0.8 m s⁻¹ of the aircraft in every layer. Single profiles scatter by 2 to 3.5 m s⁻¹ in the south and about 2 m s⁻¹ in the north.</p>
 </figure>
-<p style="margin-top:20px"><strong>Wind in the models.</strong> SPRINTARS is the only AeroCom model that archived near-surface wind. It gives 3 to 20 % more emission than ERA5 wind would. Along the ATom flights ERA5 wind is 0.3 m s⁻¹ above the aircraft in the lowest kilometre (r = 0.88).</p>
+<p style="margin-top:20px"><strong>Wind in the models.</strong> SPRINTARS, INCA and CAM5-ATRAS archived wind close to the surface (Table @C:own). SPRINTARS has it day by day. It gives 3 to 20 % more emission than ERA5 wind would. Along the ATom flights ERA5 wind is 0.3 m s⁻¹ above the aircraft in the lowest kilometre (r = 0.88).</p>
+<figure>
+<figcaption>Table @C:own. Effect of the models’ own wind on sea-salt emission, %</figcaption>
+<div class="scroll"><table id="wown" class="bt"></table></div>
+<p class="note">First columns: 25 members of ECHAM 2024–25, spread between members and their mean against ERA5, from the monthly mean wind speed. Right: AeroCom models against the mean of the three, from the monthly mean wind vector; CAM5-ATRAS at its lowest level (63 m), brought to 10 m.</p>
+</figure>
+<p style="margin-top:20px">Members of one ensemble see the same wind within 1 to 4 % of emission. ECHAM wind differs from ERA5 most in the two tropical Pacific boxes, where it gives 36 to 40 % more emission. The error split uses ERA5 wind for all models, so there it blames the source function of ECHAM too little. In the windy boxes the difference is at most 12 %.</p>
 <p><strong>Humidity.</strong> The ECHAM ensembles are nudged to ERA5 vorticity and divergence, so wind follows ERA5 but humidity is free. ECHAM 2024–25 is 3 to 4 points more humid than ERA5 in the South Atlantic and the far South Pacific, equal in the Indian Ocean box, and 4 to 5 points drier in the tropics. At 1.5 % extinction per point this changes extinction by less than 10 %; it cannot explain an excess of 4 to 9 times. ERA5 itself is 4 points too humid against the aircraft in the lowest kilometre, with a scatter of 13 points.</p>
 <p><strong>Mixing height.</strong> The concern is justified. Nudged models compute their own boundary layer, and the three that archived its height disagree by a factor of 2 to 3.5. Each model uses its own definition, so part of the spread may not be physical. ERA5 gives 0.8 to 1.0 km, in line with the drop ATom sees between 1 and 3 km. Mixing height mostly affects lifetime and the share above 2 km; that share is too small to close the burden gap.</p>
 <figure>
@@ -449,7 +420,7 @@ ul{padding-left:20px;max-width:44em}li{margin-bottom:9px}
 <div class="four" id="tracks"></div>
 <p class="note">South of 12°N only. Counts are for the whole flight.</p>
 </figure>
-<div class="two"><figure><figcaption>Figure @D:rh. Extinction per gram rises with humidity</figcaption><div id="mecrh"></div></figure><figure><figcaption>Figure @D:size. Water nearly doubles the particle diameter</figcaption><div class="key" style="margin:4px 0 0"><span><i class="bar" style="background:var(--s2)"></i>dry</span><span><i class="bar" style="background:var(--obs)"></i>at ambient humidity</span></div><div id="size"></div></figure></div>
+<div class="two"><figure><figcaption>Figure @D:rh. Extinction per gram rises with humidity</figcaption><div id="mecrh"></div></figure><figure><figcaption>Figure @D:size. Water nearly doubles the particle diameter</figcaption><div class="key" style="margin:4px 0 0"><span><i class="bar" style="background:var(--v2)"></i>dry</span><span><i class="bar" style="background:var(--obs)"></i>at ambient humidity</span></div><div id="size"></div></figure></div>
 <p class="note">Left: one dot per profile, m² g⁻¹ (log scale), against relative humidity in the sea-salt layer; the line is a fit. Right: mean sea-salt volume below 2 km, 62–8°S, 1,027 one-minute samples, µm³ cm⁻³ per decade of diameter. The median volume diameter grows from 3.7 to 6.5 µm. The distribution is cut off by the instrument inlet at large sizes.</p>
 <h3 class="sp">E&ensp;Which model provides which variable</h3>
 <p>All models provide the sea-salt fields used in the main text. The other fields are patchy. <strong>Ten runs of nine models archived vertical profiles of sea salt</strong>; only they can be compared with ATom by height.</p>
@@ -467,7 +438,7 @@ ul{padding-left:20px;max-width:44em}li{margin-bottom:9px}
 </figure>
 <figure>
 <figcaption>Figure @F:corr. Correlation between the log errors of different members</figcaption>
-<div class="key"><span><i class="dot" style="background:var(--aer)"></i>AeroCom</span><span><i class="dot" style="background:var(--ham)"></i>ECHAM 2010, ECHAM 2024–25</span><span><i class="dot" style="background:var(--s1)"></i>ICON 2024–25</span></div>
+<div class="key"><span><i class="dot" style="background:var(--aer)"></i>AeroCom</span><span><i class="dot" style="background:var(--s2)"></i>ECHAM 2010</span><span><i class="dot" style="background:var(--ham)"></i>ECHAM 2024–25</span><span><i class="dot" style="background:var(--s1)"></i>ICON 2024–25</span></div>
 <div id="corr"></div>
 <p class="note">Correlation within each box, mean of six boxes. AeroCom models with more emission tend to have a shorter lifetime and less extinction per gram, as expected for larger particles. This makes sea-salt AOD vary less between models than its parts do.</p>
 </figure>
@@ -481,15 +452,13 @@ ul{padding-left:20px;max-width:44em}li{margin-bottom:9px}
 </figure>
 <figure>
 <figcaption>Figure @G:oemi. Estimated emission divided by the true emission (log scale)</figcaption>
-<div class="key"><span><i class="dot" style="background:var(--aer)"></i>AeroCom model as truth</span><span><i class="dot" style="background:var(--ham)"></i>ECHAM 2024–25 member</span><span><i class="dot" style="background:var(--s1)"></i>ICON member</span></div>
 <div id="oemi"></div>
-<p class="note">Median and 16–84 % of all runs. With an ECHAM truth, emission in the windy boxes comes out 3.1 to 5.3 times too high, because the burden is estimated too high and the lifetime too short.</p>
+<p class="note">Median and 16–84 % of all runs.</p>
 </figure>
 <figure>
-<figcaption>Figure @G:ogain. Error in the three windiest boxes when inputs are perfect, for three kinds of truth, as a factor</figcaption>
-<div class="key"><span><i class="dot" style="background:var(--aer)"></i>AeroCom model as truth</span><span><i class="dot" style="background:var(--ham)"></i>ECHAM 2024–25 member</span><span><i class="dot" style="background:var(--s1)"></i>ICON member</span></div>
+<figcaption>Figure @G:ogain. Error in the three windiest boxes when inputs are perfect, as a factor</figcaption>
 <div class="two"><div><h3>Burden</h3><div id="ogb"></div></div><div><h3>Emission</h3><div id="oge"></div></div></div>
-<p class="note">Root-mean-square log error. Without ATom the burden error doubles for ECHAM and ICON truths (2.4 to 5.3 and 2.2 to 4.3). For AeroCom truths it does not change, because those models’ own median extinction serves them equally well; only their emission error rises. Extinction per gram measured in the box is the best addition for ECHAM and ICON.</p>
+<p class="note">Root-mean-square log error. Without ATom the burden error hardly changes (1.59 against 1.53 times), because the median extinction of the other AeroCom models serves a hidden AeroCom model equally well; only the emission error rises. So this test cannot show the value of ATom. Its value is that the extinction is measured and does not depend on which models are chosen.</p>
 </figure>
 <figure>
 <figcaption>Table @G:cross. Where the mean-square error comes from, with the joint terms</figcaption>
@@ -498,15 +467,15 @@ ul{padding-left:20px;max-width:44em}li{margin-bottom:9px}
 </figure>
 
 <h3 class="sp">H&ensp;Box by box</h3>
-<p>One sheet per box. The table lists the three observed estimates above the line and the model medians below it, with 16–84 % ranges. The six panels read as follows:</p>
+<p>One sheet per box. The table lists the three observed estimates above the line and the model medians below it, with 16–84 % ranges. The six panels read as follows:</p>
 <ul>
-<li><strong>a)</strong> Total AOD against sea-salt emission. The blue band is the observed AOD. Models inside it can differ widely in emission.</li>
-<li><strong>b)</strong> Sea-salt share against AE. The black line is the AeroCom relation the method uses; the blue lines mark the corrected AE of POLDER (solid) and SPEXone (dashed).</li>
+<li><strong>a)</strong> Total AOD against sea-salt emission. The purple band is the observed AOD. Models inside it can differ widely in emission.</li>
+<li><strong>b)</strong> Sea-salt share against AE. The black line is the AeroCom relation the method uses; the purple lines mark the corrected AE of POLDER (solid) and SPEXone (dashed).</li>
 <li><strong>c)</strong> Lifetime against rainfall. Blue lines mark the constrained lifetime for 2010 (solid) and 2024–25 (dashed).</li>
-<li><strong>d, e)</strong> Total and sea-salt AOD by month. Dots are the constrained satellite values, filled for POLDER and open for SPEXone. Lines are model medians, and the grey band is 16–84 % of AeroCom.</li>
-<li><strong>f)</strong> Split of the sea-salt AOD error into emission, lifetime and extinction per gram, as in Figure @attr.</li>
+<li><strong>d, e)</strong> Total and sea-salt AOD by month. Dots are the constrained satellite values, filled for POLDER and open for SPEXone. Lines are model medians, and the grey band is 16–84 % of AeroCom.</li>
+<li><strong>f)</strong> Split of the sea-salt AOD error into emission, lifetime and extinction per gram, as in Figure @N:attr.</li>
 </ul>
-<div class="key"><span><i class="dot" style="background:var(--obs)"></i>observed or constrained</span><span><i class="dot" style="background:var(--aer)"></i>AeroCom</span><span><i class="dot" style="background:var(--s2)"></i>ECHAM 2010</span><span><i class="dot" style="background:var(--ham)"></i>ECHAM 2024–25</span><span><i class="dot" style="background:var(--s1)"></i>ICON 2024–25</span><span>In panel f: <i class="sw" style="background:var(--s1)"></i>emission</span><span><i class="sw" style="background:var(--s2)"></i>lifetime</span><span><i class="sw" style="background:var(--s3)"></i>extinction per gram</span></div>
+<div class="key"><span><i class="dot" style="background:var(--obs)"></i>observed or constrained</span><span><i class="dot" style="background:var(--aer)"></i>AeroCom</span><span><i class="dot" style="background:var(--s2)"></i>ECHAM 2010</span><span><i class="dot" style="background:var(--ham)"></i>ECHAM 2024–25</span><span><i class="dot" style="background:var(--s1)"></i>ICON 2024–25</span><span>In panel f: <i class="sw" style="background:var(--cE)"></i>emission</span><span><i class="sw" style="background:var(--cT)"></i>lifetime</span><span><i class="sw" style="background:var(--cX)"></i>extinction per gram</span></div>
 <div id="boxes"></div>
 <h3 class="sp">I&ensp;Satellites against photometers in detail</h3>
 <p><strong>AOD.</strong> Over ocean both satellites read too high where the air is clean, and the excess shrinks as AOD grows (Figure @I:off). Below 0.05 SPEXone adds 0.059 and POLDER 0.045; between 0.1 and 0.15 both add less than 0.02. The 0.05 cut contributes to this at the clean end for SPEXone. The study boxes lie at the clean end, so the correction matters most exactly where we use it.</p>
@@ -517,12 +486,18 @@ ul{padding-left:20px;max-width:44em}li{margin-bottom:9px}
 <div class="two"><div><h3>POLDER 2010</h3><small id="ae_p"></small><div id="aep"></div></div><div><h3>SPEXone 2024–25</h3><small id="ae_s"></small><div id="aes"></div></div></div>
 <p class="note">All coasts, islands and ships worldwide, same day. The photometer value comes from a quadratic fit of AOD against wavelength through 440, 500, 675 and 870 nm.</p>
 </figure>
-<div class="two"><figure><figcaption>Figure @I:off. AOD offset by AOD class</figcaption><div class="key"><span><i class="dot" style="background:var(--obs)"></i>SPEXone, ocean</span><span><i class="dot" style="background:var(--s2)"></i>SPEXone, land</span><span><i class="dot" style="background:var(--ph)"></i>POLDER, ocean</span></div><div id="off"></div></figure><figure><figcaption>Figure @I:pix. SPEXone AOD by number of pixels</figcaption><div class="key" id="pixk"></div><div id="pix"></div></figure></div>
-<p class="note">Left: bars are 95 % ranges of the mean. Right: box season, each 1° cell and overpass; groups with fewer than 10 cells are left out. Cells with few pixels have a higher AOD, probably because they lie close to clouds.</p>
+<div class="two"><figure><figcaption>Figure @I:off. AOD offset by AOD class</figcaption><div class="key"><span><i class="dot" style="background:var(--obs)"></i>SPEXone, ocean</span><span><i class="dot" style="background:var(--v2)"></i>SPEXone, land</span><span><i class="dot" style="background:var(--ph)"></i>POLDER, ocean</span></div><div id="off"></div></figure><figure><figcaption>Figure @I:pix. SPEXone AOD by number of pixels</figcaption><div class="key" id="pixk"></div><div id="pix"></div></figure></div>
+<p class="note">Left: bars are 95 % ranges of the mean. Right: box season, each 1° cell and overpass; groups with fewer than 10 cells are left out. Cells with few pixels have a higher AOD, probably because they lie close to clouds.</p>
+<p style="margin-top:20px"><strong>What VIIRS adds.</strong> VIIRS measures AOD only and starts after 2010, so it stands beside SPEXone and borrows its AE. It confirms the burden and shows no new bias, but it hardly narrows the range: by about 4 % (median), in four of six boxes. The range is set by the sea-salt share and the extinction per gram, not by the AOD. That is why VIIRS is not in the main section.</p>
+<figure>
+<figcaption>Table @I:viirs. Sea-salt burden with and without VIIRS, mg m⁻², and upper end divided by lower end of the 5–95 % range</figcaption>
+<div class="scroll"><table id="vadd" class="bt"></table></div>
+<p class="note" id="vaddn"></p>
+</figure>
 <h3 class="sp">J&ensp;Choice of the Ångström pair</h3>
 <p>The first version of this analysis used the Ångström exponent between 550 and 865 nm (870 nm for POLDER). SPEXone measures up to about 770 nm, so its 865 nm value is extrapolated. The whole chain was repeated at 440–550 nm: model relations, satellite values, photometer reference, uncertainties and all tests.</p>
 <ul>
-<li><strong>The burdens fall by up to 20 %</strong>, most for POLDER in the far South Pacific (20.6 to 16.5 mg m⁻²). The change stays within the stated ranges.</li>
+<li><strong>The burdens fall by up to 20 %</strong>, most for POLDER in the far South Pacific (20.6 to 16.5 mg m⁻²). The change stays within the stated ranges.</li>
 <li><strong>The uncertainty is larger</strong>, because AE at the shorter pair predicts the share less well across AeroCom models: 0.13 against 0.10 when a model is left out. The first version stated 0.07, which was the value for only 13 of the 19 models and therefore too small.</li>
 <li><strong>The conclusions do not change.</strong> The ensembles are 3 to 8 times too low in the windy boxes, against 3 to 9 before.</li>
 </ul>
@@ -534,9 +509,242 @@ ul{padding-left:20px;max-width:44em}li{margin-bottom:9px}
 </figure>
 <figure>
 <figcaption>Figure @J:pairb. Constrained burden with the two pairs, mg m⁻² (log scale)</figcaption>
-<div class="key"><span><i class="dot" style="background:var(--obs)"></i>POLDER</span><span><i class="dot" style="background:var(--ham)"></i>SPEXone</span><span><i class="dot" style="background:var(--ink)"></i>ships</span><span>open: 550–865 nm, filled: 440–550 nm</span></div>
+<div class="key"><span><i class="dot" style="background:var(--obs)"></i>POLDER</span><span><i class="dot" style="background:var(--spx)"></i>SPEXone</span><span><i class="dot" style="background:var(--ink)"></i>ships</span><span>open: 550–865 nm, filled: 440–550 nm</span></div>
 <div id="pairb"></div>
 </figure>
+
+<h3 class="sp">K&ensp;IFS sea salt as dry mass</h3>
+<p>After the conversion the two newer IFS versions look like the other models: burden 0.7 to 0.85 times the median and an extinction per gram of 4.4 to 4.8 m² g⁻¹ against 3.5. Before, they had 3 to 4 times the burden and 9 times the emission. The emission is still 2.1 times the median, which fits their larger particles.</p>
+<figure>
+<figcaption>Table @K:ifs. IFS against the median of the other AeroCom models, three windiest boxes</figcaption>
+<div class="scroll"><table id="ifst" class="bt"></table></div>
+<p class="note">Reported → dry. Burden and emission are relative to the median of the other models (1×). Lifetime is the same before and after.</p>
+</figure>
+<p style="margin-top:20px"><strong>CY42R1 does not fit the same way.</strong> As reported it lies inside the range of the other models. As dry mass it has a third of the median burden and emission and an extinction per gram of 10 m² g⁻¹, twice that of the two newer versions. This suggests that its file was already dry. We treat all three versions alike, because the publication describes the whole scheme, and leave the question open. Whether it is converted or not does not change the observed burden, lifetime or emission.</p>
+<figure>
+<figcaption>Table @K:growth. Wet mass divided by dry mass at 80 % humidity</figcaption>
+<div class="scroll"><table id="growt" class="bt"></table></div>
+<p class="note">Why a radius and not a mass ratio: the report uses the growth as r(RH) in its mixing rule, and its value for sulfate at 80 %, 1.485, is the known diameter growth of ammonium sulfate. κ = 1.28 for sodium chloride is from Petters and Kreidenweis <a href="#r14">[14]</a>, κ = 1.1 for sea salt from Zieger et al. <a href="#r15">[15]</a>. One constant κ gives less water at 80 % humidity than the solution data used in IFS.</p>
+</figure>
+<h3 class="sp">L&ensp;Sulfate in the six boxes</h3>
+<p>In AeroCom sulfate matters for light, hardly for mass, and not for deposition. In the ensembles it is a large part of the mass too: 28 to 60 % of sulfate plus sea salt in the windy boxes.</p>
+<figure>
+<figcaption>Figure @L:so4. Sulfate share of the total AOD</figcaption>
+<div class="key"><span><i class="dot" style="background:var(--aer)"></i>AeroCom</span><span><i class="dot" style="background:var(--s2)"></i>ECHAM 2010</span><span><i class="dot" style="background:var(--ham)"></i>ECHAM 2024–25</span><span><i class="dot" style="background:var(--s1)"></i>ICON 2024–25</span></div>
+<div id="so4p"></div>
+<p class="note">Medians. In the ensembles the aerosol water is shared between species by volume and hygroscopicity. ATom measured 13 % for sulfate and organics together (62–8°S).</p>
+</figure>
+<figure>
+<figcaption>Table @L:joint. Error of the AOD share when an AeroCom model is left out (absolute)</figcaption>
+<div class="scroll"><table id="joint" class="bt"></table></div>
+<p class="note">Median model → with AE. In brackets: the error with AE relative to the share itself. Bold: AE is better than the mean of the models.</p>
+</figure>
+<figure>
+<figcaption>Table @L:known. What knowing the sulfate share would add to the sea-salt burden</figcaption>
+<div class="scroll"><table id="known" class="bt"></table></div>
+<p class="note">Sea-salt share as the sum from AE minus the known sulfate share. Burden uncertainty is the one-sigma factor with all other errors unchanged.</p>
+</figure>
+<figure>
+<figcaption>Table @L:so4t. Sulfate in deposition, and its effect on the constraint</figcaption>
+<div class="scroll"><table id="so4t" class="bt"></table></div>
+<p class="note">Dry share: part of the removal by dry deposition, median of the AeroCom models that report all four fluxes. Last columns: retrieved sea-salt AOD when the sulfate AOD is doubled and sea salt is left unchanged; 1× means no disturbance.</p>
+</figure>
+<ul>
+<li><strong>Deposition.</strong> Sulfate is about 1 % of the deposited mass, so a dry fraction of “sulfate plus sea salt” is the sea-salt value. Sulfate alone leaves almost entirely with rain.</li>
+<li><strong>The method corrects for most of it.</strong> More sulfate raises both AOD and AE, and the two effects cancel. With twice the sulfate the retrieved sea-salt AOD changes by −5 to +2 % for AeroCom and by up to 10 % for the ensembles. This assumes an AE of 1.7 for sulfate. For 1.3 to 2.1 the range is −13 to +7 % for AeroCom and −38 to +24 % for ICON.</li>
+<li><strong>Single models can still be off.</strong> Those with more sulfate have less sea salt than the AE relation expects (correlation −0.52 to −0.68). Part of this is arithmetic, because the shares add up to one.</li>
+<li><strong>In the ensembles sulfate fills the gap.</strong> Over the windy boxes it supplies 20 to 52 % of their AOD. This is one reason why their total AOD looks right with too little sea salt.</li>
+</ul>
+<h3 class="sp">M&ensp;Where sea salt meets smoke</h3>
+<p>Can AE and absorption together split a column that holds both? A screening of all months and oceans found two suitable regions with similar amounts of both. St Helena, with a sun photometer, lies inside the first.</p>
+<figure>
+<figcaption>Figure @M:pts. AeroCom models in the two regions: sea-salt share against AE, and smoke share against 1 − SSA</figcaption>
+<div class="two" id="smk"></div>
+<p class="note">Smoke is black carbon plus organic aerosol. Lines mark the corrected POLDER (solid) and SPEXone (dashed) values.</p>
+</figure>
+<figure>
+<figcaption>Table @M:loo. Error of the predicted share when an AeroCom model is left out (absolute)</figcaption>
+<div class="scroll"><table id="smt" class="bt"></table></div>
+</figure>
+<p style="margin-top:20px"><strong>It does not work yet.</strong> Adding absorption to AE does not lower the error in either region. In the South-west Atlantic nothing beats the plain median.</p>
+<p><strong>The reason is the smoke, not the method.</strong> 1 − SSA depends on how much smoke there is and on how strongly that smoke absorbs, and models disagree on the second by a factor of about 3. The next table replaces the regression by a closure: smoke AOD is the absorption divided by the absorption per unit of smoke extinction.</p>
+<figure>
+<figcaption>Table @M:phys. Absorption closure, typical error factor</figcaption>
+<div class="scroll"><table id="smp" class="bt"></table></div>
+<p class="note">“Known” assumes that 1 − SSA of the smoke itself was measured within 20 %; the smoke error then equals that measurement error by construction. Sea salt is what remains after smoke and the AeroCom median for dust, sulfate and the rest.</p>
+</figure>
+<p>A measured smoke absorption would fix the smoke part. Sea salt would still be uncertain by a factor of 1.2 to 2, because sulfate and other aerosol also fill the remainder. For sea salt the clean boxes remain the better place.</p>
+<h4>One mixed column worked through</h4>
+<p>We still ran the South-east Atlantic (15–25°S, August to October) from AOD to burden, to see how wide the honest range is. AE and 1 − SSA together give the shares of sea salt, smoke and sulfate, drawn jointly so that they stay positive and add up to one. <strong>The range is wide but honest:</strong> it holds the hidden share about as often as it should. It shows a smoke deficit against POLDER and, for sea salt, the same cancelling of low emission by high extinction as in the clean boxes.</p>
+<figure>
+<figcaption>Table @M:mix. Sea salt and smoke in one column, South-east Atlantic</figcaption>
+<div class="scroll"><table id="mixt" class="bt"></table></div>
+<p class="note">Share of AOD at 550 nm and burden in mg m⁻², median and 16–84 % range. Last columns: how often the 68 and 90 % ranges hold the hidden share when each of 18 AeroCom models plays the truth. Smoke is black carbon plus organic aerosol.</p>
+</figure>
+<figure>
+<figcaption>Figure @M:mixs. Where the error in total AOD comes from when smoke and sea salt share the column, in units of AOD</figcaption>
+<div class="key" id="mixk"></div>
+<div id="mixs"></div>
+<p class="note">AeroCom and ECHAM 2010 against POLDER, the other two against SPEXone. The smoke here is transported, so its error is one of burden and import, not of local emission.</p>
+</figure>
+
+<h3 class="sp">N&ensp;From burden to emission</h3>
+<p>Emission is easier to change in a model than burden, so this appendix turns one into the other. It needs the lifetime, which is known only within a factor of 1.8 (see the <a href="https://claude.ai/artifact/TM8wWXzaMUvF4WdnEyVRDP">lifetime document</a>). The burden is the firm result; the emission is its less certain consequence.</p>
+<h4>How much the models should emit</h4>
+<p>Emission is the easiest quantity to change in a model. Observed burden divided by lifetime gives the target in each box. In the windiest boxes the ensembles emit 6 to 17 times too little, far more than the lifetime uncertainty of 1.8. The AeroCom median lies inside the target range in every box.</p>
+<p><strong>The targets may be twice too high.</strong> Particle sizes measured on ATom suggest slower deposition and a lifetime about twice as long. The targets would then halve, and the ensembles would emit 3 to 7 times too little in the windiest boxes. The sign of the result does not change. The <a href="https://claude.ai/artifact/TM8wWXzaMUvF4WdnEyVRDP">lifetime document</a> gives the details in its Section 6.</p>
+<figure>
+<figcaption>Table @N:target. Emission that the models should reach, mg m⁻² per day</figcaption>
+<div class="scroll"><table id="target" class="bt"></table></div>
+<p class="note">Constrained emission from sea salt alone with its 16–84 % range, then from the sum of sea salt and sulfate. Right: medians now. Emission is the easiest quantity to change in a model, but it carries the lifetime error; the burden is the safer check afterwards.</p>
+</figure>
+<p style="margin-top:20px"><strong>Sea salt alone or with sulfate?</strong> Both give nearly the same emission, within 15 % in most cases, because sulfate is only 1 to 3 % of the emitted mass. The sum of the two is the slightly better target for AOD (error 10 % smaller) and emission (6 %). Appendix P explains why and shows what the AOD is made of.</p>
+<h4>Where the AOD error comes from</h4>
+<p>Figure @N:fall splits the error in total AOD into its parts. In the windy boxes the ensembles gain 0.08 to 0.12 from too much extinction per gram and lose about as much from emission. The net error is only 0.01 to 0.05. <strong>Most of the individual errors cancel,</strong> which is why a good AOD says little about the sea salt behind it.</p>
+<figure>
+<figcaption>Figure @N:fall. Where the error in total AOD comes from, in units of AOD</figcaption>
+<div class="key"><span><i class="sw" style="background:var(--cE)"></i>emission</span><span><i class="sw" style="background:var(--cT)"></i>lifetime</span><span><i class="sw" style="background:var(--cX)"></i>extinction per gram</span><span><i class="sw" style="background:var(--cS)"></i>sulfate</span><span><i class="sw" style="background:var(--kW)"></i>all other aerosol</span><span><i class="dot" style="background:var(--ink)"></i>total AOD error (sum of the parts)</span></div>
+<div class="two"><div><h3>Three windiest boxes</h3><div id="fall0"></div></div><div><h3>Other three boxes</h3><div id="fall1"></div></div></div>
+<p class="note">Columns above zero add AOD, below zero remove it. Mean over members and boxes. AeroCom and ECHAM 2010 are compared with POLDER (observed AOD 0.08 in both groups), the other two with SPEXone (0.10). Each part is its log error times the logarithmic mean of modelled and observed AOD, so the parts add up exactly and no cross term is left <a href="#r20">[20]</a>. The sulfate reference uses AeroCom values for extinction and lifetime, so it is less certain than the rest. GISS-OMA is left out because its AOD is several times that of any other model.</p>
+</figure>
+<p style="margin-top:20px">HAM’s dry extinction per gram (0.57–0.60 m² g⁻¹) is close to ATom’s 0.74 (0.67–0.83), so the excess is in the water. Emission is one part here. The wind behind it costs less than 0.01 in the windy boxes; the rest is the source function (Figure @N:fallw).</p>
+<h4>The missing emission follows cold water</h4>
+<p>The windy boxes are also the coldest. Per unit of wind forcing, the ensembles’ emission rises 7 to 9 times between 6 and 26 °C. AeroCom rises 1.3 times, and the constrained values 1.1 (POLDER) to 3.4 times (SPEXone). SPEXone thus allows some weakening over cold water, but less than half of what the ensembles have.</p>
+<figure>
+<figcaption>Figure @N:sst. Emission per unit of wind forcing against sea-surface temperature</figcaption>
+<div class="key"><span><i class="dot" style="background:var(--obs)"></i>constrained (POLDER, SPEXone)</span><span><i class="dot" style="background:var(--aer)"></i>AeroCom median</span><span><i class="dot" style="background:var(--s2)"></i>ECHAM 2010</span><span><i class="dot" style="background:var(--ham)"></i>ECHAM 2024–25</span><span><i class="dot" style="background:var(--s1)"></i>ICON 2024–25</span></div>
+<div id="sst"></div>
+<p class="note">One point per box and data set; units as in Figure @N:eff, linear scale. The pattern is what a source that weakens strongly in cold water would give. It is not proof: temperature, season and latitude vary together across six boxes.</p>
+</figure>
+<p style="margin-top:20px"><strong>What to change in a model.</strong> First choose a source function with a weaker loss over cold water. Emission calculated from observed wind and temperature supports this: the function of Grythe et al. <a href="#r2">[2]</a> agrees with the target in all 12 cases, and the ECHAM-HAM default reaches only 5 to 11 % of it (Figure @N:sf). Which function fits best depends on the largest particle counted. Then set one global factor so that the burden matches. One factor is enough for the lifetime error, because that error is a level. It is not enough for the ensembles with their present source, because theirs is also a wrong pattern.</p>
+
+<h4>Too little salt and too much extinction cancel</h4>
+<p>In the windiest boxes the HAM errors in burden and MEC offset each other, so sea-salt AOD ends up within a factor of about 1.9 of the constrained value.</p>
+<figure>
+<figcaption>Table @N:split. Median model divided by the constrained value</figcaption>
+<div class="scroll"><table class="heat" id="split"></table></div>
+<p class="note">Geometric mean over three boxes. Red is too high, blue too low; stronger colour means beyond a factor of 2. Lifetime and emission are the uncertain columns. HAM does not report water per species, so its extinction assigns water to sea salt by hygroscopicity and volume. The burden column does not depend on that choice.</p>
+</figure>
+<figure>
+<figcaption>Figure @N:attr. Where the error in sea-salt AOD comes from: wind, source function, lifetime and extinction per gram</figcaption>
+<div class="key"><span><i class="sw" style="background:var(--cW)"></i>emission: wind</span><span><i class="sw" style="background:var(--cE)"></i>emission: source function</span><span><i class="sw" style="background:var(--cT)"></i>lifetime</span><span><i class="sw" style="background:var(--cX)"></i>extinction per gram</span><span><i class="dot" style="background:var(--ink)"></i>sea-salt AOD (sum of the parts)</span></div>
+<div class="two"><div><h3>Three windiest boxes</h3><div id="st1"></div></div><div><h3>Other three boxes</h3><div id="st2"></div></div></div>
+<h4>The split of total AOD with wind and source function apart</h4>
+<p>Figure @N:fallw shows the same errors in units of AOD and adds sulfate and all other aerosol. In the windy boxes the ensembles gain 0.08 to 0.12 from too much extinction per gram and lose 0.08 to 0.10 from the source function. The wind costs less than 0.01. The net error is only 0.01 to 0.05. <strong>Most of the individual errors cancel,</strong> which is why a good AOD says little about the sea salt behind it.</p>
+<figure>
+<figcaption>Figure @N:fallw. Where the error in total AOD comes from, in units of AOD</figcaption>
+<div class="key"><span><i class="sw" style="background:var(--cW)"></i>emission: wind</span><span><i class="sw" style="background:var(--cE)"></i>emission: source function</span><span><i class="sw" style="background:var(--cT)"></i>lifetime</span><span><i class="sw" style="background:var(--cX)"></i>extinction per gram</span><span><i class="sw" style="background:var(--cS)"></i>sulfate</span><span><i class="sw" style="background:var(--kW)"></i>all other aerosol</span><span><i class="dot" style="background:var(--ink)"></i>total AOD error (sum of the parts)</span></div>
+<div class="two"><div><h3>Three windiest boxes</h3><div id="fallw0"></div></div><div><h3>Other three boxes</h3><div id="fallw1"></div></div></div>
+<p class="note">Columns above zero add AOD, below zero remove it. Mean over members and boxes. AeroCom and ECHAM 2010 are compared with POLDER (observed AOD 0.08 in both groups), the other two with SPEXone (0.10). Each part is its log error times the logarithmic mean of modelled and observed AOD, so the parts add up exactly and no cross term is left <a href="#r20">[20]</a>. The sulfate reference uses AeroCom values for extinction and lifetime, so it is less certain than the rest. GISS-OMA is left out because its AOD is several times that of any other model.</p>
+</figure>
+<p style="margin-top:20px">HAM’s dry extinction per gram (0.57–0.60 m² g⁻¹) is close to ATom’s 0.74 (0.67–0.83). The excess is therefore in the water.</p>
+<h4>Emission follows the wind from month to month, but not from box to box</h4>
+<p>Sea-spray production grows steeply with wind, so emission should follow the wind forcing (wind speed to the power 3.41). We tested this with the monthly emission of every model.</p>
+<p><strong>Within a box it holds for every model.</strong> From month to month the correlation is at least 0.70, with medians of 0.76 to 0.95. The slope is 0.8 to 0.9, close to the 1 expected from the exponent.</p>
+<p><strong>Between boxes it fails in the ensembles.</strong> Across all six boxes and twelve months the median correlation is 0.99 for AeroCom, but −0.41 for ECHAM 2010, −0.18 for ECHAM 2024–25 and 0.03 for ICON. Figure @N:wem shows why: the ensembles emit least where the wind blows hardest.</p>
+<p>Errors in the wind itself cannot explain this. ERA5, which drives the ensembles, is within 4 % of CCMP in every box and within 0.8 m s⁻¹ of the aircraft at every height (Appendix C). That changes emission by at most 22 %, against a gap of 6 to 17 times. Figure @N:attr and Figure @N:fall show this wind part next to the source function.</p>
+<figure>
+<figcaption>Figure @N:wem. Sea-salt emission against wind forcing in the six boxes (log scales)</figcaption>
+<div class="key"><span><i class="dot" style="background:var(--obs)"></i>constrained, POLDER</span><span><i class="ring" style="border-color:var(--obs)"></i>constrained, SPEXone</span><span><i class="dot" style="background:var(--aer)"></i>AeroCom median</span><span><i class="dot" style="background:var(--s2)"></i>ECHAM 2010</span><span><i class="dot" style="background:var(--ham)"></i>ECHAM 2024–25</span><span><i class="dot" style="background:var(--s1)"></i>ICON 2024–25</span></div>
+<div id="wem"></div>
+<p class="note">One point per box, in its season. The wind is CCMP, averaged as wind speed to the power 3.41. If wind alone set the emission, the points would lie on one rising line.</p>
+</figure>
+<h4>Wind cannot rank members, but it shows where the source goes wrong</h4>
+<p>The simulations are nudged, so the members see nearly the same wind (checked for ECHAM 2024–25). Across regions the wind does help. Per unit of wind forcing, the ensembles release 2–3 units in the windiest boxes and 6–16 in the others. The constrained values (14–47) and AeroCom (15–24) vary less.</p>
+<figure>
+<figcaption>Figure @N:eff. Emission per unit of wind forcing, µg m⁻² d⁻¹ per (m s⁻¹)<sup>3.41</sup> (log scale), windiest box first</figcaption>
+<div class="key"><span><i class="dot" style="background:var(--obs)"></i>constrained (POLDER, SPEXone)</span><span><i class="dot" style="background:var(--aer)"></i>AeroCom median</span><span><i class="dot" style="background:var(--s2)"></i>ECHAM 2010</span><span><i class="dot" style="background:var(--ham)"></i>ECHAM 2024–25</span><span><i class="dot" style="background:var(--s1)"></i>ICON 2024–25</span></div>
+<div id="eff"></div>
+<p class="note">The constrained values inherit the lifetime uncertainty, a factor of 1.8. The ensembles’ gap in the windiest boxes is a factor of 6 to 17.</p>
+</figure>
+<h4>Published source functions reach the constrained emission; the ECHAM-HAM default does not</h4>
+<p>This check goes the other way round. We calculate emission from observed wind (CCMP <a href="#r28">[28]</a>) and sea-surface temperature (ERA5) with twelve published source functions. No AOD and no model enters. Then we ask which results fall inside the range of burden ÷ lifetime.</p>
+<figure>
+<figcaption>Figure @N:sf. Emission from each source function divided by the constrained emission (log scale)</figcaption>
+<div class="key"><span><i class="dot" style="background:var(--v1)"></i>windy box, inside the range</span><span><i class="ring" style="border-color:var(--v1)"></i>windy box, outside</span><span><i class="dot" style="background:var(--v2)"></i>other box, inside</span><span><i class="ring" style="border-color:var(--v2)"></i>other box, outside</span><span><i class="sw" style="background:var(--band)"></i>mean 16–84 % range of burden ÷ lifetime</span></div>
+<div id="sf"></div>
+<p class="note">Six boxes, each with POLDER and SPEXone, so twelve points per function. Dry diameter up to 10 µm. “Inside” uses the range of that box, which can differ from the shaded mean. Below the source functions: medians of the models on the same scale.</p>
+</figure>
+<ul>
+<li><strong>Grythe et al. <a href="#r2">[2]</a> fits best.</strong> All 12 cases are inside, with a mean ratio of 0.98. It was fitted to measured surface concentrations, not to AOD. IFS uses it from cycle 45R1 <a href="#r13">[13]</a>.</li>
+<li><strong>Five more are inside in 8 to 10 of 12 cases</strong> and 27 to 42 % low on average: Smith and Harrison, Andreas, Gong with and without temperature, and Sofiev at its 25 °C reference.</li>
+<li><strong>The ECHAM-HAM default is never inside.</strong> Long et al. with the Sofiev temperature dependence gives 5 % of the constrained emission in the windy boxes and 11 % elsewhere. The low level comes from Long et al. and the extra loss over cold water from the temperature term.</li>
+<li><strong>The temperature dependence matters.</strong> With that of Jaeglé et al. <a href="#r23">[23]</a> the functions follow the boxes better (scatter 1.27 against 1.47 without). With that of Sofiev et al. they follow them worse (1.92).</li>
+</ul>
+<p><strong>How strong is this test?</strong> It separates functions that differ by factors, not by tens of percent, because the range itself spans a factor of 2 each way. The ranking also depends on the largest particle counted. At 20 µm Gong becomes the best and Grythe is twice too high; at 5 µm every function is low (Appendix O). The result for the ECHAM-HAM default does not change with the size limit.</p>
+<p><strong>What to try in the model.</strong> If the source is replaced and nothing else is tuned, Salter et al. <a href="#r27">[27]</a> or Smith et al. <a href="#r24">[24]</a> would bring the ensembles to 0.8 to 1.1 of the constrained emission, and Grythe et al. to 2.7 to 3.3. The reason is that the ensembles already emit 2 to 3 times more than our calculation of the ECHAM-HAM default. Only ECHAM 2024–25 is confirmed to use that scheme. So choose the function by its dependence on temperature and wind, and then set its global scale with the burden.</p>
+<h3 class="sp">O&ensp;The source functions in detail</h3>
+<p>All functions are integrated over dry diameter, up to 10 µm or their own limit. Wind enters as the full distribution of 6-hourly CCMP wind in each 1° cell, not as a monthly mean.</p>
+<figure>
+<figcaption>Table @O:sf. Source functions against the constrained emission</figcaption>
+<div class="scroll"><table id="sft" class="bt"></table></div>
+<p class="note">Inside: cases out of 12 within the 16–84 % range, for three limits of the dry diameter. Ratio: geometric mean for 10 µm. Global total: our calculation for 2010 up to 10 µm, and the published one. SST: the function depends on sea-surface temperature.</p>
+</figure>
+<p style="margin-top:20px"><strong>Our totals are lower than the published ones.</strong> For most functions we get 61 to 81 % of the total that Grythe et al. <a href="#r2">[2]</a> or the original authors report. Part of this is the wind data and the treatment of large particles; we have not traced all of it. Andreas (41 %) and Salter (35 %) differ more. If the published totals are right, the functions would lie about 1.5 times higher in Figure @N:sf. Then Gong, Sofiev and Smith and Harrison would be closest, and Grythe would be 1.5 times too high.</p>
+<p><strong>One coefficient was changed.</strong> For the third mode of Smith and Harrison and of Grythe, two papers print an amplitude of 6.8. That makes the global totals 4 to 5 times too high. With 6.8 × 10⁻³ they fall in line with the other functions, so we treat it as a misprint. We could not check it in the original paper.</p>
+<h3 class="sp">P&ensp;Supporting results</h3>
+<p>Satellites against photometers, what the AOD is made of, sea salt with sulfate, and two open points about HAM.</p>
+<h4>SPEXone reads high over ocean but not over land</h4>
+<p>Against all AERONET sites, SPEXone is almost unbiased over land (ratio 0.97) but 20 % high in its ocean retrievals. The error is mostly an offset: where AERONET measures less than 0.1, SPEXone adds 0.042. That is the range of our boxes. POLDER is within 2 % of the ships and 11 % high at coasts and islands.</p>
+<figure>
+<figcaption>Figure @P:val. Ocean retrievals against AERONET and ships, AOD at 550 nm, same day (log scales)</figcaption>
+<div class="two"><div><h3>POLDER 2010</h3><small id="v_p"></small><div id="valp"></div></div><div><h3>SPEXone 2024–25</h3><small id="v_s"></small><div id="vals"></div></div></div>
+<p class="note">The line marks perfect agreement. SPEXone is averaged within 25 km and POLDER within 100 km of the site.</p>
+</figure>
+<figure>
+<figcaption>Table @P:val. Satellites against sun photometers</figcaption>
+<div class="scroll"><table id="val"></table></div>
+<p class="note">VIIRS is compared month by month at sites with at least 8 days, the others day by day. The AE wavelengths differ slightly between instruments. AERONET level 2.0 is used where it exists and level 1.5 otherwise (20 % of the site days).</p>
+</figure>
+<h4>Each VIIRS satellite has its own bias; corrected, they agree</h4>
+<p>VIIRS gives about 650 matches per satellite with ships and islands, against 55 for SPEXone. All three satellites read too high, and not by the same amount: SNPP by 38 %, NOAA-20 by 25 % and NOAA-21 by 22 %. On the same days NOAA-21 is 15 % below SNPP and 3 % below NOAA-20, and its AE is 0.11 lower. We therefore correct each satellite on its own. In the six boxes this reduces the spread between them from 8–9 % to 4–8 %.</p>
+<figure>
+<figcaption>Table @P:vsat. VIIRS daily ocean retrievals against ships and islands</figcaption>
+<div class="scroll"><table id="vsat"></table></div>
+<p class="note">South of 5°S, June 2024 to 2025, pixels within 0.5° on the same day, AE at 550–865 nm. The row “equal weight per site” is the correction we use: five islands and the ships count the same. Two days at Amsterdam Island with a photometer AOD above 1 are left out.</p>
+</figure>
+<figure>
+<figcaption>Table @P:vpair. One VIIRS satellite against another on the same days</figcaption>
+<div class="scroll"><table id="vpair"></table></div>
+<p class="note">The last row compares two product versions of the same satellite: AOD is the same within 1 %, AE drops by 0.05. Daily SNPP data exist only in version 2.0, while the monthly box means are version 2.1.</p>
+</figure>
+<figure>
+<figcaption>Table @P:vbox. VIIRS in the six boxes: AOD before and after correction, and sea-salt burden of all four estimates, mg m⁻²</figcaption>
+<div class="scroll"><table id="vbox"></table></div>
+<p class="note">The VIIRS burden uses the share relation refitted at its own AE wavelengths. The three satellites share one algorithm, so they count as one estimate.</p>
+</figure>
+<p><strong>It works with VIIRS too.</strong> The burden is 22 to 29 mg m⁻², above the other estimates in the windy boxes and inside their range elsewhere. A third kind of satellite therefore does not rescue the ensembles; it widens their gap.</p>
+<p><strong>One island matters.</strong> At La Réunion SPEXone and all three VIIRS satellites read about twice the photometer AOD, but POLDER in 2010 did not. The cause may be the island, the photometer or the clean air there. Without this site the VIIRS excess falls to 8–21 % and that of SPEXone from 32 to 19 %, which would raise the SPEXone burden by 11 %. We keep the site, so our burden is the lower choice.</p>
+<h4>Sea salt makes most of the optical depth, sulfate comes second</h4>
+<p>In AeroCom sea salt supplies 62 to 77 % of the AOD and sulfate 14 to 19 %. Together they make 78 to 92 %. The rest is mostly organic aerosol, most of all in the South Atlantic. The ensembles give sulfate a larger role in the windy boxes, 22 to 52 %, mainly because they have more of it. The satellites, read through AE, give sea salt a smaller share than the models do: 35 to 64 %. So 0.03 to 0.07 of the observed AOD is not sea salt, against 0.02 to 0.03 in AeroCom. Either the models miss other aerosol there, or the AE relation puts the sea-salt share too low.</p>
+<figure>
+<figcaption>Figure @P:comp. What AOD at 550 nm is made of, box by box</figcaption>
+<div class="key"><span><i class="sw" style="background:var(--kS)"></i>sea salt</span><span><i class="sw" style="background:var(--k4)"></i>sulfate</span><span><i class="sw" style="background:var(--kO)"></i>organic aerosol</span><span><i class="sw" style="background:var(--kB)"></i>black carbon</span><span><i class="sw" style="background:var(--kD)"></i>dust</span><span><i class="sw" style="background:var(--kW)"></i>not separated or other</span></div>
+<div class="facets" id="comp"></div>
+<p class="note">Models: median AOD, divided by the mean share of each component. Satellites: corrected AOD, with the sea-salt share from AE; the rest cannot be separated. In the ensembles the aerosol water is shared by hygroscopicity and volume. Three AeroCom models that archive the components without water are left out.</p>
+</figure>
+<h4>Sea salt and sulfate together are a slightly better target</h4>
+<p>AE separates coarse salt from everything else, but it cannot tell sulfate from other fine particles. It does not predict the sulfate share (error 55 to 90 % of its value). The share of the <em>sum</em> of sea salt and sulfate is known within 10 to 19 %, against 13 to 29 % for sea salt alone. We therefore ran the whole chain a second time with the two as one aerosol.</p>
+<figure>
+<figcaption>Table @P:sum. Typical error when an AeroCom model is left out and plays the truth</figcaption>
+<div class="scroll"><table id="sumt" class="bt"></table></div>
+<p class="note">Root-mean-square error as a factor, 17 models; 1× is perfect. The extinction per gram of the left-out model is not known to the chain. In the last row nothing is observed.</p>
+</figure>
+<p style="margin-top:20px"><strong>The sum is better at every step, but the gain shrinks along the chain.</strong> The error falls by 10 % for AOD (95 % range 5 to 14 %), 7 % for burden (4 to 9 %) and 6 % for emission (2 to 10 %). Lifetime causes most of the emission error, and the sum does not help there. Subtracting a fixed sulfate amount afterwards gives the gain away again. For emission the plain median model has a smaller error still, but only because the truth in this test is itself an AeroCom model; it says nothing about the ensembles (Section 4).</p>
+<p><strong>The gain does not come from AE.</strong> In the three windy boxes AE does not predict the sum significantly across AeroCom (r = −0.25 to −0.41). The sum is simply a large and similar share of the AOD in most models, 78 to 92 % on average. So it uses less information from the satellite than sea salt alone, and the split of the mass into salt and sulfate has to come from elsewhere; we take the 13 % sulfate that ATom measured.</p>
+<p>Sulfate is only 1 to 3 % of the emitted and deposited mass. The emission from the sum is therefore almost the sea-salt emission, and it can be compared with a sea-salt scheme directly.</p>
+<p style="margin-top:20px"><strong>What we use.</strong> The sum for AOD, sea salt alone for the burden, and both for emission. The error split and the source-function check below use sea salt alone. The two emission estimates agree within 15 % in most cases. The sum gives up to 1.5 times more for SPEXone in the Pacific and Indian sectors, which widens the gap of the ensembles.</p>
+<h4>HAM itself can hold enough sea salt</h4>
+<p>AeroCom includes a standard ECHAM6.3-HAM2.3 run for the same year as the 2010 ensemble. It carries 5 to 7 times more sea salt than the ensemble median in the windiest boxes, yet its AOD is only 1.5 to 1.7 times higher.</p>
+<figure>
+<figcaption>Table @P:two. One model family in two configurations, 2010</figcaption>
+<div class="scroll"><table id="two"></table></div>
+<p class="note">The ECHAM 2024–25 namelists select the Long et al. <a href="#r8">[8]</a> source. In HAM2.3 it is the default and includes the temperature dependence of Sofiev et al. <a href="#r9">[9]</a>, <a href="#r10">[10]</a>. The AeroCom run emits about four times more sea salt worldwide (5,900 against 1,500 Tg per year), which suggests an older source. We have not confirmed which one it used.</p>
+</figure>
+<h4>The open question about aerosol water</h4>
+<p>Water makes up most of the light extinction of sea salt, but HAM does not say which water belongs to which species. It writes one water AOD for all aerosol together. To compare with ATom we must hand out that water, and we give each species a share by its volume and hygroscopicity. In the windy boxes this gives HAM 4 to 9 times the extinction per gram that ATom measured. There are two explanations:</p>
+<ul><li><strong>The model really holds too much water.</strong> Its particles would then be too small or grow too much, which is an error in HAM.</li><li><strong>We hand sea salt water that belongs to sulfate.</strong> The gap would then come from our bookkeeping, and the model’s sea-salt AOD would be lower than shown here.</li></ul>
+<p>One output decides it: AOD and water <em>per size mode</em>. Sea salt dominates the coarse mode, so water found there is sea-salt water. The raw ECHAM files hold these fields. The burden result does not depend on the answer.</p>
 
 <h2 id="refs">References</h2>
 <ol class="refs">
@@ -552,14 +760,32 @@ ul{padding-left:20px;max-width:44em}li{margin-bottom:9px}
 <li id="r10">Tegen et al. (2019), The global aerosol–climate model ECHAM6.3–HAM2.3 – Part 1: Aerosol evaluation, <i>Geosci. Model Dev.</i> 12, 1643–1677. <a href="https://gmd.copernicus.org/articles/12/1643/2019/">link</a></li>
 <li id="r11">Zhong et al. (2023), Threefold reduction of modeled uncertainty in direct radiative effects over biomass burning regions by constraining absorbing aerosols, <i>Sci. Adv.</i> 9, eadi3568. <a href="https://doi.org/10.1126/sciadv.adi3568">doi</a></li>
 <li id="r12">Regayre et al. (2020), The value of remote marine aerosol measurements for constraining radiative forcing uncertainty, <i>Atmos. Chem. Phys.</i> 20, 10063–10072. <a href="https://acp.copernicus.org/articles/20/10063/2020/">link</a></li>
+<li id="r13">Rémy et al. (2019), Description and evaluation of the tropospheric aerosol scheme in the European Centre for Medium-Range Weather Forecasts (ECMWF) Integrated Forecasting System (IFS-AER, cycle 45R1), <i>Geosci. Model Dev.</i> 12, 4627–4659. <a href="https://gmd.copernicus.org/articles/12/4627/2019/">link</a></li>
+<li id="r14">Petters and Kreidenweis (2007), A single parameter representation of hygroscopic growth and cloud condensation nucleus activity, <i>Atmos. Chem. Phys.</i> 7, 1961–1971. <a href="https://acp.copernicus.org/articles/7/1961/2007/">link</a></li>
+<li id="r15">Zieger et al. (2017), Revising the hygroscopicity of inorganic sea salt particles, <i>Nat. Commun.</i> 8, 15883. <a href="https://www.nature.com/articles/ncomms15883">link</a></li>
+<li id="r16">Tokaya and Segers (2024), CAMEO Deliverable D1.6: Delivery and report on Observation-Operator-Post-Processor (OOPP), V1.0, CAMEO project, Table 2 and Table 3. <a href="https://www.cameo-project.eu/sites/default/files/2024-08/CAMEO-D1-6-V1.0.pdf">pdf</a></li>
+<li id="r17">Tang et al. (1997), Thermodynamic and optical properties of sea salt aerosols, <i>J. Geophys. Res.</i> 102, 23269–23275. <a href="https://doi.org/10.1029/97JD01806">doi</a></li>
+<li id="r18">Croft et al. (2009), Aerosol size-dependent below-cloud scavenging by rain and snow in the ECHAM5-HAM, <i>Atmos. Chem. Phys.</i> 9, 4653–4675. <a href="https://doi.org/10.5194/acp-9-4653-2009">doi</a></li>
+<li id="r19">Croft et al. (2010), Influences of in-cloud aerosol scavenging parameterizations on aerosol concentrations and wet deposition in ECHAM5-HAM, <i>Atmos. Chem. Phys.</i> 10, 1511–1543. <a href="https://doi.org/10.5194/acp-10-1511-2010">doi</a></li>
+<li id="r20">Ang (2005), The LMDI approach to decomposition analysis: a practical guide, <i>Energy Policy</i> 33, 867–871. <a href="https://doi.org/10.1016/j.enpol.2003.10.010">doi</a></li>
+<li id="r21">Monahan et al. (1986), A model of marine aerosol generation via whitecaps and wave disruption, in <i>Oceanic Whitecaps</i>, 167–174, Reidel. Formula as given in <a href="#r2">[2]</a></li>
+<li id="r22">Gong (2003), A parameterization of sea-salt aerosol source function for sub- and super-micron particles, <i>Global Biogeochem. Cycles</i> 17, 1097. <a href="https://doi.org/10.1029/2003GB002079">doi</a></li>
+<li id="r23">Jaeglé et al. (2011), Global distribution of sea salt aerosols: new constraints from in situ and remote sensing observations, <i>Atmos. Chem. Phys.</i> 11, 3137–3157. <a href="https://doi.org/10.5194/acp-11-3137-2011">doi</a></li>
+<li id="r24">Smith et al. (1993), Marine aerosol concentrations and estimated fluxes over the sea, <i>Q. J. R. Meteorol. Soc.</i> 119, 809–824. Formula as given in <a href="#r2">[2]</a></li>
+<li id="r25">Smith and Harrison (1998), The sea spray generation function, <i>J. Aerosol Sci.</i> 29, S189–S190. Formula as given in <a href="#r2">[2]</a></li>
+<li id="r26">Andreas (1998), A new sea spray generation function for wind speeds up to 32 m s⁻¹, <i>J. Phys. Oceanogr.</i> 28, 2175–2184. Formula as given in <a href="#r2">[2]</a></li>
+<li id="r27">Salter et al. (2015), An empirically derived inorganic sea spray source function incorporating sea surface temperature, <i>Atmos. Chem. Phys.</i> 15, 11047–11066. <a href="https://doi.org/10.5194/acp-15-11047-2015">doi</a></li>
+<li id="r28">Mears et al. (2022), Improving the accuracy of the Cross-Calibrated Multi-Platform (CCMP) ocean vector winds, <i>Remote Sens.</i> 14, 4230. <a href="https://doi.org/10.3390/rs14174230">doi</a></li>
 </ol>
 <details><summary>Burden values behind Figure @burden</summary><div class="scroll"><table id="tab"></table></div></details>
-<p class="note" style="margin-top:28px">Analysis updated 16 December 2026.</p>
+<p class="note" style="margin-top:28px">Analysis updated 17 December 2026.</p>
 </main>
 <div id="tip" role="status"></div>
 <script>
 const D=/*DATA*/null;
-const $=s=>document.querySelector(s),f1=v=>v>=10?v.toFixed(0):v.toFixed(1),f2=v=>v.toFixed(2);
+// two pages share this script: a missing element is replaced by a detached one
+const NIL=document.createElement('div').appendChild(document.createElement('div'));Object.defineProperty(NIL,'clientWidth',{value:600});Object.defineProperty(NIL.parentElement,'clientWidth',{value:600});
+const $=s=>document.querySelector(s)||NIL,f1=v=>v>=10?v.toFixed(0):v.toFixed(1),f2=v=>v.toFixed(2);
 const tip=$('#tip');
 function show(t,x,y){tip.textContent=t;tip.style.opacity=1;const w=tip.offsetWidth;tip.style.left=Math.max(8,Math.min(x+12,innerWidth-w-8))+'px';tip.style.top=(y>90?y-tip.offsetHeight-12:y+16)+'px'}
 addEventListener('pointerover',e=>{const t=e.target.dataset?.t;if(t)show(t,e.clientX,e.clientY);else tip.style.opacity=0});
@@ -582,7 +808,7 @@ function plot(el,rows,o){
   for(const m of r.marks)s+=`<circle class="hit" cx="${x(m.v)}" cy="${y+(m.dy||0)}" r="11" ${m.r<5?'':'tabindex="0"'} data-t="${esc(m.t)}"/>`;
  });
  el.innerHTML=s+'</svg>'}
-const O='var(--obs)',M='var(--ham)',A='var(--aer)';
+const O='var(--obs)',M='var(--ham)',A='var(--aer)',MC=n=>/2010/.test(n)?'var(--s2)':/ICON/.test(n)?'var(--s1)':/ECHAM/.test(n)?M:A;
 $('#burden').innerHTML=D.boxes.map((b,i)=>`<div><h3>${b.name}</h3><small>${b.sub}</small><div id="b${i}"></div></div>`).join('');
 // xy scatter: series {x,y,c,r,o,t(i)}, lines [m,b,c,x0,x1]
 function xy(el,S,o){const W=el.clientWidth,H=o.h,L=58,B=40,T=8,R=10,g=(v,a,b,log)=>log?Math.log(v/a)/Math.log(b/a):(v-a)/(b-a),
@@ -614,16 +840,16 @@ function draw(){
  map($('#map'));
  const q=D.share;xy($('#share'),[{x:q.atom[0],y:q.atom[1],c:O,r:4,o:.6,t:i=>`ATom profile: AE ${f2(q.atom[0][i])}, share ${f2(q.atom[1][i])}`},{x:q.mod[0],y:q.mod[1],c:A,r:5.5,o:1,t:i=>`${q.name[i]}: AE ${f2(q.mod[0][i])}, share ${f2(q.mod[1][i])}`}],{h:360,x:[-.3,2],y:[0,1],xt:[0,.5,1,1.5,2],yt:[0,.2,.4,.6,.8,1],xl:'Ångström exponent, 550–870 nm',yl:'Sea-salt share of AOD',lines:[[...q.fit[0],O,-.2,1.55],[...q.fit[1],A,0,.95]],aria:'Sea-salt share against Ångström exponent'});
  D.boxes.forEach((b,i)=>{const mk=(a,c)=>({label:a[0],marks:[{v:a[1],lo:a[2],hi:a[3],c,t:`${a[0]}: ${f1(a[1])} mg m⁻² (16–84 %: ${f1(a[2])}–${f1(a[3])})`}]});
-  plot($('#b'+i),[...b.obs.map(a=>mk(a,O)),...b.mod.map(a=>mk(a,a[0]=='AeroCom'?A:M))],{left:112,row:23,min:1.2,max:70,ticks:[2,5,10,20,50],band:b.band,aria:`Sea-salt burden, ${b.name}`})});
+  plot($('#b'+i),[...b.obs.map(a=>mk(a,O)),...b.mod.map(a=>mk(a,MC(a[0])))],{left:112,row:23,min:1.2,max:70,ticks:[2,5,10,20,50],band:b.band,aria:`Sea-salt burden, ${b.name}`})});
  plot($('#ratio'),D.boxes.map(b=>({label:b.name,sub:b.sub,link:b.ratio,marks:[{v:b.ratio[0],c:O,ring:1,t:`As delivered: ${f2(b.ratio[0])}×`},{v:b.ratio[1],c:O,t:`Corrected: ${f2(b.ratio[1])}×`}]})),{left:215,row:42,min:.7,max:3,ticks:[.75,1,1.5,2,3],suf:'×',ref:1,aria:'SPEXone to POLDER burden ratio before and after correction'});
  const HN=['ECHAM 2010','ECHAM 2024–25','ICON 2024–25'];
- plot($('#eff'),[...D.boxes].sort((a,b)=>b.u-a.u).map(b=>({label:b.name,sub:b.sub,link:b.eff,marks:[{v:b.eff[0],c:O,t:`Constrained, POLDER: ${f1(b.eff[0])}`},{v:b.eff[1],c:O,t:`Constrained, SPEXone: ${f1(b.eff[1])}`},{v:b.effm[0],c:A,t:`AeroCom median: ${f1(b.effm[0])}`},...HN.map((n,k)=>({v:b.effm[k+1],c:M,t:`${n} median: ${f1(b.effm[k+1])}`}))]})),{left:215,row:42,min:1.3,max:60,ticks:[2,5,10,20,50],aria:'Emission per unit wind forcing by box'});
+ plot($('#eff'),[...D.boxes].sort((a,b)=>b.u-a.u).map(b=>({label:b.name,sub:b.sub,link:b.eff,marks:[{v:b.eff[0],c:O,t:`Constrained, POLDER: ${f1(b.eff[0])}`},{v:b.eff[1],c:O,t:`Constrained, SPEXone: ${f1(b.eff[1])}`},{v:b.effm[0],c:A,t:`AeroCom median: ${f1(b.effm[0])}`},...HN.map((n,k)=>({v:b.effm[k+1],c:MC(n),t:`${n} median: ${f1(b.effm[k+1])}`}))]})),{left:215,row:42,min:1.3,max:60,ticks:[2,5,10,20,50],aria:'Emission per unit wind forcing by box'});
  plot($('#mec'),D.mec.map(m=>({label:m.name,sub:m.n+' profiles',marks:[...m.m.map(v=>({v,c:A,r:4,o:.65,dy:9,t:`AeroCom model: ${f2(v)} m² g⁻¹`})),{v:m.v[0],lo:m.v[1],hi:m.v[2],c:O,dy:-9,ob:1,t:`ATom: ${f2(m.v[0])} m² g⁻¹ (95 %: ${f2(m.v[1])}–${f2(m.v[2])})`}]})),{left:215,row:50,min:.3,max:14,ticks:[.5,1,2,5,10],up:20,aria:'Extinction per gram in four flight corridors'});
  const K=D.chk,pf=v=>v.toFixed(0)+' %';
  plot($('#same'),K.same.map((r,i)=>{const b=D.boxes.find(b=>b.name==r[0]);return{label:r[0],sub:r[3]+' models',marks:[{v:Math.sqrt(r[1]*r[2]),lo:r[1],hi:r[2],c:'var(--ink2)',ob:1,w:5,r:.1,dy:-8,t:`Models with AOD within 20 %: ${f1(r[1])}–${f1(r[2])} mg m⁻²`},{v:Math.sqrt(b.band[0]*b.band[1]),lo:b.band[0],hi:b.band[1],c:O,ob:1,w:5,r:.1,dy:8,t:`Constrained: ${f1(b.band[0])}–${f1(b.band[1])} mg m⁻²`}]}}),{left:215,row:46,min:.9,max:45,ticks:[1,2,5,10,20,40],up:18,aria:'Burden range of models with matching AOD'});
- xy($('#sst'),K.sst.map(q=>({x:q[2],y:q[3],c:{o:O,a:A,h:M}[q[1]],r:5.5,o:.9,t:i=>`${q[0]}, ${q[4][i]}: ${f1(q[3][i])} at ${q[2][i].toFixed(0)} °C`})),{h:340,x:[3,29],y:[0,52],xt:[5,10,15,20,25],yt:[0,10,20,30,40,50],xl:'Sea-surface temperature, °C',yl:'Emission per unit of wind forcing',aria:'Emission per unit wind forcing against sea-surface temperature'});
+ xy($('#sst'),K.sst.map(q=>({x:q[2],y:q[3],c:q[1]=='o'?O:MC(q[0]),r:5.5,o:.9,t:i=>`${q[0]}, ${q[4][i]}: ${f1(q[3][i])} at ${q[2][i].toFixed(0)} °C`})),{h:340,x:[3,29],y:[0,52],xt:[5,10,15,20,25],yt:[0,10,20,30,40,50],xl:'Sea-surface temperature, °C',yl:'Emission per unit of wind forcing',aria:'Emission per unit wind forcing against sea-surface temperature'});
  plot($('#choice'),K.choice.map(r=>({label:r[0],marks:[{v:r[1],lo:r[2],hi:r[3],c:O,t:`${r[0]}: ${f2(r[1])}× (boxes ${f2(r[2])}–${f2(r[3])}×)`}]})),{left:245,row:32,min:.5,max:2.7,ticks:[.6,.8,1,1.25,1.5,2],suf:'×',ref:1,aria:'Burden under alternative choices'});
- plot($('#perfect'),K.perfect.map(r=>({label:r[0],marks:[{v:r[1],c:A,r:6,t:`AeroCom: ${f2(r[1])}×`},{v:r[2],c:M,r:6,t:`ECHAM 2024–25: ${f2(r[2])}×`}]})),{left:215,row:38,min:1,max:3.4,ticks:[1,1.25,1.5,2,2.5,3],suf:'×',aria:'Perfect-model test'});
+ plot($('#perfect'),K.perfect.map(r=>({label:r[0],marks:[{v:r[1],c:A,r:6,t:`AeroCom: ${f2(r[1])}×`}/* [2026-12-18, old: ensemble member as truth] ,{v:r[2],c:M,r:6,t:`ECHAM 2024–25: ${f2(r[2])}×`} */]})),{left:215,row:38,min:1,max:2,ticks:[1,1.25,1.5,2],suf:'×',aria:'Perfect-model test'});
  plot($('#held'),K.held.map(r=>({label:r[0],sub:r[1],marks:[{v:r[2],c:M,ring:1,r:6,t:`Other members: ${f2(r[2])}×`},{v:r[3],c:M,r:6,t:`36 matching members: ${f2(r[3])}× (total AOD ${f1(r[4])}×)`}]})),{left:215,row:42,min:.12,max:5.5,ticks:[.2,.5,1,2,5],suf:'×',ref:1,aria:'Burden ratio in boxes used and not used'});
  for(const [k,el] of [['p','#monp'],['s','#mons']]){const q=K.months[k];xy($(el),[{x:q.x,y:q.y,c:O,r:4.5,o:.75,t:i=>`${q.name[i]}: predicted ${q.y[i].toFixed(3)}, observed ${q.x[i].toFixed(3)}`}],{h:300,log:1,x:[.017,.15],y:[.017,.15],xt:[.02,.05,.1],yt:[.02,.05,.1],xl:'Observed',yl:'Predicted',lines:[[1,0,'var(--ink2)',.018,.145]],aria:'Predicted against observed sea-salt AOD'});$('#m_'+k).textContent=`n = ${q.n}, r = ${f2(q.pred_tau[1])}, typical error ${f2(q.pred_tau[0])}×`}
  {const a=K.months.p,b=K.months.s,m=v=>f2(v).replace('-','−');$('#m_n').textContent=`The line marks perfect agreement; typical error is the root-mean-square log error as a factor. For comparison, the AeroCom median gives ${f2(a.aer[0])}× and ${f2(b.aer[0])}×. The ECHAM medians give ${f2(a.ppe[0])}× and ${f2(b.ppe[0])}× with negative correlation (${m(a.ppe[1])} and ${m(b.ppe[1])}): they put most sea salt where the observations have least.`}
@@ -645,7 +871,7 @@ function lines(el,S,o){const W=el.clientWidth,H=o.h,L=o.left||48,B=40,T=8,R=12,g
  for(const a of o.txt||[])s+=`<text class="v" x="${PX(a[0])}" y="${PY(a[1])}" style="font-weight:600">${a[2]}</text>`;
  el.innerHTML=s+'</svg>'}
 // stacked bars of ln errors: rows [label,[emission,lifetime,MEC]]
-function stack(el,rows,o){const W=el.clientWidth,L=o.left,R=14,h=o.row,H=6+rows.length*h,a=o.lim,x=v=>L+(v+a[0])/(a[0]+a[1])*(W-L-R),N=['Emission','Lifetime','Extinction per gram'],C=[S1,S2,S3],fx=v=>{const e=Math.exp(v);return e<1?f2(e)+'×':e.toFixed(1)+'×'};
+function stack(el,rows,o){const W=el.clientWidth,L=o.left,R=14,h=o.row,H=6+rows.length*h,a=o.lim,x=v=>L+(v+a[0])/(a[0]+a[1])*(W-L-R),N=['Emission','Lifetime','Extinction per gram'],C=['var(--cE)','var(--cT)','var(--cX)'],fx=v=>{const e=Math.exp(v);return e<1?f2(e)+'×':e.toFixed(1)+'×'};
  let s=`<svg viewBox="0 0 ${W} ${H+24}" height="${H+24}" role="img" aria-label="${esc(o.aria)}">`;
  for(const t of o.ticks){const u=Math.log(t);s+=`<line x1="${x(u)}" x2="${x(u)}" y1="6" y2="${H}" stroke="${t==1?'var(--ink2)':'var(--grid)'}"/><text x="${x(u)}" y="${H+18}" text-anchor="middle">${t<.1?t.toFixed(2):t<1?t.toFixed(1):t}×</text>`}
  rows.forEach((r,i)=>{const y=6+h*i+h*.18,b=h*.64;let p=0,n=0;s+=`<text class="v" x="0" y="${y+b/2+4.5}">${r[0]}</text>`;
@@ -663,32 +889,44 @@ function flow(el){const W=1000,H=452,b=(x,y,w,h,t,sub,k)=>{const st={o:'fill="va
  a('M382 142V172H252V311H273')+`<text class="v" x="300" y="165">same AE</text>`+[117,233,323,415].map(y=>a(`M765 ${y}H848`,y==117?'compare':'',806,y-8)).join('')+'</svg>'}
 function tracks(el){const N=['ATom-1, Jul–Aug 2016','ATom-2, Jan–Feb 2017','ATom-3, Sep–Oct 2017','ATom-4, Apr–May 2018'];el.innerHTML=N.map((n,k)=>`<div><h3>${n} <span style="font-weight:400;color:var(--ink2)">(${X.atom.n[k]} profiles)</span></h3><div></div></div>`).join('');
  [...el.children].forEach((d,k)=>{const e=d.lastChild,W=e.clientWidth,q=W/360,H=84*q,P=r=>'M'+r.map(p=>((p[0]-20)*q).toFixed(1)+' '+((12-p[1])*q).toFixed(1)).join('L')+'Z';e.innerHTML=`<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Profiles of ${n=N[k]}" style="overflow:hidden"><path d="${D.map.land.map(P).join('')}" fill="var(--grid)"/>`+X.atom.tracks.filter(t=>t[2]==k+1&&t[1]<12).map(t=>`<circle cx="${(t[0]-20)*q}" cy="${(12-t[1])*q}" r="3" fill="var(--obs)" stroke="var(--surface)" stroke-width=".6"/>`).join('')+'</svg>'});var n}
-function drawOsse(){const Z=X.osd,FN=['AeroCom','ECHAM 2024–25','ICON 2024–25'],FC=[A,M,S1],DY=[-11,0,11],fx=v=>f2(v)+'×',q=Z.ae440,mi=v=>String(v).replace('-','−');
+function drawOsse(){const Z=X.osd,/* [2026-12-18, old: members as truth] FN=['AeroCom','ECHAM 2024–25','ICON 2024–25'],DY=[-11,0,11] */FN=['AeroCom'],FC=[A,M,S1],DY=[0],fx=v=>f2(v)+'×',q=Z.ae440,mi=v=>String(v).replace('-','−');
  xy($('#share440'),[{x:q.atom[0],y:q.atom[1],c:O,r:4,o:.6,t:i=>`ATom profile: AE ${mi(f2(q.atom[0][i]))}, share ${f2(q.atom[1][i])}`},{x:q.mod[0],y:q.mod[1],c:A,r:4.5,o:.9,t:i=>`${q.name[i]}, ${q.reg[i]}: AE ${mi(f2(q.mod[0][i]))}, share ${f2(q.mod[1][i])}`}],{h:360,x:[-.3,2],y:[0,1],xt:[0,.5,1,1.5,2],yt:[0,.2,.4,.6,.8,1],xl:'Ångström exponent, 440–550 nm',yl:'Sea-salt share of AOD',lines:[[q.fit.ATom[0],q.fit.ATom[1],O,-.05,1.9],[q.fit.AeroCom[0],q.fit.AeroCom[1],A,0,1.2]],aria:'Sea-salt share against Ångström exponent at 440–550 nm'});
- const bx=(el,v,o)=>plot($(el),Z.box[v].map(r=>({label:r[0],marks:FN.map((n,k)=>({v:r[k+1][0],lo:r[k+1][1],hi:r[k+1][2],c:FC[k],dy:DY[k],t:`${n} as truth: ${fx(r[k+1][0])} (16–84 %: ${f2(r[k+1][1])}–${fx(r[k+1][2])})`}))})),{left:215,row:50,suf:'×',ref:1,up:22,...o});
- bx('#obox','B',{min:.22,max:5,ticks:[.25,.5,1,2,4],aria:'Estimated over true burden by box'});bx('#oemi','E',{min:.22,max:8,ticks:[.25,.5,1,2,4,8],aria:'Estimated over true emission by box'});
+ const bx=(el,v,o)=>plot($(el),Z.box[v].map(r=>({label:r[0],marks:FN.map((n,k)=>({v:r[k+1][0],lo:r[k+1][1],hi:r[k+1][2],c:FC[k],dy:DY[k],t:`${n} as truth: ${fx(r[k+1][0])} (16–84 %: ${f2(r[k+1][1])}–${fx(r[k+1][2])})`}))})),{left:215,row:34,suf:'×',ref:1,up:22,...o});
+ bx('#obox','B',{min:.4,max:3,ticks:[.5,1,2],aria:'Estimated over true burden by box'});bx('#oemi','E',{min:.22,max:5,ticks:[.25,.5,1,2,4],aria:'Estimated over true emission by box'});
  plot($('#omod'),Z.model.map(r=>({label:r[0],link:[r[1],r[2]],marks:[{v:r[2],c:O,ring:1,t:`${r[0]}, other boxes: ${fx(r[2])}`},{v:r[1],c:O,t:`${r[0]}, windiest boxes: ${fx(r[1])}`}]})),{left:170,row:27,min:1,max:2.7,ticks:[1,1.25,1.5,2,2.5],suf:'×',aria:'Burden error for each AeroCom model as truth'});
- [['#ogb',1,6,[1,1.5,2,3,5]],['#oge',2,11.5,[1,2,3,5,10]]].forEach(([el,j,mx,tk])=>plot($(el),Z.gain.map(r=>({label:r[0],marks:FN.map((n,k)=>({v:r[j][k],c:FC[k],dy:[-5,0,5][k],t:`${r[0]}, ${n} as truth: ${fx(r[j][k])}`}))})),{left:250,row:34,min:1,max:mx,ticks:tk,suf:'×',aria:'Error when inputs are perfect'}));
+ [['#ogb',1,3,[1,1.5,2,2.5,3]],['#oge',2,3,[1,1.5,2,2.5,3]]].forEach(([el,j,mx,tk])=>plot($(el),Z.gain.map(r=>({label:r[0],marks:FN.map((n,k)=>({v:r[j][k],c:FC[k],dy:[0][k],t:`${r[0]}, ${n} as truth: ${fx(r[j][k])}`}))})),{left:250,row:24,min:1,max:mx,ticks:tk,suf:'×',aria:'Error when inputs are perfect'}));
  const CN=['Emission and lifetime','Emission and extinction per gram','Lifetime and extinction per gram'];
  {const el=$('#corr'),W=el.clientWidth,st=W<=520,L=st?14:250,h=st?52:38,H=6+3*h,x=v=>L+(v+1)/2*(W-L-18);let s=`<svg viewBox="0 0 ${W} ${H+24}" height="${H+24}" role="img" aria-label="Correlation between log errors">`;
  for(const t of [-1,-.5,0,.5,1])s+=`<line x1="${x(t)}" x2="${x(t)}" y1="6" y2="${H}" stroke="${t?'var(--grid)':'var(--ink2)'}"/><text x="${x(t)}" y="${H+18}" text-anchor="middle">${mi(t)}</text>`;
- CN.forEach((n,j)=>{const y=6+h*(j+.5)+(st?12:0);s+=`<text class="v" x="0" y="${st?y-16:y+4}">${n}</text>`;Z.linear.forEach((r,k)=>{s+=`<circle cx="${x(r[9+j])}" cy="${y+[-6,-2,2,6][k]}" r="6" fill="${[A,M,M,S1][k]}" stroke="var(--surface)" stroke-width="1.5" tabindex="0" data-t="${esc(r[0]+': '+mi(f2(r[9+j])))}"/>`})});el.innerHTML=s+'</svg>'}}
+ CN.forEach((n,j)=>{const y=6+h*(j+.5)+(st?12:0);s+=`<text class="v" x="0" y="${st?y-16:y+4}">${n}</text>`;Z.linear.forEach((r,k)=>{s+=`<circle cx="${x(r[9+j])}" cy="${y+[-6,-2,2,6][k]}" r="6" fill="${[A,S2,M,S1][k]}" stroke="var(--surface)" stroke-width="1.5" tabindex="0" data-t="${esc(r[0]+': '+mi(f2(r[9+j])))}"/>`})});el.innerHTML=s+'</svg>'}}
 // [2026-12-16] general panel: S = [{k:'dots'|'pts'|'line'|'band',x,y,y2,c,r,o,t,dash}]
+// stacked columns. rows [label,[parts],dot]; o: names, col, ln (parts are ln factors), lim, ticks, h, rot, dn (name of the dot)
+function cols(el,rows,o){const W=el.clientWidth,L=46,R=6,T=8,B=o.rot||24,H=o.h+B,a=o.lim,y=v=>T+(a[1]-v)/(a[1]-a[0])*(H-B-T),bw=(W-L-R)/rows.length,fx=v=>{if(o.fx)return o.fx(v);if(!o.ln)return f2(v)+' per day';const e=Math.exp(v);return e<1?f2(e)+'×':e.toFixed(1)+'×'};
+ let s=`<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${esc(o.aria)}">`;
+ for(const t of o.ticks){const u=o.ln?Math.log(t):t;s+=`<line x1="${L}" x2="${W-R}" y1="${y(u)}" y2="${y(u)}" stroke="${t==(o.ln?1:0)?'var(--ink2)':'var(--grid)'}"/><text x="${L-6}" y="${y(u)+4}" text-anchor="end">${t}${o.ln?'×':''}</text>`}
+ if(o.yl)s+=`<text transform="translate(11 ${(H-B)/2}) rotate(-90)" text-anchor="middle">${o.yl}</text>`;
+ rows.forEach((r,i)=>{const x=L+bw*(i+.12),w=bw*.76,c=x+w/2;let p=0,n=0;
+  r[1].forEach((v,k)=>{const b0=v>0?p:n,b1=b0+v;v>0?p=b1:n=b1;const t=Math.max(T,Math.min(y(b0),y(b1))),q=Math.min(H-B,Math.max(y(b0),y(b1)));s+=`<rect x="${x}" y="${t+(v>0?1:0)}" width="${w}" height="${Math.max(0,q-t-1)}" fill="${o.col[k]}" data-t="${esc(r[0]+', '+o.names[k]+': '+fx(v))}"/>`});
+  const d=r[2]??r[1].reduce((q,v)=>q+v,0);s+=`<circle cx="${c}" cy="${y(d)}" r="${Math.min(5,w/3)}" fill="${INK}" stroke="var(--surface)" stroke-width="1.5" data-t="${esc(r[0]+', '+o.dn+': '+fx(d))}"/>`;
+  s+=o.rot?`<text class="v" transform="translate(${c+4} ${H-B+8}) rotate(-90)" text-anchor="end" style="font-size:12px">${r[0]}</text>`:`<text class="v" x="${c}" y="${H-6}" text-anchor="middle" style="font-size:12px">${bw<72?r[0].replace('ECHAM 2010','EC 10').replace('ECHAM 24–25','EC 24').replace('ICON 24–25','ICON'):r[0]}</text>`});
+ el.innerHTML=s+'</svg>'}
 const mn=v=>String(v).replace('-','−');
 function pan(el,S,o){const W=el.clientWidth,H=o.h||240,L=o.left||54,B=38,T=8,R=10,g=(v,a,l)=>l?Math.log(v/a[0])/Math.log(a[1]/a[0]):(v-a[0])/(a[1]-a[0]),X=v=>L+g(v,o.x,o.xlog)*(W-L-R),Y=v=>H-B-g(v,o.y,o.ylog)*(H-B-T);
  const id='c'+Math.random().toString(36).slice(2),ok=(a,b)=>a!=null&&b!=null&&(!o.xlog||a>0)&&(!o.ylog||b>0)&&a>=o.x[0]&&a<=o.x[1]&&b>=o.y[0]&&b<=o.y[1];
  let s=`<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${esc(o.aria)}"><clipPath id="${id}"><rect x="${L}" y="${T}" width="${W-L-R}" height="${H-B-T}"/></clipPath>`;
- for(const t of o.yt)s+=`<line x1="${L}" x2="${W-R}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--grid)"/><text x="${L-6}" y="${Y(t)+4}" text-anchor="end">${mn(t)}</text>`;
+ for(const t of o.yt)s+=`<line x1="${L}" x2="${W-R}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--grid)"/><text x="${L-6}" y="${Y(t)+4}" text-anchor="end">${o.yn?o.yn[o.yt.indexOf(t)]:mn(t)}</text>`;
  o.xt.forEach((t,i)=>{s+=`<text x="${X(t)}" y="${H-B+16}" text-anchor="middle">${o.xn?o.xn[i]:mn(t)}</text>`});
  s+=`<text x="${(L+W-R)/2}" y="${H-3}" text-anchor="middle">${o.xl}</text><text transform="translate(11 ${(H-B)/2+4}) rotate(-90)" text-anchor="middle">${o.yl}</text><g clip-path="url(#${id})">`;
  const seg=(x,y)=>{let d='',m=1;x.forEach((v,i)=>{if(y[i]==null){m=1;return}d+=(m?'M':'L')+X(v).toFixed(1)+' '+Y(y[i]).toFixed(1);m=0});return d};
  for(const q of S){
+  if(q.k=='den')q.p.forEach((lev,j)=>lev.forEach(r=>{s+=`<path d="${'M'+r.map(p=>X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('L')}Z" fill="${q.c}" fill-opacity="${[.13,.16,.2][j]}" stroke="${q.c}" stroke-width="1"/>`}));
   if(q.k=='hb')s+=`<rect x="${L}" width="${W-L-R}" y="${Y(q.y[1])}" height="${Y(q.y[0])-Y(q.y[1])}" fill="${q.c}" opacity="${q.o||.25}"/>`;
   if(q.k=='vl')s+=`<line x1="${X(q.x)}" x2="${X(q.x)}" y1="${T}" y2="${H-B}" stroke="${q.c}" stroke-width="2" stroke-dasharray="${q.dash||''}"/>`;
   if(q.k=='hl')s+=`<line x1="${L}" x2="${W-R}" y1="${Y(q.y)}" y2="${Y(q.y)}" stroke="${q.c}" stroke-width="2" stroke-dasharray="${q.dash||''}"/>`;
   if(q.k=='dots')s+=`<path d="${q.x.map((v,i)=>ok(v,q.y[i])?`M${X(v).toFixed(1)} ${Y(q.y[i]).toFixed(1)}h0`:'').join('')}" stroke="${q.c}" stroke-width="${q.r||4}" stroke-linecap="round" opacity="${q.o||.45}"/>`;
   if(q.k=='line')s+=`<path d="${seg(q.x,q.y)}" fill="none" stroke="${q.c}" stroke-width="${q.w||2}" stroke-dasharray="${q.dash||''}" opacity="${q.o||1}"/>`;
   if(q.k=='band')s+=`<path d="${'M'+q.x.map((v,i)=>X(v)+' '+Y(q.y[i])).join('L')+'L'+[...q.x].reverse().map((v,i)=>X(v)+' '+Y(q.y2[q.x.length-1-i])).join('L')+'Z'}" fill="${q.c}" opacity=".18"/>`;
+  if(q.k=='poly')s+=`<path d="${'M'+q.x.map((v,i)=>X(v)+' '+Y(q.y[i])).join('L')+'L'+[...q.x2].reverse().map((v,i)=>X(v)+' '+Y(q.y[q.x2.length-1-i])).join('L')+'Z'}" fill="${q.c}" opacity=".22"/>`;
   if(q.k=='pts')q.x.forEach((v,i)=>{if(ok(v,q.y[i]))s+=`<circle cx="${X(v)}" cy="${Y(q.y[i])}" r="${q.r||4.5}" fill="${q.ring?'var(--surface)':q.c}" stroke="${q.ring?q.c:'var(--surface)'}" stroke-width="${q.ring?2:1}"/>`})}
  s+='</g>';for(const q of S)if(q.t)q.x.forEach((v,i)=>{if(ok(v,q.y[i]))s+=`<circle class="hit" cx="${X(v)}" cy="${Y(q.y[i])}" r="8" data-t="${esc(q.t(i))}"/>`});
  el.innerHTML=s+'</svg>'}
@@ -706,7 +944,7 @@ function drawRegions(){const host=$('#boxes');const n=v=>`<td class="n">${v}</td
   pan(E(2),[...cl('Pr','tau'),pt('Pr','tau',(x,y)=>`rain ${f1(x)} mm/d, lifetime ${f2(y)} d`),{k:'hl',y:T[0][4],c:O},{k:'hl',y:T[1][4],c:O,dash:'5 4'}],{x:[0,6],y:[.05,5],ylog:1,xt:[0,2,4,6],yt:[.1,.3,1,3],xl:'Rainfall, mm per day',yl:'Lifetime, days',aria:b.name+': lifetime against rainfall'});
   const cy=(v,j)=>[{k:'band',x:M12,y:b.cyc.AeroCom[v+'_16'],y2:b.cyc.AeroCom[v+'_84'],c:A},...ss.map(s=>({k:'line',x:M12,y:b.cyc[s][v+'_50'],c:SC[s]})),...['POLDER','SPEXone'].map((s,k)=>({k:'pts',x:b.obs[s][0],y:b.obs[s][j],c:O,r:4,ring:k,t:m=>`${s}, month ${b.obs[s][0][m]}: ${b.obs[s][j][m].toFixed(3)}`}))],cm=(v,j)=>Math.max(...b.cyc.AeroCom[v+'_84'],...ss.map(s=>Math.max(...b.cyc[s][v+'_50'])),...b.obs.POLDER[j],...b.obs.SPEXone[j])*1.06;
   [['od550aer',1,3,'AOD'],['AOD_SS',2,4,'Sea-salt AOD']].forEach(([v,j,p,l])=>{const m=cm(v,j),st=m>.3?.1:m>.12?.05:.02,yt=[];for(let q=0;q<=m;q+=st)yt.push(+q.toFixed(2));pan(E(p),cy(v,j),{x:[.6,12.4],y:[0,m],xt:MO,xn:MN,yt,xl:'Month',yl:l,aria:`${b.name}: ${l} by month`})});
-  stack(E(5),b.split.map(r=>[r[0].replace('2024–25','24–25'),r[1]]),{left:86,row:44,lim:[3.9,3.9],ticks:[.05,.2,1,5,20],aria:b.name+': error split'})})}
+  cols(E(5),b.split.map(r=>[r[0].replace('ECHAM 2024–25','EC 24').replace('ICON 2024–25','ICON').replace('ECHAM 2010','EC 10'),r[1]]),{ln:1,names:['emission','lifetime','extinction per gram'],col:['var(--cE)','var(--cT)','var(--cX)'],dn:'sea-salt AOD',h:216,lim:[-3.9,3.9],ticks:[.05,.2,1,5,20],aria:b.name+': error split'})})}
 function drawWind(){const Z=X.wind;
  const cu=q=>({o:O,a:A,h:M})[q];
  pan($('#wem'),Z.em.map((q,i)=>({k:'line',x:q[2],y:q[3],c:[O,O,A,'var(--s2)',M,S1][i],w:1.5,o:.5,dash:i==1?'5 4':''})).concat(Z.em.map((q,i)=>({k:'pts',x:q[2],y:q[3],c:[O,O,A,'var(--s2)',M,S1][i],r:6,ring:i==1,t:j=>`${q[0]}, ${q[4][j]}: ${f1(q[3][j])} mg m⁻² d⁻¹`}))),{h:360,x:[900,4600],y:[1,130],xlog:1,ylog:1,xt:[1000,1500,2000,3000,4000],yt:[1,3,10,30,100],xl:'Mean of wind speed to the power 3.41',yl:'Emission, mg m⁻² d⁻¹',left:52,aria:'Emission against wind forcing'});
@@ -715,33 +953,125 @@ function drawWind(){const Z=X.wind;
  const ord=Object.values(SN),col=Object.values(SC),strip=(el,k,o)=>pan($(el),ord.flatMap((s,j)=>{const g=Z.mod.filter(q=>q[0]==s);return[{k:s=='AeroCom'?'pts':'dots',x:g.map((_,i)=>j+((i*.618)%1-.5)*.6),y:g.map(q=>q[k]),c:col[j],r:4,o:.4,t:s=='AeroCom'?i=>`${g[i][1]}: ${mn(f2(g[i][k]))}`:null},{k:'line',x:[j-.38,j+.38],y:[Z.med[s][k-1],Z.med[s][k-1]],c:INK,w:3}]}),{x:[-.6,3.6],xt:[0,1,2,3],xn:['AeroCom','E 2010','E 2024','ICON'],xl:'',h:280,...o});
  strip('#wr1',2,{y:[-1,1.06],yt:[-1,-.5,0,.5,1],yl:'Correlation',aria:'Correlation of emission and wind over boxes and months'});strip('#wr2',3,{y:[-1,1.06],yt:[-1,-.5,0,.5,1],yl:'Correlation',aria:'Correlation within each box'});strip('#wr3',4,{y:[0,2],yt:[0,.5,1,1.5,2],yl:'Slope',aria:'Slope within each box'});
  Z.atom.forEach((q,i)=>{const a=[.5,1.5,2.5,3.5,4.5];pan($('#wa'+i),[{k:'line',x:q[1],y:a,c:O},{k:'line',x:q[2],y:a,c:INK},{k:'pts',x:q[1],y:a,c:O,t:j=>`ATom: ${f1(q[1][j])} m/s`},{k:'pts',x:q[2],y:a,c:INK,t:j=>`ERA5: ${f1(q[2][j])} m/s, r = ${f2(q[4][j])}, scatter ${f1(q[3][j])} m/s`}],{x:[6,19],y:[0,5],xt:[6,10,14,18],yt:[0,1,2,3,4,5],xl:'Wind speed, m s⁻¹',yl:'Height, km',h:260,aria:'ERA5 and ATom wind by height'})})}
+function drawLife(){const Z=X.life,P10=v=>(10**v),ds=q=>Object.entries(q.den).map(([k,p])=>({k:'den',p,c:SC[k]})),lt=[.1,.2,.5,1,2],G=Math.log10,
+  ax={y:[G(.08),G(3)],yt:lt.map(G)},lab=o=>o;
+ const go=(el,b,n,xo,h)=>{pan(el,[...ds({den:b.den[n]}),{k:'hl',y:G(b.tau[0]),c:O},{k:'hl',y:G(b.tau[1]),c:O,dash:'5 4'},...(n=='MEC'?[{k:'vl',x:G(2.131),c:INK,dash:'2 3'}]:[]),{k:'pts',x:b.aer[n][0],y:b.aer[n][1],c:A,r:4.5,t:i=>`${b.aer[n][2][i]}: ${xo.f(b.aer[n][0][i])}, lifetime ${f2(P10(b.aer[n][1][i]))} days`}],{...ax,...xo,h,yl:'Lifetime, days',yn:lt,aria:b.name+': lifetime against '+xo.xl})};
+ const XO={Pr:{x:[-.1,4.2],xt:[0,1,2,3,4],xl:'Rainfall, mm per day',f:v=>'rain '+f1(v)+' mm per day'},AE:{x:[-.2,1.7],xt:[0,.5,1,1.5],xl:'Ångström exponent, 440–550 nm',f:v=>'AE '+mn(f2(v))},MEC:{x:[G(.8),G(40)],xt:[1,2,5,10,20].map(G),xn:[1,2,5,10,20],xl:'Extinction per gram, m² g⁻¹',f:v=>f1(P10(v))+' m² g⁻¹'}};
+ ['Pr','AE','MEC'].forEach((n,k)=>go($('#lf'+k),Z.pan[0],n,XO[n],290));
+ const h=$('#lfm');if(!h.children.length)h.innerHTML=Z.pan.map((b,i)=>`<div><h3>${b.name}</h3><div id="lm${i}"></div></div>`).join('');Z.pan.forEach((b,i)=>go($('#lm'+i),b,'MEC',XO.MEC,240));
+ const n=v=>`<td class="n">${v}</td>`,sg2=v=>(v<0?'−':'+')+Math.abs(v).toFixed(2);
+ $('#lft').innerHTML='<thead><tr>'+['','AeroCom median (16–84 %), days','Deposition / emission','Dry share of removal','r with rain','r with AE','R², rain + AE','r with extinction per gram','Constrained: POLDER / SPEXone, days'].map((x,i)=>`<th${i?' class="n"':''}>${x}</th>`).join('')+'</tr></thead><tbody>'+Z.rows.map(r=>`<tr><td>${r[0]}</td>${n(f2(r[1][0])+` <small>(${f2(r[1][1])}–${f2(r[1][2])})</small>`)}${n(f2(r[2]))}${n(Math.round(100*r[3])+' %')}${n(sg2(r[4]))}${n(sg2(r[5]))}${n(f2(r[6]))}${n(sg2(r[7]))}${n(f2(r[11])+' / '+f2(r[12]))}</tr>`).join('')+'</tbody>';
+ $('#lpt').innerHTML='<thead><tr>'+['Lifetime from','Three windiest boxes','Other three boxes'].map((x,i)=>`<th${i?' class="n"':''}>${x}</th>`).join('')+'</tr></thead><tbody>'+Z.pred.map(r=>`<tr><td>${r[0]}</td>${[r[1][0],r[1][3]].map(v=>n(f1(v)+'×')).join('')}</tr>`).join('')+'</tbody>';
+ $('#lfs').innerHTML='<thead><tr>'+['Lifetime of an unseen model predicted from','Typical error, all boxes',...Z.rows.map(r=>r[0])].map((x,i)=>`<th${i?' class="n"':''}>${x}</th>`).join('')+'</tr></thead><tbody>'+[['Rain and AE (the chain)',0,8],['Median of the other models',1,9],['Extinction per gram',2,10]].map(([t,a,k])=>`<tr><td>${t}</td>${n('<strong>'+f2(Z.all[a])+'×</strong>')}${Z.rows.map(r=>n(f2(r[k])+'×')).join('')}</tr>`).join('')+'</tbody>';
+ const ro={names:['dry deposition and settling','wet deposition'],col:['var(--cD)','var(--cW)'],dn:'emission / burden',h:250,rot:150,yl:'Removal rate, per day'};
+ cols($('#rm0'),Z.rem[0].map(r=>[r[0],[r[1],r[2]],r[3]]),{...ro,lim:[0,8.6],ticks:[0,2,4,6,8],aria:'Removal rates, windiest boxes'});cols($('#rm1'),Z.rem[1].map(r=>[r[0],[r[1],r[2]],r[3]]),{...ro,lim:[0,8.6],ticks:[0,2,4,6,8],aria:'Removal rates, other boxes'});
+ [['B','Burden, mg m⁻²',[.5,60],[1,3,10,30]],['tau','Lifetime, days',[.15,1.3],[.2,.5,1]],['E','Emission, mg m⁻² d⁻¹',[.8,250],[1,10,100]]].forEach(([q,t,r,tk],k)=>{const z=Z.osse[q],a=r.map(G);pan($('#lo'+k),[/* ...ds(z), [2026-12-18, old: density of members as truth] */{k:'line',x:a,y:a,c:INK,w:1.5},{k:'pts',x:z.aer[0],y:z.aer[1],c:A,r:4.5,t:i=>`${z.aer[2][i]}: true ${P10(z.aer[0][i]).toPrecision(2)}, estimated ${P10(z.aer[1][i]).toPrecision(2)}`}],{x:a,y:a,xt:tk.map(G),yt:tk.map(G),xn:tk,yn:tk,h:290,xl:'True '+t[0].toLowerCase()+t.slice(1),yl:'Estimated',aria:'Simulated observations: '+t})})}
 function drawSat(){const Z=X.sat;for(const [s,el,tx] of [['POLDER','#aep','#ae_p'],['SPEXone','#aes','#ae_s']]){const q=Z.ae[s];pan($(el),[{k:'dots',x:q.x,y:q.y,c:O,r:5,o:.5},{k:'line',x:[-.4,2.4],y:[-.4,2.4],c:'var(--ink2)'}],{h:300,x:[-.5,2.5],y:[-.5,2.5],xt:[0,.5,1,1.5,2],yt:[0,.5,1,1.5,2],xl:'Sun photometer AE',yl:'Satellite AE',aria:s+' AE against photometers'});$(tx).textContent=`n = ${q.n}, r = ${f2(q.r)}, median difference ${mn((q.bias>0?'+':'')+f2(q.bias))}`}
- const cb=[O,'var(--s2)',GR];pan($('#off'),[{k:'hl',y:0,c:'var(--ink2)'},...Z.bias.flatMap((q,j)=>{const x=q[1].map((_,i)=>['< 0.05','0.05-0.1','0.1-0.15','0.15-0.2','0.2-0.3','> 0.3'].indexOf(q[1][i])+(j-1)*.07);return[...x.map((v,i)=>({k:'line',x:[v,v],y:[q[2][i]-(q[3][i]||0),q[2][i]+(q[3][i]||0)],c:cb[j],w:2,o:.6})),{k:'line',x,y:q[2],c:cb[j]},{k:'pts',x,y:q[2],c:cb[j],r:5,t:i=>`${q[0]}, AOD ${q[1][i]}: ${mn(q[2][i].toFixed(3))} (n = ${q[4][i]})`}]})],{h:300,x:[-.4,5.4],y:[-.12,.08],xt:[0,1,2,3,4,5],xn:['<.05','.05–.1','.1–.15','.15–.2','.2–.3','>.3'],yt:[-.12,-.08,-.04,0,.04,.08],xl:'Sun photometer AOD',yl:'Satellite − photometer',left:72,aria:'AOD offset by AOD class'});
- pan($('#pix'),Z.cells.flatMap((q,j)=>{const c=[O,S1,GR,'var(--s2)',S3,A][j],y=q[2].map((v,i)=>q[3][i]>=10?v:null),x=[0,1,2,3,4];return[{k:'line',x,y,c},{k:'pts',x,y,c,t:i=>`${q[0]}, ${q[1][i]} pixels: ${f2(q[2][i])} (${q[3][i]} cells)`}]}),{h:300,x:[-.3,4.3],y:[0,.25],xt:[0,1,2,3,4],xn:['1–5','6–15','16–40','41–100','> 100'],yt:[0,.05,.1,.15,.2,.25],xl:'SPEXone pixels in the 1° cell',yl:'SPEXone AOD',left:52,aria:'SPEXone AOD by number of pixels'});
- $('#pixk').innerHTML=Z.cells.map((q,j)=>`<span><i class="dot" style="background:${[O,S1,GR,'var(--s2)',S3,A][j]}"></i>${q[0]}</span>`).join('')}
-function drawPair(){const Z=X.pair;plot($('#pairb'),Z.rows.map(r=>({label:r[0],marks:[['POLDER',r[3],-11],['SPEXone',r[6],0],['Ships',r[7],11]].flatMap(([s,v,dy],k)=>[{v:v[0],c:[O,M,INK][k],ring:1,dy,t:`${s}, 550–865 nm: ${f1(v[0])}`},{v:v[1],c:[O,M,INK][k],dy,t:`${s}, 440–550 nm: ${f1(v[1])}`}])})),{left:215,row:50,up:22,min:4,max:40,ticks:[5,10,20,40],aria:'Burden with the two wavelength pairs'})}
-function drawExtra(){drawOsse();drawRegions();drawWind();drawSat();drawPair();flow($('#flow'));
+ const cb=[O,'var(--v2)',GR];pan($('#off'),[{k:'hl',y:0,c:'var(--ink2)'},...Z.bias.flatMap((q,j)=>{const x=q[1].map((_,i)=>['< 0.05','0.05-0.1','0.1-0.15','0.15-0.2','0.2-0.3','> 0.3'].indexOf(q[1][i])+(j-1)*.07);return[...x.map((v,i)=>({k:'line',x:[v,v],y:[q[2][i]-(q[3][i]||0),q[2][i]+(q[3][i]||0)],c:cb[j],w:2,o:.6})),{k:'line',x,y:q[2],c:cb[j]},{k:'pts',x,y:q[2],c:cb[j],r:5,t:i=>`${q[0]}, AOD ${q[1][i]}: ${mn(q[2][i].toFixed(3))} (n = ${q[4][i]})`}]})],{h:300,x:[-.4,5.4],y:[-.12,.08],xt:[0,1,2,3,4,5],xn:['<.05','.05–.1','.1–.15','.15–.2','.2–.3','>.3'],yt:[-.12,-.08,-.04,0,.04,.08],xl:'Sun photometer AOD',yl:'Satellite − photometer',left:72,aria:'AOD offset by AOD class'});
+ pan($('#pix'),Z.cells.flatMap((q,j)=>{const c=[O,'var(--v1)',GR,'var(--v2)',S3,A][j],y=q[2].map((v,i)=>q[3][i]>=10?v:null),x=[0,1,2,3,4];return[{k:'line',x,y,c},{k:'pts',x,y,c,t:i=>`${q[0]}, ${q[1][i]} pixels: ${f2(q[2][i])} (${q[3][i]} cells)`}]}),{h:300,x:[-.3,4.3],y:[0,.25],xt:[0,1,2,3,4],xn:['1–5','6–15','16–40','41–100','> 100'],yt:[0,.05,.1,.15,.2,.25],xl:'SPEXone pixels in the 1° cell',yl:'SPEXone AOD',left:52,aria:'SPEXone AOD by number of pixels'});
+ $('#pixk').innerHTML=Z.cells.map((q,j)=>`<span><i class="dot" style="background:${[O,'var(--v1)',GR,'var(--v2)',S3,A][j]}"></i>${q[0]}</span>`).join('')}
+function drawPair(){const Z=X.pair;plot($('#pairb'),Z.rows.map(r=>({label:r[0],marks:[['POLDER',r[3],-11],['SPEXone',r[6],0],['Ships',r[7],11]].flatMap(([s,v,dy],k)=>[{v:v[0],c:[O,'var(--spx)',INK][k],ring:1,dy,t:`${s}, 550–865 nm: ${f1(v[0])}`},{v:v[1],c:[O,'var(--spx)',INK][k],dy,t:`${s}, 440–550 nm: ${f1(v[1])}`}])})),{left:215,row:50,up:22,min:4,max:40,ticks:[5,10,20,40],aria:'Burden with the two wavelength pairs'})}
+function drawNew(){const Z=X.nw,n=v=>`<td class="n">${v}</td>`,h=a=>'<thead><tr>'+a.map((x,i)=>`<th${i?' class="n" style="white-space:normal"':''}>${x}</th>`).join('')+'</tr></thead>',fx=v=>f2(v)+'×',B=Z.burden,sh=v=>v.replace('2024–25','24–25'),pc=v=>(100*v).toFixed(0)+' %',sg=v=>(v<0?'−':'+')+Math.abs(v).toFixed(2);
+ plot($('#bonly'),B.box.map(b=>({label:b.name,sub:b.est.map(e=>`${e[0]} ${f1(e[1])}`).slice(0,2).join(', '),marks:[{v:b.B[0],lo:b.B[3],hi:b.B[4],c:O,dy:-22,r:6,t:`Observed: ${f1(b.B[0])} mg m⁻² (5–95 %: ${f1(b.B[3])}–${f1(b.B[4])}); ${b.est.map(e=>e[0]+' '+f1(e[1])).join(', ')}`},...b.mod.map((m,k)=>({v:m[1],lo:m[2],hi:m[3],c:MC(m[0]),dy:-9+11*k,t:`${m[0]}: ${f1(m[1])} (16–84 %: ${f1(m[2])}–${f1(m[3])}); ${pc(m[4])} of the models lie below the observed 5–95 % range`}))]})),{left:215,row:68,up:30,min:1.2,max:70,ticks:[2,5,10,20,50],aria:'Combined observed burden and models'});
+ $('#btar').innerHTML=h(['Box','Observed (range)',...B.box[0].mod.map(m=>m[0])])+'<tbody>'+B.box.map(b=>`<tr><td>${b.name}</td>${n(`<b>${f1(b.B[0])}</b> (${f1(b.B[3])}–${f1(b.B[4])})`)}${b.mod.map(m=>n(m[1]<b.B[3]||m[1]>b.B[4]?`<b>${f1(m[1])}</b>`:f1(m[1]))).join('')}</tr>`).join('')+'</tbody>';
+ [0,1].forEach(i=>cols($('#bs'+i),B.split[i].map(q=>[sh(q[0]),q[1]]),{ln:1,names:['total AOD','sea-salt share','extinction per gram (inverse)'],col:['var(--aer)','var(--v1)','var(--cX)'],dn:'burden',h:270,lim:[-2.2,1.5],ticks:[.15,.3,.5,1,2,4],aria:'Burden error split'}));
+ $('#bosse').innerHTML=h(['Truth','Models','This method','Median of the models','Truth inside 68 % range','Truth inside 90 % range'])+'<tbody>'+['windy','other'].flatMap(w=>B.osse.filter(q=>q[0]==w&&q[1]=='AeroCom').map(q=>`<tr><td>${q[1]}, ${w=='windy'?'windiest':'other'} boxes</td>${n(q[2])}${n('<b>'+fx(q[3])+'</b>')}${n(fx(q[4]))}${n(pc(q[5]))}${n(pc(q[6]))}</tr>`)).join('')+'</tbody>';
+ const I=Z.ifs,ar=(a,b)=>n(`${f2(a)} → <b>${f2(b)}</b>`);$('#ifst').innerHTML=h(['Model','Extinction per gram, m² g⁻¹','Burden, × median','Emission, × median','Lifetime, days'])+'<tbody>'+I.rows.map(q=>`<tr><td>${q[0]}</td>${ar(q[1],q[2])}${ar(q[3],q[4])}${ar(q[5],q[6])}${n(f2(q[7]))}</tr>`).join('')+`<tr><td>Other models, median</td>${n(f2(I.med))}${n('1')}${n('1')}${n('')}</tr></tbody>`;
+ $('#growt').innerHTML=h(['Source','Factor'])+'<tbody>'+I.growth.map(q=>`<tr><td>${q[0]}</td>${n(f2(q[1]))}</tr>`).join('')+'</tbody>';
+ const PN={'AE':'AE, 440–550 nm','RH':'Humidity','surface conc. / burden':'Surface concentration / burden','free-trop. share':'Share above the boundary layer','ln MEC':'Extinction per gram','AE + RH':'AE and humidity','burden':'Burden','rain':'Rain'},bad=v=>v>9?'&gt; 9':f2(v);
+ $('#dwt').innerHTML=h(['Target and predictor','All: n','r','sig.','Error','Error of the mean','Without new IFS: n','r','sig.','Error','Error of the mean'])+'<tbody>'+Z.dw.tests.map(q=>`<tr><td>${q[0][0].toUpperCase()+q[0].slice(1)} ← ${PN[q[1]]}</td>${[q[2],q[3]].map(u=>n(u[0])+n(sg(u[1]))+n(u[2])+n(u[3]<u[4]*.95?'<b>'+bad(u[3])+'</b>':bad(u[3]))+n(f2(u[4]))).join('')}</tr>`).join('')+'</tbody>';
+ $('#dwo').innerHTML=h(['Lifetime from','Three windiest boxes','Other three boxes'])+'<tbody>'+Z.dw.osse.map(q=>`<tr><td>${q[0]}</td>${[q[1][0],q[1][3]].map(v=>n(f2(v)+'×')).join('')}</tr>`).join('')+'</tbody>';
+ const SN4=['AeroCom','ECHAM 2010','ECHAM 2024–25','ICON 2024–25'];
+ pan($('#so4p'),SN4.map((m,k)=>({k:'pts',x:Z.so4.rows.map((_,i)=>i+(k-1.5)*.12),y:Z.so4.rows.map(q=>q[1][k][0]),c:MC(m),r:6,t:i=>`${m}, ${Z.so4.rows[i][0]}: ${pc(Z.so4.rows[i][1][k][0])} of AOD, ${pc(Z.so4.rows[i][1][k][1])} of sulfate + sea-salt burden`})),{h:280,x:[-.5,5.5],y:[0,.6],xt:[0,1,2,3,4,5],xn:innerWidth<700?['S Atl','S Pac far','S Ind','S Pac mid','C trop','E trop']:['South Atlantic','S Pacific, far south','South Indian','S Pacific, mid-lat','C trop. Pacific','E trop. Pacific'],yt:[0,.1,.2,.3,.4,.5,.6],xl:'',yl:'Sulfate share of AOD',left:52,aria:'Sulfate share of AOD per box'});
+ $('#so4t').innerHTML=h(['Box','Sulfate in deposition','Dry share: sea salt','Sulfate','Both together','Sulfate doubled: AeroCom','ECHAM 2024–25','ICON'])+'<tbody>'+Z.so4.rows.map(q=>`<tr><td>${q[0]}</td>${n((100*q[2][0]).toFixed(1)+' %')}${q[2].slice(1).map(v=>n(f2(v))).join('')}${q[4].map(v=>n(fx(v))).join('')}</tr>`).join('')+'</tbody>';
+ const K=$('#smk');if(!K.children.length)K.innerHTML=Z.smoke.map((q,i)=>[0,1].map(k=>`<div><h3>${q.name.split(',')[0]}: ${k?'smoke':'sea salt'}</h3><div id="sm${i}${k}"></div></div>`).join('')).join('');
+ Z.smoke.forEach((q,i)=>[0,1].forEach(k=>pan($(`#sm${i}${k}`),[...q.obs.map((o,j)=>({k:'vl',x:o[2+k],c:O,dash:j?'5 4':''})),{k:'pts',x:q.pts[k],y:q.pts[2+k],c:A,r:5,t:j=>`${q.model[j]}: sea salt ${f2(q.pts[2][j])}, smoke ${f2(q.pts[3][j])}, sulfate ${f2(q.pts[4][j])}`}],{h:260,x:k?[0,.18]:[-.1,1.5],y:[0,.9],xt:k?[0,.05,.1,.15]:[0,.5,1,1.5],yt:[0,.2,.4,.6,.8],xl:k?'1 − SSA, 550 nm':'Ångström exponent, 440–550 nm',yl:k?'Smoke share':'Sea-salt share',aria:q.name})));
+ const LN={'median of the models':'Median of the models','AE':'AE','1-SSA':'1 − SSA','AE + 1-SSA':'AE and 1 − SSA'};
+ $('#smt').innerHTML=h(['Share predicted from','South-east Atlantic: sea salt','Smoke','South-west Atlantic: sea salt','Smoke'])+'<tbody>'+Z.smoke[0].loo.map((q,i)=>`<tr><td>${LN[q[0]]}</td>${[0,1].map(j=>n(f2(Z.smoke[j].loo[i][1]))+n(f2(Z.smoke[j].loo[i][2]))).join('')}</tr>`).join('')+'</tbody>';
+ $('#smp').innerHTML=h(['Region and truth','1 − SSA of smoke (16–84 %)','Smoke, modelled absorption','Smoke, known','Sea salt, modelled absorption','Sea salt, known'])+'<tbody>'+Z.smoke.flatMap(q=>q.phys.map((p,i)=>`<tr><td>${i?'':'<b>'+q.name.split(',')[0]+'</b><br>'}${p[0]}</td>${n(`${f2(p[1])} (${f2(p[2])}–${f2(p[3])})`)}${p.slice(4).map(v=>n(fx(v))).join('')}</tr>`)).join('')+'</tbody>';
+ const V=Z.viirs,S3=a=>a==null?'–':a.toFixed(3),rg=(a,b,c)=>b==null?f2(a):`${f2(a)} (${f2(b)}–${f2(c)})`;
+ $('#vsat').innerHTML=h(['Satellite and sample','Matches','Photometer AOD','Bias','Ratio, 95 % range','Ratio, median','r','AE bias, 95 % range'])+'<tbody>'+V.rows.filter(q=>q[0]!='NOAA20 v2.0'&&['all','ships','without La Réunion','equal weight per site'].includes(q[1])).map(q=>`<tr><td style="white-space:nowrap"><b>${q[0]}</b><br>${q[1]}</td>${n(q[2])}${n(S3(q[4]))}${n((q[5]<-5e-4?'−':'+')+Math.abs(q[5]).toFixed(3))}${n(rg(q[6],q[7],q[8]))}${n(q[9]==null?'–':f2(q[9]))}${n(f2(q[10]))}${n(q[12]==null?sg(q[11]):`${sg(q[11])} (${sg(q[12])} to ${sg(q[13])})`)}</tr>`).join('')+'</tbody>';
+ $('#vpair').innerHTML=h(['Same days','Days','AOD ratio, 95 % range','AE difference, 95 % range'])+'<tbody>'+V.pairs.map(q=>`<tr><td>${q[0]} ÷ ${q[1]}</td>${n(q[2])}${n(rg(q[3],q[4],q[5]))}${n(`${sg(q[6])} (${sg(q[7])} to ${sg(q[8])})`)}</tr>`).join('')+'</tbody>';
+ $('#vbox').innerHTML=h(['Box',...V.sats.map(x=>x+' AOD'),'Burden: POLDER','SPEXone','VIIRS','Ships'])+'<tbody>'+V.box.map((q,i)=>`<tr><td>${q[0]}</td>${q.slice(1).map(v=>n(f2(v[0])+' → '+f2(v[1]))).join('')}${B.box[i].est.map(e=>n(f1(e[1]))).join('')}</tr>`).join('')+'</tbody>'}
+function fall(el,G,o){const W=el.clientWidth,L=46,R=4,T=10,B=26,H=o.h,y=v=>T+(o.max-v)/o.max*(H-B-T),N=['extinction per gram','lifetime','emission','other aerosol'],C=['var(--cX)','var(--cT)','var(--cE)','var(--kW)'],gw=(W-L-R)/G.length,sg=v=>(v<0?'−':'+')+Math.abs(v).toFixed(3);
+ let s=`<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${o.aria}">`;for(const t of o.ticks)s+=`<line x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}" stroke="${t?'var(--grid)':'var(--ink2)'}"/><text x="${L-6}" y="${y(t)+4}" text-anchor="end">${t}</text>`;
+ s+=`<text transform="translate(11 ${(H-B)/2}) rotate(-90)" text-anchor="middle">AOD</text>`;
+ G.forEach((g,i)=>{const w=gw*.88/6,x0=L+gw*(i+.06),bx=(k,a,b,c,t)=>`<rect x="${x0+k*w+1}" y="${y(Math.max(a,b))}" width="${w-2}" height="${Math.max(1.5,Math.abs(y(a)-y(b)))}" fill="${c}" data-t="${g[0]}, ${t}"/>`;let v=g[1];s+=bx(0,0,v,'var(--obs)','observed '+v.toFixed(3));
+  g[2].forEach((d,k)=>{s+=bx(k+1,v,v+d,C[k],N[k]+' '+sg(d))+`<line x1="${x0+k*w+1}" x2="${x0+(k+2)*w-1}" y1="${y(v)}" y2="${y(v)}" stroke="var(--ink2)" stroke-width="1"/>`;v+=d});
+  s+=`<line x1="${x0+4*w+1}" x2="${x0+6*w-1}" y1="${y(v)}" y2="${y(v)}" stroke="var(--ink2)"/>`+bx(5,0,g[3],'var(--ink2)','model '+g[3].toFixed(3))+`<text class="v" x="${x0+3*w}" y="${H-8}" text-anchor="middle" style="font-size:12px">${W<600?g[0].replace(' 2024–25',' 24').replace(' 2010',' 10'):g[0]}</text>`});el.innerHTML=s+'</svg>'}
+function drawComp(){const Z=X.nw.comp,n=v=>`<td class="n">${v}</td>`,h=a=>'<thead><tr>'+a.map((x,i)=>`<th${i?' class="n" style="white-space:normal"':''}>${x}</th>`).join('')+'</tr></thead>',NM=['Sea salt','Sulfate','Organic aerosol','Black carbon','Dust','Other'],CO=['var(--kS)','var(--k4)','var(--kO)','var(--kB)','var(--kD)','var(--kW)'];
+ const K=$('#comp');if(!K.children.length)K.innerHTML=Z.box.map((b,i)=>`<div><h3>${b.name}</h3><div id="cp${i}"></div></div>`).join('');
+ Z.box.forEach((b,i)=>{const R=[...b.obs.map(q=>[q[0],[q[2],0,0,0,0,q[1]-q[2]],1]),...b.mod.map(q=>[q[0].replace(' 2024–25',' 24–25'),q[1]])],el=$('#cp'+i),W=el.clientWidth,L=36,T=6,B=84,H=270,mx=.25,y=v=>T+(mx-v)/mx*(H-B-T),bw=(W-L-4)/R.length;
+  let s=`<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="AOD by component, ${b.name}">`;for(const t of [0,.05,.1,.15,.2,.25])s+=`<line x1="${L}" x2="${W}" y1="${y(t)}" y2="${y(t)}" stroke="${t?'var(--grid)':'var(--ink2)'}"/><text x="${L-5}" y="${y(t)+4}" text-anchor="end">${t}</text>`;
+  R.forEach((q,j)=>{const x=L+bw*(j+.12),w=bw*.76,tot=q[1].reduce((a,v)=>a+v,0);let v0=0;q[1].forEach((v,k)=>{if(v<=0)return;const a=y(v0+v),z=y(v0);s+=`<rect x="${x}" y="${a}" width="${w}" height="${Math.max(0,z-a-(z-a>3?1:0))}" fill="${CO[k]}" data-t="${q[0]}: ${q[2]&&k==5?'not separated':NM[k].toLowerCase()} ${v.toFixed(3)} (${(100*v/tot).toFixed(0)} % of ${tot.toFixed(3)})"/>`;if(z-a>15&&w>24&&k<2)s+=`<text x="${x+w/2}" y="${(a+z)/2+4}" text-anchor="middle" style="font-size:11px;fill:#111">${(100*v/tot).toFixed(0)}%</text>`;v0+=v});
+   s+=`<text class="v" transform="translate(${x+w/2+4} ${H-B+8}) rotate(-90)" text-anchor="end" style="font-size:11px">${q[0]}</text>`});el.innerHTML=s+'</svg>'});
+// [2026-12-17, old: steps] [0,1].forEach(i=>fall($('#fall'+i),Z.fall[i],{h:270,max:i?.4:.3,ticks:i?[0,.1,.2,.3,.4]:[0,.1,.2,.3],aria:'Steps from observed to modelled AOD, '+(i?'other boxes':'windiest boxes')}));
+ const J=X.jt,sv=v=>(v<0?'−':'+')+Math.abs(v).toFixed(3),s24=v=>v.replace('2024–25','24–25');
+ [0,1].forEach(i=>cols($('#fallw'+i),J.fall[i].map(r=>[s24(r[0]),r[1],r[2]]),{names:['wind','source function','lifetime','extinction per gram','sulfate','other aerosol'],col:['var(--cW)','var(--cE)','var(--cT)','var(--cX)','var(--cS)','var(--kW)'],fx:sv,dn:'total AOD error',h:300,lim:[-.16,.27],ticks:[-.1,0,.1,.2],yl:'',aria:'Error in total AOD, '+(i?'other boxes':'windiest boxes')}));
+ // main figure: emission as one part (wind + source function)
+ [0,1].forEach(i=>cols($('#fall'+i),J.fall[i].map(r=>[s24(r[0]),[r[1][0]+r[1][1],...r[1].slice(2)],r[2]]),{names:['emission','lifetime','extinction per gram','sulfate','other aerosol'],col:['var(--cE)','var(--cT)','var(--cX)','var(--cS)','var(--kW)'],fx:sv,dn:'total AOD error',h:300,lim:[-.16,.27],ticks:[-.1,0,.1,.2],yl:'',aria:'Error in total AOD, '+(i?'other boxes':'windiest boxes')}));
+ const xf=v=>v==null?'–':f2(v)+'×',lk=(a,r)=>`${a} <a href="#r${r}">[${r}]</a>`;
+ $('#sumt').innerHTML=h(['','AOD, windiest','Burden','Emission','AOD, other boxes','Burden','Emission'])+'<tbody>'+J.loo.map((q,i)=>`<tr><td>${i==1?'<b>'+q[0]+'</b>':q[0]}</td>${[...q[1],...q[2]].map(v=>n(xf(v))).join('')}</tr>`).join('')+'</tbody>';
+ $('#target').innerHTML=h(['Box','POLDER, sea salt (range)','POLDER, sum','SPEXone, sea salt (range)','SPEXone, sum','AeroCom','ECHAM 2010','ECHAM 2024–25','ICON 2024–25'])+'<tbody>'+J.target.map(q=>`<tr><td>${q[0]}</td>${q[2].map(v=>n(`${v[0].toFixed(0)} (${v[2].toFixed(0)}–${v[3].toFixed(0)})`)+n(`<b>${v[1].toFixed(0)}</b>`)).join('')}${q[3].map(v=>n(v.toFixed(0))).join('')}</tr>`).join('')+'</tbody>';
+ const F=J.fun,mk=(p,nm)=>{const k=[...p].sort((a,b)=>a[2]-b[2]);return k.map((c,i)=>({v:c[2],c:c[4]?'var(--v1)':'var(--v2)',ring:!c[3],r:5,dy:c[4]?-5:5,t:`${nm}, ${c[0]}, ${c[1]}: ${f2(c[2])}× (${c[5].toFixed(0)} mg m⁻² per day)`}))};
+ plot($('#sf'),[...F.rows.map(r=>({label:r.name,sub:`inside: ${r.n68} of 12`,marks:mk(r.pts,r.name)})),...F.sets.map(q=>({label:'Model: '+q[0],sub:`inside: ${q[1].reduce((a,c)=>a+c[3],0)} of ${q[1].length}`,marks:mk(q[1],q[0])}))],{left:205,row:38,top:6,min:.02,max:5,ticks:[.03,.1,.3,1,3],suf:'×',ref:1,band:[1/F.band,F.band],aria:'Source functions against constrained emission'});
+ $('#sft').innerHTML=h(['Function','SST','Inside, 5 µm','10 µm','20 µm','Ratio, windiest','Ratio, other','Global, Pg per year','Published'])+'<tbody>'+F.rows.map(r=>`<tr><td>${lk(r.name,r.ref)}</td>${n(r.sst?'yes':'no')+n(r.n5)+n('<b>'+r.n68+'</b>')+n(r.n20)+n(f2(r.windy))+n(f2(r.other))+n(f1(r.pg))+n(r.pub==null?'–':f1(r.pub))}</tr>`).join('')+'</tbody>';
+ $('#proft').innerHTML=h(['Target','Depth of sea salt','Depth of sulfate','Ratio of the depths','Share above 2 km'])+'<tbody>'+J.prof.map(q=>{const e=v=>q[1]=='ln'?f2(v)+'×':f2(v),g=v=>q[1]=='ln'?Math.log(v):v;return `<tr><td>${q[0][0].toUpperCase()+q[0].slice(1)}</td>${[0,1,2,3].map(k=>{const [a,b,r,m]=q[2+k];return n(`${e(a)} → ${g(b)<.9*g(a)?'<b>'+e(b)+'</b>':e(b)}<br><small>r = ${f2(r).replace('-','−')}, ${m}</small>`)}).join('')}</tr>`}).join('')+'</tbody>';
+ $('#joint').innerHTML=h(['Box','Sea salt','Sulfate','Both together'])+'<tbody>'+Z.joint.map(q=>`<tr><td>${q[0]}</td>${q.slice(1).map(v=>n(`${f2(v[0])} → ${v[1]<v[0]-.004?'<b>'+f2(v[1])+'</b>':f2(v[1])} (${(100*v[2]).toFixed(0)} %)`)).join('')}</tr>`).join('')+'</tbody>';
+ $('#known').innerHTML=h(['Sulfate share known within','Share error, windiest boxes','Burden uncertainty','Share error, other boxes','Burden uncertainty'])+'<tbody>'+Z.known.map(q=>`<tr><td>${q[1]==null?'not known, AE alone (used)':q[1]==0?'exactly':'± '+(100*q[1]).toFixed(0)+' %'}</td>${q.slice(2).map(v=>n(f2(v[0]))+n(f2(v[1])+'×')).join('')}</tr>`).join('')+'</tbody>';
+ const ln=q=>{const a=[0,.25,.5,.75,1].map(t=>q[4]+(q[5]-q[4])*t);return{x:a,y:a.map(v=>Math.exp(q[3]+q[2]*Math.log(v))),c:/^IFS|ECHAM/.test(q[0])?M:A,w:2,o:.85,r:3.5,t:i=>`${q[0]}: ${f2(Math.exp(q[3]+q[2]*Math.log(a[i])))} per day at ${f1(a[i])} mm per day (months: r = ${f2(q[6])})`}};
+ lines($('#wetl'),Z.wet.map(ln),{h:330,x:[0,5.5],y:[.1,3],ylog:1,xt:[0,1,2,3,4,5],yt:[.1,.2,.5,1,2],xl:'Rain, mm per day',yl:'Wet removal rate, per day',aria:'Wet removal rate against rain per model'})}
+function drawLevel(){const Z=X.jt.lf,M=X.jt.side,G='var(--ink2)',n=v=>`<td class="n">${v}</td>`,h=a=>'<thead><tr>'+a.map((x,i)=>`<th${i?' class="n" style="white-space:normal"':''}>${x}</th>`).join('')+'</tr></thead>',fx=v=>f2(v)+'×',pc=v=>(100*v).toFixed(0)+' %',cap=v=>v[0].toUpperCase()+v.slice(1),sg=(v,d)=>(v<0?'−':'+')+Math.abs(v).toFixed(d),ix=[0,1,2,3,4,5],BN=['S Atl','far S','S Ind','mid S','C trop','E trop'],nw=innerWidth<560;
+ pan($('#lvl'),[...Z.lines.map(q=>({k:'line',x:ix,y:q[1],c:A,w:1.6,o:.75,t:i=>`${q[0]}, ${Z.box[i]}: ${f2(q[1][i])} days`})),{k:'line',x:ix,y:Z.mean,c:INK,w:3.5,t:i=>`Mean of the models, ${Z.box[i]}: ${f2(Z.mean[i])} days`}],{h:340,x:[-.25,5.25],y:[.09,2.7],ylog:1,xt:ix,xn:BN,yt:[.1,.2,.5,1,2],xl:'',yl:'Lifetime, days',aria:'Sea-salt lifetime per model in six boxes'});
+ plot($('#lvp'),Z.level.map(q=>({label:`${cap(q[0])} (${q[1]})`,marks:[{v:q[3],c:G,ring:1,r:5,t:`${cap(q[0])}, pattern: ${fx(q[3])}`},{v:q[2],c:'var(--cT)',r:6.5,t:`${cap(q[0])}, level: ${fx(q[2])}`}]})),{left:190,row:37,min:1,max:3.1,ticks:[1,1.5,2,3],suf:'×',aria:'Spread between models: level and pattern'});
+ const TN={none:'Nothing',H:'Layer depth','H and rain':'Layer depth and rain','wet rate':'Wet rate','H and wet rate':'Layer depth and wet rate','deposition velocity':'Deposition velocity','H and deposition velocity':'… and layer depth','deposition velocity and wet rate':'… and wet rate'};
+ plot($('#nd0'),Z.terms.map(q=>({label:TN[q[0]],marks:[{v:q[1],c:q[0]=='none'?G:/velocity/.test(q[0])?'var(--cT)':A,ring:q[0]=='none',r:6.5,t:`${TN[q[0]]}: ${fx(q[1])}`}]})),{left:185,row:34,top:32,min:1,max:2,ticks:[1,1.25,1.5,1.75,2],suf:'×',aria:'Error of the lifetime when one term is known'});
+ {const V=X.jt.vd,c2=v=>v.toPrecision(2)+' cm/s',rg=(v,l,u)=>`${v.toFixed(v<10?2:0)} <small>(${l.toFixed(v<10?2:0)}–${u.toFixed(v<10?2:0)})</small>`;
+ plot($('#vdm'),[...V.atom.map(q=>({label:'ATom, '+q[0],marks:[{v:q[1],lo:q[1],hi:q[2],w:6,c:O,r:7,t:`${q[0]}: ${c2(q[1])}; with more large particles ${c2(q[2])}`}]})),...V.mod.map(q=>({label:q[0],marks:[{v:q[1],lo:q[2],hi:q[3],c:A,r:5.5,t:`${q[0]}: ${c2(q[1])} (boxes ${c2(q[2])} to ${c2(q[3])})`}]}))],{left:205,row:25,log:1,min:.17,max:16,ticks:[.2,.5,1,2,5,10],aria:'Deposition velocity of models and from ATom sizes'});
+ $('#vdt').innerHTML=h(['Box','Lifetime used now, days','Lifetime from ATom sizes, days','Emission used now','Emission from ATom sizes','AeroCom median now'])+'<tbody>'+V.rows.map(q=>`<tr><td>${q[0]}, ${q[1]=='POLDER'?'2010':'2024–25'}</td>${n(f2(q[2]))+n('<b>'+rg(q[3],q[4],q[5])+'</b>')+n(q[6].toFixed(0))+n('<b>'+rg(q[7],q[8],q[9])+'</b>')+n(q[10].toFixed(0))}</tr>`).join('')+'</tbody>'}
+ plot($('#nd1'),Z.one.map(q=>({label:q[0],marks:[{v:q[1],c:G,ring:1,r:5.5,t:`Known nowhere: ${fx(q[1])}`},{v:q[2],c:'var(--cT)',r:6.5,t:`Known in ${q[0]}: ${fx(q[2])}`}]})),{left:195,row:45,min:1,max:2,ticks:[1,1.25,1.5,1.75,2],suf:'×',aria:'Error in the other five boxes when the lifetime is known in one'});
+ $('#scr').innerHTML=h(['',...Z.tg.map(cap)])+'<tbody>'+Z.heat.map(q=>`<tr><td>${cap(q[0])}</td>${q[1].map(v=>{if(!v)return n('–');const t=`${sg(v[0],2)} <small>(${v[1]})</small>`;return `<td class="n" style="background:color-mix(in srgb,var(${v[0]>0?'--hi':'--lo'}) ${Math.round(Math.abs(v[0])*100)}%,var(--surface));${v[2]=='B'?'color:var(--ink2);font-style:italic':v[3]?'font-weight:700;outline:2px solid var(--ink);outline-offset:-3px':''}">${t}</td>`}).join('')}</tr>`).join('')+'</tbody>';
+ const PX={'water vapour column':['Water vapour column',[-1.1,.9],[-1,-.5,0,.5]],'cloud cover':['Cloud cover',[-.36,.26],[-.3,-.15,0,.15]],'H, sea salt':['Depth of the salt layer',[-.6,.62],[-.5,0,.5]],rain:['Rain',[-2.2,1.1],[-2,-1,0,1]]};
+ const K=$('#patt');if(!K.children.length)K.innerHTML=Z.pat.map((q,i)=>`<div><h3>${PX[q[0]][0]}</h3><small style="font-size:14px;color:var(--ink2)">${q[1]} models; median r = ${sg(q[2],2)}, within a box ${sg(q[3],2)}</small><div id="pt${i}"></div></div>`).join('');
+ Z.pat.forEach((q,i)=>pan($('#pt'+i),[{k:'hl',y:0,c:'var(--grid)'},...q[4].map((p,k)=>({k:'dots',x:p[0],y:p[1],c:['var(--v1)','var(--v2)'][k],r:4.5,o:.5}))],{h:230,x:PX[q[0]][1],y:[-1.6,1.6],xt:PX[q[0]][2],yt:[-1,0,1],xl:q[0]=='cloud cover'?'Deviation, fraction':'Deviation, ln',yl:'ln lifetime',aria:'Lifetime against '+q[0]}));
+ const CC=['var(--s2)','var(--v2)','var(--s1)','var(--obs)','var(--ham)','var(--ph)'];$('#cldk').innerHTML=Z.cloud.map((q,i)=>`<span><i class="dot" style="background:${CC[i]}"></i>${q[0]}</span>`).join('');
+ pan($('#cld'),Z.cloud.map((q,i)=>({k:'dots',x:q[2],y:q[3],c:CC[i],r:5,o:.5})),{h:340,x:[45,350],xlog:1,y:[.35,2.6],ylog:1,xt:[50,100,200,300],yt:[.5,1,2],xl:'Liquid water path, g m⁻²',yl:'Lifetime, days',aria:'Lifetime against liquid water path in ECHAM'});
+ {const r=Z.cloud.map(q=>q[4]),a=Z.cloud.map(q=>q[5]),c=Z.cloud.map(q=>q[6]),mm=(v,f)=>`${f(Math.min(...v))} to ${f(Math.max(...v))}`;$('#cldn').textContent=`Correlation within a box: ${mm(r,f2)}. One standard deviation of the members changes the lifetime by a factor of ${mm(a,f2)}, of which ${mm(c,f2)} goes with cloud water. Between AeroCom models the factor is ${f2(Z.level[0][2])}.`}
+ ['ss','so4'].forEach((s,i)=>{const p=Z.prof[s],lo=.04,c=v=>v.map(x=>x<lo?null:x),cl=v=>v.map(x=>Math.max(x,lo));pan($('#pf'+i),[...p.mod.map(m=>({k:'line',x:m[1].map(x=>Math.max(x,lo/5)),y:p.z,c:A,w:1.5,o:.7})),{k:'poly',x:cl(p.atom[1]),x2:cl(p.atom[2]),y:p.z,c:O},{k:'line',x:p.med.map(x=>Math.max(x,lo/5)),y:p.z,c:INK,w:3,t:i=>`Median of the models, ${p.z[i]} km: ${p.med[i].toPrecision(2)} %`},{k:'line',x:p.atom[0].map(x=>Math.max(x,lo/5)),y:p.z,c:O,w:3,t:i=>`ATom, ${p.z[i]} km: ${p.atom[0][i].toPrecision(2)} % (${p.atom[1][i].toPrecision(2)}–${p.atom[2][i].toPrecision(2)})`}],{h:380,x:[lo,100],xlog:1,y:[0,13],xt:[.1,1,10,100],yt:[0,2,4,6,8,10,12],xl:'Share of the column, %',yl:'Altitude, km',aria:'Vertical profile of '+(i?'sulfate':'sea salt')})});
+ $('#cvr').innerHTML=h(['Target','Predictor','Inside 68 % range','Inside 90 % range','Width of the 68 % range','Error'])+'<tbody>'+Z.cover.map((q,i)=>`<tr${i&&Z.cover[i-1][0]!=q[0]?' class="sep"':''}><td>${cap(q[0])}</td>${n(cap(q[1]))+n(pc(q[3]))+n(pc(q[4]))+n(q[5].toFixed(1)+'×')+n(fx(q[6]))}</tr>`).join('')+'</tbody>';
+ const vb=v=>n(`${f1(v[0])} <small>(${v[1].toFixed(1)}×)</small>`);
+ $('#vadd').innerHTML=h(['Box','POLDER','POLDER + VIIRS','POLDER + SPEXone + ships','All four'])+'<tbody>'+M.viirs.map(q=>`<tr><td>${q[0]}</td>${q[1].map(vb).join('')}</tr>`).join('')+'</tbody>';
+ {const g=k=>fx(Math.exp(M.vhid.find(q=>q[0]==k)[1]));$('#vaddn').textContent=`Width of the range in brackets. With an AeroCom model as the hidden truth, the typical burden error is ${g('POLDER')} with POLDER alone and ${g('POLDER + VIIRS')} with both, ${g('SPEXone')} with SPEXone and ${g('SPEXone + VIIRS')} with both. POLDER and VIIRS cover different years.`}
+ const si=v=>Math.abs(v)<.5?'0':sg(v,0);
+ $('#wown').innerHTML=h(['Box','ECHAM: spread of the members','ECHAM against ERA5',...M.wind.models.map(m=>m+' against the mean')])+'<tbody>'+M.wind.rows.map(q=>`<tr><td>${q[0]}</td>${n(q[1].toFixed(0))}${q.slice(2).map(v=>n(si(v))).join('')}</tr>`).join('')+'</tbody>';
+ const pr=v=>`${(100*v[0]).toFixed(0)} % <small>(${(100*v[1]).toFixed(0)}–${(100*v[2]).toFixed(0)})</small>`,br=v=>`${f1(v[0])} <small>(${f1(v[1])}–${f1(v[2])})</small>`,X2=M.mix;
+ $('#mixt').innerHTML=h(['','Share, POLDER','Share, SPEXone','Share, AeroCom','Burden, POLDER','Burden, SPEXone','Burden, AeroCom','Inside 68 %','Inside 90 %'])+'<tbody>'+X2.shares.map(q=>{const b=X2.burden.find(z=>z[0]==q[0]);return `<tr><td>${q[0]}</td>${n(pr(q[1]))+n(pr(q[2]))+n(pr(q[3]))+(b?b.slice(1).map(v=>n(br(v))).join(''):n('–').repeat(3))+(q[4]?q[4].map(v=>n(pc(v))).join(''):n('–').repeat(2))}</tr>`}).join('')+'</tbody>';
+ const MC2=['var(--cE)','var(--cT)','var(--cX)','#8c510a','var(--cD)','var(--cS)','var(--kW)'];$('#mixk').innerHTML=X2.parts.map((p,i)=>`<span><i class="sw" style="background:${MC2[i]}"></i>${p.replace('MEC','extinction per gram')}</span>`).join('')+'<span><i class="dot" style="background:var(--ink)"></i>total AOD error (sum of the parts)</span>';
+ cols($('#mixs'),X2.split.map(r=>[r[0].replace('2024–25','24–25'),r[1],r[2]]),{names:X2.parts.map(p=>p.replace('MEC','extinction per gram')),col:MC2,fx:v=>sg(v,3),dn:'total AOD error',h:300,lim:[-.14,.16],ticks:[-.1,-.05,0,.05,.1,.15],yl:'',aria:'Error in total AOD, South-east Atlantic'})}
+function drawExtra(){drawComp();drawLevel();drawOsse();drawNew();drawRegions();drawWind();drawSat();drawPair();flow($('#flow'));
  const sc=(id,k,t,nm)=>{const q=X.val.pts[k];xy($(id),[{x:q[0],y:q[1],c:O,r:2.4,o:.45}],{h:300,log:1,x:[.0095,2.1],y:[.0095,2.1],xt:[.01,.03,.1,.3,1],yt:[.01,.03,.1,.3,1],xl:'Sun photometer',yl:'Satellite',lines:[[1,0,'var(--ink)',.01,2]],aria:nm+' against sun photometers'});$(t).textContent=q[0].length.toLocaleString('en')+' matches'};
  sc('#valp','POLDER','#v_p','POLDER');sc('#vals','SPEXone','#v_s','SPEXone');
  const tk=[.05,.1,.3,1,3,10,30],nr=innerWidth<560,so={left:152,row:34,lim:[3.2,3.5],ticks:nr?[.1,1,10]:[.05,.2,1,5,20]};
- stack($('#st1'),X.attr.ens.map(r=>[r[0],r[1]]),{...so,aria:'Error attribution, windiest boxes'});stack($('#st2'),X.attr.ens.map(r=>[r[0],r[2]]),{...so,aria:'Error attribution, other boxes'});
- stack($('#st3'),X.attr.mod,{left:152,row:25,lim:[2,3.5],ticks:nr?[.2,1,5,20]:[.2,.5,1,2,5,10,20],aria:'Error attribution per AeroCom model'});
+ // [2026-12-17, old] const eo={ln:1,names:['emission','lifetime','extinction per gram'],col:['var(--cE)','var(--cT)','var(--cX)'],dn:'sea-salt AOD'}
+ const eo={ln:1,names:['wind','source function','lifetime','extinction per gram'],col:['var(--cW)','var(--cE)','var(--cT)','var(--cX)'],dn:'sea-salt AOD'},sh=v=>v.replace('2024–25','24–25'),to={...eo,h:280,lim:[-3.2,3.3],ticks:[.05,.2,1,5,20]};
+ cols($('#st1'),X.attr.ens.map(r=>[sh(r[0]),r[1]]),{...to,aria:'Error split, windiest boxes'});cols($('#st2'),X.attr.ens.map(r=>[sh(r[0]),r[2]]),{...to,aria:'Error split, other boxes'});
+ cols($('#st3'),X.attr.mod,{...eo,h:330,rot:150,lim:[-2,3.5],ticks:[.2,.5,1,2,5,10,20],aria:'Error split per AeroCom model'});
+ drawLife();
  const vt=X.atom.vert;lines($('#vert'),[...vt.filter(v=>v[0]!='ATom').map(v=>({x:v[2],y:v[1],c:A,w:2,o:.75,t:i=>`${v[0]}: ${v[2][i].toPrecision(2)} µg m⁻³ at ${v[1][i]} km`})),...vt.filter(v=>v[0]=='ATom').map(v=>({x:v[2],y:v[1],c:O,w:3.5,r:5,t:i=>`ATom: ${v[2][i].toPrecision(2)} µg m⁻³ at ${v[1][i]} km`}))],{h:420,x:[.003,30],xlog:1,y:[0,8],xt:[.01,.1,1,10],yt:[0,2,4,6,8],xl:'Sea-salt mass, µg m⁻³',yl:'Altitude, km',aria:'Vertical profiles of sea salt'});
  plot($('#osse'),X.osse.gain.map(r=>({label:r[0],marks:[{v:r[2],c:O,ring:1,r:9,t:`Emission: ${f2(r[2])}×`},{v:r[1],c:O,r:6,t:`Burden: ${f2(r[1])}×`}]})),{left:200,row:36,min:1,max:3,ticks:[1,1.25,1.5,2,2.5,3],suf:'×',aria:'Estimate error when one input is perfect'});
  const u=x=>f1(x)+' mg m⁻²',rg=(v,c,dy,n)=>({v:v[0],lo:v[1],hi:v[2],c,dy,ob:c==INK,t:`${n}: ${u(v[0])} (${f1(v[1])}–${f1(v[2])})`});
- plot($('#mass'),X.exact.map(r=>({label:r[0],sub:`${r[1]} profiles, ${r[2]} days`,marks:[rg(r[3],INK,-21,'ATom mass'),rg(r[4],O,-9,'POLDER'),rg(r[5],O,3,'SPEXone'),...['AeroCom median','ECHAM 2010','ECHAM 2024–25','ICON 2024–25'].map((n,k)=>({v:r[6][k],c:k?M:A,dy:17,t:`${n}: ${u(r[6][k])}`}))]})),{left:200,row:66,min:3,max:40,ticks:[5,10,20,40],up:28,aria:'Burden in the ATom corridor boxes'});
+ plot($('#mass'),X.exact.map(r=>({label:r[0],sub:`${r[1]} profiles, ${r[2]} days`,marks:[rg(r[3],INK,-21,'ATom mass'),rg(r[4],O,-9,'POLDER'),rg(r[5],O,3,'SPEXone'),...['AeroCom median','ECHAM 2010','ECHAM 2024–25','ICON 2024–25'].map((n,k)=>({v:r[6][k],c:MC(n),dy:17,t:`${n}: ${u(r[6][k])}`}))]})),{left:200,row:66,min:3,max:40,ticks:[5,10,20,40],up:28,aria:'Burden in the ATom corridor boxes'});
  const q=X.atom.mecrh,f=X.atom.fit,x2=[35,60,80,97];lines($('#mecrh'),[{pts:1,x:q[0],y:q[1],c:O,r:4,o:.6,t:i=>`${f2(q[1][i])} m² g⁻¹ at ${q[0][i].toFixed(0)} %`},{x:x2,y:x2.map(v=>Math.exp(f[0]*v+f[1])),c:INK,w:2}],{h:290,x:[20,100],y:[.4,12],ylog:1,xt:[40,60,80,100],yt:[.5,1,2,5,10],xl:'Relative humidity, %',yl:'m² g⁻¹',aria:'Extinction per gram against humidity'});
- const z=X.atom.size,mx=Math.max(...z[2]);lines($('#size'),[{x:z[0],y:z[1],c:S2,w:2.5},{x:z[0],y:z[2],c:O,w:2.5}],{h:262,x:[.1,50],xlog:1,y:[0,Math.ceil(mx/10)*10],xt:[.1,1,10,50],yt:[0,10,20,30,40,50].filter(v=>v<=Math.ceil(mx/10)*10),xl:'Diameter, µm',yl:'Volume',aria:'Sea-salt volume size distribution'});
+ const z=X.atom.size,mx=Math.max(...z[2]);lines($('#size'),[{x:z[0],y:z[1],c:'var(--v2)',w:2.5},{x:z[0],y:z[2],c:O,w:2.5}],{h:262,x:[.1,50],xlog:1,y:[0,Math.ceil(mx/10)*10],xt:[.1,1,10,50],yt:[0,10,20,30,40,50].filter(v=>v<=Math.ceil(mx/10)*10),xl:'Diameter, µm',yl:'Volume',aria:'Sea-salt volume size distribution'});
  tracks($('#tracks'))}
 {const n=v=>`<td class="n">${v}</td>`,th=a=>`<thead><tr>${a.map((h,i)=>`<th${i?' class="n"':''}>${h}</th>`).join('')}</tr></thead>`,sg=(v,d)=>(v<0?'−':'+')+Math.abs(v).toFixed(d),pc=v=>(100*v).toFixed(0)+' %',i3=v=>v.toFixed(3);
 $('#val').innerHTML=th(['Satellite and sample','Matches','Sites or cruises','Photometer AOD','Bias','Ratio, 95 % range','r','AE bias'])+'<tbody>'+X.val.rows.map(r=>`<tr><td><b>${r[0]}</b><br>${r[1]}</td>${n(r[2].toLocaleString('en'))}${n(r[3])}${n(i3(r[4]))}${n(sg(r[5],3))}${n(`${f2(r[6])} (${f2(r[7])}–${f2(r[8])})`)}${n(f2(r[9]))}${n(sg(r[10],2))}</tr>`).join('')+'</tbody>';
-$('#viirs').innerHTML=th(['Box','POLDER AOD','SPEXone AOD','VIIRS AOD','Ship AOD','Burden: POLDER','SPEXone','VIIRS','Ships'])+'<tbody>'+X.val.box.map(r=>`<tr><td>${r.name}</td>${r.raw.map((v,k)=>n(f2(v)+' → '+f2(r.cor[k]))).join('')}${n(f2(r.ship))}${r.B.map(v=>n(f1(v))).join('')}</tr>`).join('')+'</tbody>';
 {const P=X.pair.bias;$('#pairt').innerHTML=th(['Satellite','Pair','Photometer','Satellite AE','Bias (95 % range)'])+'<tbody>'+Object.entries(P).flatMap(([s,v])=>v.map((r,i)=>`<tr><td>${i?'':s}</td><td>${i?'440–550 nm':'550–865 nm'}</td>${n(f2(r[0]))}${n(f2(r[1]))}${n(mn((r[2]>0?'+':'')+f2(r[2]))+` (${mn(f2(r[3]))} to ${mn(f2(r[4]))})`)}</tr>`)).join('')+'</tbody>'}
 {const Z=X.osd,sn=v=>(v>=0?'+':'−')+f2(Math.abs(v)),fc=v=>f2(v)+'×',nm={AeroCom:'AeroCom',pd2024:'ECHAM 2024–25',icon2025:'ICON 2024–25'};
 $('#lin').innerHTML=th(['','Emission','Lifetime','Extinction per gram','Sea-salt AOD','Emission − 1','Lifetime − 1','Extinction − 1','Cross term'])+'<tbody>'+Z.linear.map(r=>`<tr><td>${r[0]}</td>${r.slice(1,5).map(v=>n(fc(v))).join('')}${r.slice(5,9).map(v=>n(sn(v))).join('')}</tr>`).join('')+'</tbody>';
-$('#cross').innerHTML=th(['Truth, boxes','Share','AOD','Extinction per gram','Joint','Burden, total','Lifetime','Joint','Emission, total'])+'<tbody>'+Z.cross.map(r=>`<tr><td>${nm[r[0]]}, ${r[1]=='windy'?'windiest':'other'}</td>${n(f2(r[3]))}${n(r[2].toFixed(3))}${n(f2(r[4]))}${n(sn(r[6]))}${n('<b>'+f2(r[5])+'</b>')}${n(f2(r[7]))}${n(sn(r[9]))}${n('<b>'+f2(r[8])+'</b>')}</tr>`).join('')+'</tbody>'}
+$('#cross').innerHTML=th(['Truth, boxes','Share','AOD','Extinction per gram','Joint','Burden, total','Lifetime','Joint','Emission, total'])+'<tbody>'+Z.cross.filter(r=>r[0]=='AeroCom').map(r=>`<tr><td>${nm[r[0]]}, ${r[1]=='windy'?'windiest':'other'}</td>${n(f2(r[3]))}${n(r[2].toFixed(3))}${n(f2(r[4]))}${n(sn(r[6]))}${n('<b>'+f2(r[5])+'</b>')}${n(f2(r[7]))}${n(sn(r[9]))}${n('<b>'+f2(r[8])+'</b>')}</tr>`).join('')+'</tbody>'}
 const cv=(a,s,b)=>X.osse.cov.find(c=>c[0]==a&&c[1]==s&&c[2]==b);
-$('#cov').innerHTML=th(['Truth','68 % range, before','68 % range, now','90 % range, before','90 % range, now'])+'<tbody>'+[['AeroCom','AeroCom model'],['pd2024','ECHAM 2024–25 member']].flatMap(([s,l])=>['windy boxes','other boxes'].map(b=>{const p=cv('before',s,b),q=cv('after',s,b);return `<tr><td>${l}, ${b=='windy boxes'?'windiest boxes':b}</td>${[p[3],q[3],p[4],q[4]].map(v=>n(pc(v))).join('')}</tr>`})).join('')+'</tbody>';
+$('#cov').innerHTML=th(['Truth','68 % range, before','68 % range, now','90 % range, before','90 % range, now'])+'<tbody>'+[['AeroCom','AeroCom model']/* [2026-12-18, old] ,['pd2024','ECHAM 2024–25 member'] */].flatMap(([s,l])=>['windy boxes','other boxes'].map(b=>{const p=cv('before',s,b),q=cv('after',s,b);return `<tr><td>${l}, ${b=='windy boxes'?'windiest boxes':b}</td>${[p[3],q[3],p[4],q[4]].map(v=>n(pc(v))).join('')}</tr>`})).join('')+'</tbody>';
 const r0=v=>v.toFixed(0);
 $('#met').innerHTML=th(['Box','Humidity 2010, %: ERA5','AeroCom','Humidity 2024–25, %: ERA5','ECHAM','Emission, SPRINTARS wind against ERA5','Mixing height, m: ERA5','CAM5-ATRAS','SPRINTARS','INCA'])+'<tbody>'+X.met.map(r=>`<tr><td>${r[0]}</td>${n(r0(r[1]))}${n(r0(r[2])+'–'+r0(r[3]))}${n(r0(r[4]))}${n(r0(r[5]))}${n(sg(r[6],0)+' %')}${r.slice(7).map(v=>n(Math.round(v/10)*10)).join('')}</tr>`).join('')+'</tbody>';
 $('#inv').innerHTML=th(['Model',...X.inv.cols])+'<tbody>'+X.inv.rows.map(r=>`<tr><td>${r[0]}</td>${r[2].map(v=>n(v?'<span aria-label="yes">●</span>':'<span aria-label="no" style="color:var(--ink2)">·</span>')).join('')}</tr>`).join('')+'</tbody>'}
@@ -752,7 +1082,7 @@ $('#split').innerHTML=`<thead><tr><th></th>${hd.map(h=>`<th class="n">${h}</th>`
 {const K=D.chk,n=v=>`<td class="n">${v}</td>`,th=a=>`<thead><tr>${a.map((h,i)=>`<th${i?' class="n"':''}>${h}</th>`).join('')}</tr></thead>`,pc=v=>v==null?'–':v<.005?'<1 %':(100*v).toFixed(0)+' %',sg=v=>(v<0?'−':'+')+Math.abs(v).toFixed(0),
  NB={'satellite AOD':'Satellite AOD correction','satellite AE':'Satellite AE correction','share relation':'Sea-salt share from AE','ATom MEC, sampling':'ATom MEC, sampling','ATom MEC, other region':'ATom MEC, used in another region','lifetime':'Lifetime'};
 $('#two').innerHTML=th(['Box','','AOD','Burden, mg m⁻²','Emission, mg m⁻² d⁻¹'])+'<tbody>'+K.two.map(r=>['AeroCom ECHAM6.3-HAM2.3','ECHAM 2010 ensemble, median','Constrained, POLDER'].map((k,i)=>`<tr><td>${i?'':`<b>${r[0]}</b>`}</td><td>${k}</td>${n(r[i+1][0].toFixed(3))}${n(f1(r[i+1][1]))}${n(f1(r[i+1][2]))}</tr>`).join('')).join('')+'</tbody>';
-$('#two').querySelectorAll('th')[1].className='';
+$('#two th:nth-child(2)').className='';
 $('#budget').innerHTML=th(['Input','Error','Share of burden variance','Share of emission variance'])+'<tbody>'+K.budget.map(r=>`<tr><td>${NB[r[0]]}</td>${n(r[1]>.3?'×/÷ '+Math.exp(r[1]).toFixed(1):(100*r[1]).toFixed(0)+' %')}${n(pc(r[2]))}${n(pc(r[3]))}</tr>`).join('')+'</tbody>';
 $('#par').innerHTML=th(['Parameter','Burden','Emission','AOD','MEC','Lifetime'])+'<tbody>'+K.par.map(r=>`<tr><td>${r[0]}</td>${r.slice(1).map(v=>`<td class="n" style="${v>.3?'background:var(--lo)':v>.1?'background:var(--lo1)':''}">${pc(v)}</td>`).join('')}</tr>`).join('')+'</tbody>';
 const two=v=>v.map(x=>sg(x).replace('+0','0').replace('−0','0')).join(' / ');

@@ -14,7 +14,8 @@ MONTHS = [(2024, m) for m in range(6, 13)] + [(2025, m) for m in range(1, 13)]
 
 
 def viirs():
-    for s in ("AERDB_M3_VIIRS_SNPP", "AERDB_M3_VIIRS_NOAA20"):
+    # for s in ("AERDB_M3_VIIRS_SNPP", "AERDB_M3_VIIRS_NOAA20"):  # [2026-12-17, old]
+    for s in ("AERDB_M3_VIIRS_SNPP", "AERDB_M3_VIIRS_NOAA20", "AERDB_M3_VIIRS_NOAA21"):
         for v in ("2.1", "2"):
             u = (f"https://cmr.earthdata.nasa.gov/search/granules.json?short_name={s}&version={v}"
                  "&temporal=2024-08-01T00:00:00Z,2025-08-31T00:00:00Z&page_size=100")

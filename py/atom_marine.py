@@ -23,6 +23,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
+import ifs_dry
+
 import ae_pair as ap
 import xarray as xr
 
@@ -207,7 +209,8 @@ def main():
 
     sh = group(r, "SH ocean 62-8S")
     A = aerocom_at(sh)
-    A.to_parquet(SRC / "aerocom_at_atom.parquet")
+    A.to_parquet(SRC / "aerocom_at_atom.parquet")          # as reported; readers call ifs_dry.to_dry
+    A = ifs_dry.to_dry(A)                                  # [2026-12-17] IFS sea salt is reported at 80 % RH
     M = []
     for model, g in A.groupby("model"):
         ok = g[["od550aer", "od550ss", "loadss"]].notna().all(axis=1)

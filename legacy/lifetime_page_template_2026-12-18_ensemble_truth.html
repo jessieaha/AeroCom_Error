@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sea-salt lifetime: three questions</title>
+<meta name="claude:search" content="What controls the lifetime of sea salt in AeroCom, ECHAM-HAM and ICON-HAM: dry and wet removal, scavenging, vertical profiles, and what could constrain it">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>/*CSS from seasalt_page_template.html*/</style>
+</head>
+<body>
+<main>
+<h1>How long does sea salt stay in the air? Three questions about its lifetime</h1>
+<nav><a href="#why">1 Why it matters</a><a href="#q1">2 Dry and wet removal</a><a href="#q2">3 What wet removal depends on</a><a href="#q3">4 Vertical profile</a><a href="#all">5 One number per model</a><a href="#emi">6 Emission</a><a href="#lim">7 Limits and next steps</a><a href="#sum">8 Summary</a><a href="#app">Appendix A–B</a><a href="https://claude.ai/artifact/BnaboZ4tbEKBr56DwtgbBA">Burden document</a></nav>
+<p class="lead">Models disagree by a factor of 1.8 on how long sea salt stays in the air, and no observation we tested settles it. But the disagreement is simple: it is almost one number per model, the same in every region. Measuring the speed of dry deposition would reduce it most.</p>
+<h2 id="why">1&ensp;Why the lifetime matters</h2>
+<p>Satellites and aircraft can fix how much sea salt is in the air (see the <a href="https://claude.ai/artifact/BnaboZ4tbEKBr56DwtgbBA">burden document</a>). A model developer needs the emission, and that is the burden divided by the lifetime:</p>
+<p class="f"><b><i>E</i> = <i>B</i> ÷ <i>τ</i></b><span>(1)</span></p>
+<p>So every error in lifetime goes straight into the emission. Sea salt lives only hours to a day. The AeroCom median is 0.3 to 0.4 days in the three windiest boxes and 0.6 to 0.8 days elsewhere, and single models differ by a factor of 3 to 5.</p>
+<figure>
+<figcaption>Table @tau. Lifetime per box, AeroCom</figcaption>
+<div class="scroll"><table id="lft" class="bt"></table></div>
+<p class="note">r: correlation between models. For rain and AE it is with the removal rate (1/lifetime), for extinction per gram with the lifetime, both as logarithms. R² is for the plane 1/<i>τ</i> = <i>A</i> + <i>α</i>·rain + <i>β</i>·AE that the chain uses; it is not significant in any box. Three ECHAM6 runs that report sea-salt AOD without water are left out of the extinction column.</p>
+</figure>
+
+<p style="margin-top:20px"><strong>Is this a true lifetime?</strong> It is burden divided by emission, averaged over box and season. That works only if little salt is blown in or out. In the median model deposition is 94 to 100 % of emission in every box, so it holds.</p>
+<h3 class="sp">The three questions</h3>
+<ol class="steps">
+<li><strong>Can dry and wet removal be predicted separately?</strong> Dry removal from AE, humidity or the surface layer, wet removal from rain.</li>
+<li><strong>What does wet removal depend on in the models?</strong> Wave height, scavenging or cloud.</li>
+<li><strong>Can the vertical profile constrain the lifetime?</strong> For sea salt alone, or together with sulfate.</li>
+</ol>
+<h3 class="sp">How we test</h3>
+<p>The six boxes are those of the <a href="https://claude.ai/artifact/BnaboZ4tbEKBr56DwtgbBA">burden document</a>. We use up to 23 AeroCom models for 2010 with their own rain, cloud, humidity and profiles, and three ensembles of one model family each (ECHAM 2010, ECHAM 2024–25 and ICON 2024–25). IFS sea salt is converted to dry mass.</p>
+<p>“The chain” means the method we use now: AOD gives the burden, rain and AE give the lifetime, and the two give the emission.</p>
+<p>A quantity is useful only if it predicts a model from the <em>other</em> models better than their plain mean does. We leave out one model at a time, and also its whole family. When many candidates are tried, one looks good by chance, so the p-values count all of them.</p>
+<h2 id="q1">2&ensp;Can dry and wet removal be predicted separately?</h2>
+<p><strong>Only in part, and not well enough to use.</strong> AE follows dry removal under conditions, and rain does not explain the differences in wet removal between models.</p>
+<h3>Most salt leaves by dry deposition</h3>
+<p>In the median model 63 to 73 % of the salt leaves by dry deposition and settling. Rain can therefore explain only the smaller part of the differences.</p>
+<figure>
+<figcaption>Figure @rem. How AeroCom models remove sea salt, rate per day</figcaption>
+<div class="key"><span><i class="sw" style="background:var(--cD)"></i>dry deposition and settling</span><span><i class="sw" style="background:var(--cW)"></i>wet deposition</span><span><i class="dot" style="background:var(--ink)"></i>emission / burden</span></div>
+<div class="two"><div><h3>Three windiest boxes</h3><div id="rm0"></div></div><div><h3>Other three boxes</h3><div id="rm1"></div></div></div>
+<p class="note">Mean over three boxes. The column is the inverse lifetime from deposition, the dot the inverse lifetime from emission. They agree except for INCA, whose dry and wet files do not add up to its total deposition. The two IFS forecast models remove salt within 3 to 6 hours and emit 2.6 to 2.8 times more than the median of the other models. They carry particles up to 20 µm, which fall out fast; this explains both.</p>
+</figure>
+
+<h3 class="sp">Testing one predictor for each part</h3>
+<p>Dry deposition depends on particle size and near-surface concentration, wet deposition on rain. So each part may be easier to predict than the total. We tested this on the removal rates (flux divided by burden) and on the fluxes, by leaving out one AeroCom model at a time.</p>
+<figure>
+<figcaption>Table @tests. Can one variable predict dry or wet removal across AeroCom?</figcaption>
+<div class="scroll"><table id="dwt" class="bt"></table></div>
+<p class="note">n: models; r: median correlation over the six boxes; sig.: boxes with p &lt; 0.05. Errors are typical factors; a predictor is useful only if its error is below that of the mean. The surface-concentration test without IFS has six models and is unstable. Humidity is the value near the surface.</p>
+</figure>
+<ul>
+<li><strong>AE follows the dry removal rate, with two conditions.</strong> Without the two new IFS versions the correlation is 0.55 to 0.81 and the error falls from 2.11 to 1.78. With them the gain is gone. Leaving them out is defensible, because their particles reach 20 µm, but the choice was made after seeing the result.</li>
+<li><strong>The sign is unexpected.</strong> Larger particles have a lower AE and settle faster, so the rate should fall with AE. It rises. AE is therefore not acting as a size signal of sea salt here.</li>
+<li><strong>Humidity and the surface fraction do not help.</strong> Too few models report them, and neither beats the mean reliably.</li>
+<li><strong>Across models wet removal does not follow rain</strong> (correlation 0.20). Section 3 shows why.</li>
+</ul>
+<figure>
+<figcaption>Table @dwo. Typical emission error with a known truth</figcaption>
+<div class="scroll"><table id="dwo" class="bt"></table></div>
+<p class="note">Only the lifetime step differs. The split helps for truths like AeroCom and hurts for ICON in the windy boxes, where the dry rate is unrelated to AE.</p>
+</figure>
+
+<p style="margin-top:20px"><strong>Answer.</strong> Splitting the removal does not give a better lifetime for every kind of truth. The present method therefore keeps the total lifetime from rain and AE.</p>
+<h2 id="q2">3&ensp;What does wet removal depend on in the models?</h2>
+<p><strong>On rain inside each model, and on the scavenging scheme between models.</strong> Wave height plays no part, and cloud water hardly matters.</p>
+<p>Inside every model wet removal follows rain. From month to month the correlation is 0.56 to 0.85, and the rate grows more slowly than the rain. Between models the same rain removes very different amounts: at 3 mm per day between 0.5 and 1.9 times the burden per day. The scheme matters as much as the rain.</p>
+<figure>
+<figcaption>Figure @wet. Wet removal rate of sea salt against rain, one line per AeroCom model</figcaption>
+<div id="wetl"></div>
+<p class="note">Lines fitted to the 72 months of the six boxes, drawn over the rain each model has. Hover for the name; the two ECHAM models are red. ECHAM6.3-SALSA reports about half the rain of ECHAM6.3-HAM, so its line lies further left.</p>
+</figure>
+<figure>
+<figcaption>Table @scheme. What sets the wet removal rate in two of the model families</figcaption>
+<div class="scroll"><table class="bt"><thead><tr><th>Process</th><th>IFS <a href="#r1">[1]</a></th><th>ECHAM-HAM <a href="#r2">[2]</a></th></tr></thead><tbody>
+<tr><td>Inside clouds</td><td>Conversion of cloud water to rain × cloud fraction × share of the aerosol in droplets, fixed at 0.9 for sea salt and 0.7 for sulfate</td><td>Droplet activation and collisions, depending on wet particle size and on cloud type (layered or convective; warm, mixed or cold) <a href="#r3">[3]</a></td></tr>
+<tr><td>Below clouds</td><td>Rain and snow flux × a fixed collection efficiency (0.001 rain, 0.01 snow)</td><td>Rain and snow flux × an efficiency that depends on particle and drop size <a href="#r4">[4]</a></td></tr>
+</tbody></table></div>
+</figure>
+<ul>
+<li><strong>Wave height plays no part in either scheme.</strong> It can matter for emission, through whitecaps <a href="#r5">[5]</a>. Our chain does not use it.</li>
+<li><strong>The scavenging strength matters in ECHAM.</strong> The two scavenging parameters explain 21 % (inside clouds) and 15 % (below clouds) of the variance in sea-salt lifetime in the 2024–25 ensemble. Particle size, through the two sea-salt emission scalings, explains 53 %.</li>
+<li><strong>Better rain data would not narrow the model spread.</strong> The schemes would have to be constrained, for example with the ratio of wet deposition to surface concentration at ocean stations. We did not test ERA5 rain separately.</li>
+</ul>
+
+<h3 class="sp">Cloud hardly matters, even where it is free to vary</h3>
+<p>Members differ by 15 to 25 % in liquid water path, and about 90 % of that comes from the perturbed aerosol parameters. Members with more cloud water keep their salt slightly longer. The effect on lifetime is 3 to 8 %, and its sign is opposite to the link between boxes. Cloud is therefore no constraint on the sea-salt lifetime.</p>
+<figure>
+<figcaption>Figure @cloud. Sea-salt lifetime against liquid water path, 250 members in each box (log scales)</figcaption>
+<div class="key" id="cldk"></div>
+<div id="cld"></div>
+<p class="note" id="cldn"></p>
+</figure>
+
+<h2 id="q3">4&ensp;Can the vertical profile constrain the lifetime?</h2>
+<p><strong>Not for sea salt, nor for sea salt with sulfate.</strong> For sulfate alone there is a link, but part of it is built in.</p>
+<h3>Models against the ATom flights</h3>
+<p>Salt that is lifted higher should stay longer, so the profile is a natural candidate. ATom has 1.7 % of the sea salt above 2 km. Most models have more, in the six boxes about 9 % in the median.</p>
+<figure>
+<figcaption>Figure @atom. Share of the column in each kilometre, % (log scale)</figcaption>
+<div class="key"><span><i class="bar" style="background:var(--obs)"></i>ATom, 95 % range</span><span><i class="bar" style="background:var(--aer)"></i>one AeroCom model</span><span><i class="bar" style="background:var(--ink)"></i>median of the models</span></div>
+<div class="two"><div><h3>Sea salt, 9 models</h3><div id="pf0"></div></div><div><h3>Sulfate, 10 models</h3><div id="pf1"></div></div></div>
+<p class="note">Models: six boxes, 2010. ATom: 95 profiles, 62–8°S, 2016–18, clear air. Models hold more salt aloft than ATom. Their sulfate agrees between 2 and 10 km, and they hold less of it in the lowest kilometre (24 % against 33 %).</p>
+</figure>
+
+<h3 class="sp">Layer depth and height as predictors</h3>
+<p>We tested the depth of the aerosol layer (burden divided by surface concentration), the mean height and the share above 2 km, for sea salt, sulfate and their ratio.</p>
+<figure>
+<figcaption>Table @prof. Typical error without → with the profile information, one AeroCom model left out</figcaption>
+<div class="scroll"><table id="proft" class="bt"></table></div>
+<p class="note">Without: mean of the other models. Factors for lifetime and extinction per gram, absolute error for shares. Second line: correlation and number of models. Bold: error at least 10 % smaller. This table uses column and surface values for sulfate. The three-dimensional fields came later and are used above.</p>
+</figure>
+
+<ul style="margin-top:20px">
+<li><strong>Sea salt: no.</strong> The correlation of its layer depth with lifetime is −0.10, and +0.42 without the IFS models. A predictor that changes sign with the sample is not one.</li>
+<li><strong>Sea salt with sulfate: no.</strong> Neither depth, height nor the share above 2 km lowers the error of the combined lifetime by more than chance.</li>
+<li><strong>Sulfate: perhaps.</strong> Its depth lowers the error of its own lifetime from 1.9 to 1.6 times (21 models, p = 0.009). At the depth that ATom measured, sulfate would stay 1.9 to 4.6 days, against 2.2 to 8.2 in the median model. But depth and lifetime both contain the burden. The mean height of the profile, which does not, gives nothing.</li>
+</ul>
+<p><strong>What the profile is good for.</strong> It tests vertical mixing. ATom gives a layer depth of 1.2 km for sea salt and 3.1 km for sulfate; the models range from 0.9 to 1.6 km and from 3.5 to 7.6 km.</p>
+<h2 id="all">5&ensp;The common answer: one unknown number per model</h2>
+<p>The three questions fail for the same reason. AeroCom models differ widely in lifetime, but in a simple way. <strong>A model that keeps salt too long in one region keeps it too long everywhere.</strong> This overall level holds 90 % of the variance: a factor of 1.8 between models, against 1.2 for the pattern from box to box. Emission behaves the same way (1.9 and 1.3).</p>
+<figure>
+<figcaption>Figure @level. Sea-salt lifetime in 23 AeroCom models, and how far models differ in level and in pattern</figcaption>
+<div class="two"><div><h3>Lifetime in the six boxes, days (log scale)</h3><div class="key"><span><i class="bar" style="background:var(--aer)"></i>one model</span><span><i class="bar" style="background:var(--ink)"></i>mean of the models</span></div><div id="lvl"></div></div>
+<div><h3>Typical difference between models, as a factor</h3><div class="key"><span><i class="dot" style="background:var(--cT)"></i>level, same in all boxes</span><span><i class="ring" style="border-color:var(--ink2)"></i>pattern, box by box</span></div><div id="lvp"></div></div></div>
+<p class="note">Boxes from left to right: the three windiest, then mid-latitude South Pacific, central and eastern tropical Pacific. One standard deviation of the logarithm, shown as a factor; number of models in brackets. Dry rate, wet rate and deposition velocity are those of sea salt.</p>
+</figure>
+<p style="margin-top:20px"><strong>No observable predicts this number for sea salt.</strong> We tested 14 candidates with each model’s own meteorology, among them rain, cloud cover, humidity, stability, AE and the depth of the aerosol layer. The best one lowers the error by 9 %, which chance alone explains (p = 0.36 after counting all candidates). Layer depth works for sulfate (error 1.9 to 1.6 times), but not for sea salt or for the sum. Cloud is free to vary between ECHAM members, yet it moves the lifetime by only 3 to 8 %. Table @screen shows all tests.</p>
+<p><strong>The speed of dry deposition is the missing number.</strong> If it were known for a model, the lifetime error would fall from 1.74 to 1.34 times; with the layer depth as well, to 1.23. Layer depth or rain alone bring almost nothing. And because the error is a level, <strong>one well-measured region would serve all others:</strong> it lowers the error there from about 1.85 to 1.32.</p>
+<figure>
+<figcaption>Figure @need. Error of the sea-salt lifetime when one part of it is known, as a factor</figcaption>
+<div class="two"><div><h3>One term known in every box</h3><div id="nd0"></div></div><div><h3>Lifetime known in one box, error in the other five</h3><div class="key"><span><i class="ring" style="border-color:var(--ink2)"></i>known nowhere</span><span><i class="dot" style="background:var(--cT)"></i>known in this box</span></div><div id="nd1"></div></div></div>
+<p class="note">Left: removal rate = deposition velocity ÷ layer depth + wet rate, 11 models that report all terms, without the IFS. The known term is the model’s own value and the others are the mean of the other models. Dry removal is part of the lifetime, so some of the gain from its deposition velocity is built in. This ranks what to measure; it is not a constraint we already have. Right: 23 models.</p>
+</figure>
+<p style="margin-top:20px"><strong>What we do with it.</strong> The chain keeps rain and AE for the lifetime. They do not beat the mean of the models, but their range is honest: it holds the hidden lifetime in 69 and 90 % of the cases, where 68 and 90 % are expected. The emission below carries this factor of 1.8.</p>
+
+<h3 class="sp">All candidates at once</h3>
+<figure>
+<figcaption>Table @screen. Correlation of each quantity with lifetime and removal rate across AeroCom models</figcaption>
+<div class="scroll"><table id="scr" class="heat"></table></div>
+<p class="note">Median over the six boxes; number of models in brackets. Bold with a frame: the error is at least 5 % smaller than with the mean of the other models, also when the whole model family is left out. Grey italics: the quantity shares burden or flux with the target, so a high value is built in. H is the layer depth, burden divided by surface concentration.</p>
+</figure>
+<ul style="margin-top:20px" id="scrt">
+<li><strong>Sea salt and the sum: nothing passes.</strong> Stability of the lower troposphere is best, with an error 9 and 8 % smaller. With 14 candidates tried, chance does as well in 36 % of the cases.</li>
+<li><strong>Sulfate: its layer depth passes</strong> (21 models, r = 0.74, p = 0.009). At the depth that ATom measured, sulfate would stay 1.9 to 4.6 days, against 2.2 to 8.2 in the median model. But depth and lifetime both contain the burden. The mean height of the profile, which does not, gives nothing (error 3 % larger, 10 models). So this is consistent with a real link, not proof of one.</li>
+<li><strong>Sea-salt depth is not robust.</strong> Its correlation is −0.10, and +0.42 without the IFS models.</li>
+</ul>
+
+<h3 class="sp">From box to box the observables do follow the lifetime</h3>
+<p>Within every model salt stays shorter where the air is cloudy and dry and the salt layer is shallow. This supports the pattern that the models share, not the level that separates them. It is mostly the contrast between six boxes; from month to month within a box the links are weak.</p>
+<figure>
+<figcaption>Figure @patt. Lifetime against four quantities inside each model, as deviations from the mean of that model</figcaption>
+<div class="key"><span><i class="dot" style="background:var(--v1)"></i>three windiest boxes</span><span><i class="dot" style="background:var(--v2)"></i>other boxes</span></div>
+<div class="four" id="patt"></div>
+<p class="note">One point per model, box and month, 420 drawn at random per panel. Natural logarithms, except cloud cover.</p>
+</figure>
+
+<h2 id="emi">6&ensp;What this means for emission</h2>
+<p>Burden divided by lifetime still gives a useful target, because the gap in the ensembles is larger than the lifetime error. In the windiest boxes they emit 6 to 17 times too little, against an uncertainty of 1.8 from the lifetime.</p>
+<figure>
+<figcaption>Table @target. Emission that the models should reach, mg m⁻² per day</figcaption>
+<div class="scroll"><table id="target" class="bt"></table></div>
+<p class="note">Constrained emission from sea salt alone with its 16–84 % range, then from the sum of sea salt and sulfate. Right: medians now. Emission is the easiest quantity to change in a model, but it carries the lifetime error; the burden is the safer check afterwards.</p>
+</figure>
+
+<ul style="margin-top:20px">
+<li><strong>One global factor per model corrects most of the lifetime error,</strong> because that error is a level. Set it with the observed burden.</li>
+<li><strong>It does not repair a wrong pattern.</strong> The ensembles also emit too little over cold water, which needs another source function. The <a href="https://claude.ai/artifact/BnaboZ4tbEKBr56DwtgbBA">burden document</a> shows this in its Appendix N.</li>
+</ul>
+<h3 class="sp">Is the stated range honest?</h3>
+<p>For a range to be useful it does not have to beat the median of the models. It has to hold the truth as often as it says. With rain and AE it does: 69 and 90 % of the hidden lifetimes fall inside.</p>
+<figure>
+<figcaption>Table @cover. How often the range holds the hidden lifetime</figcaption>
+<div class="scroll"><table id="cvr" class="bt"></table></div>
+<p class="note">Each of 15 AeroCom models is hidden in turn. The target is 68 and 90 %. Width: upper end divided by lower end of the 68 % range. Error: root-mean-square, as a factor.</p>
+</figure>
+
+<h2 id="lim">7&ensp;Limits and next steps</h2>
+<h3>Limits</h3>
+<ul>
+<li><strong>Few models.</strong> The tests have 9 to 23 models, some from the same family, so a moderate link could be missed.</li>
+<li><strong>A shared error stays hidden.</strong> If all models are wrong in the same direction, the spread between them does not show it.</li>
+<li><strong>Different years.</strong> ATom flew in 2016 to 2018, over remote ocean and outside cloud. The AeroCom runs are for 2010.</li>
+<li><strong>Monthly means</strong> hide whether rain, cloud and salt occur at the same time.</li>
+<li><strong>The cloud test uses one model.</strong> It shows a mechanism, not the spread between models.</li>
+<li><strong>Some fields were left out</strong> because they are inconsistent: the GISS sea-salt profile, temperature and humidity of GFDL, TM5 and EC-Earth, and rain of IFS CY42R1 and ECHAM6.3-SALSA2.0.</li>
+<li><strong>IFS CY42R1 may already be dry.</strong> This is being checked. It changes burden, emission and extinction of that model, not its lifetime.</li>
+</ul>
+<h3 class="sp">Next steps</h3>
+<ul>
+<li><strong>Measure how fast sea salt deposits on the ocean.</strong> Models range from 0.6 to 4 cm s⁻¹, and 13 in two IFS versions that carry particles up to 20 µm. This would reduce the error most, and one region is enough. The flux needs a size range with it.</li>
+<li><strong>Constrain the scavenging schemes,</strong> for example with the ratio of wet deposition to surface concentration at ocean stations.</li>
+<li><strong>Vary dry deposition in the next ensemble.</strong> The present ones hardly vary lifetime, so they cannot test it.</li>
+</ul>
+<h2 id="sum">8&ensp;Summary</h2>
+<ul>
+<li><strong>Dry and wet removal apart?</strong> Not reliably. AE follows dry removal only without the two new IFS versions, and not inside ICON. Humidity and the surface layer do not help. Rain does not explain the differences in wet removal between models.</li>
+<li><strong>What sets wet removal?</strong> Rain inside each model, the scavenging scheme between models. Wave height is not used, and cloud water moves the lifetime by 3 to 8 %.</li>
+<li><strong>Does the profile constrain it?</strong> Not for sea salt, nor for the sum with sulfate. For sulfate the link is partly built in.</li>
+<li><strong>Common answer.</strong> The lifetime error is one number per model. This level holds 90 % of the variance: a factor of 1.8, against 1.2 for the pattern between boxes.</li>
+<li><strong>What would settle it.</strong> The deposition velocity (error 1.74 to 1.34 times), or the lifetime in one well-measured region (1.85 to 1.32 in all others).</li>
+<li><strong>Emission.</strong> The targets hold within a factor of about 2, which is enough to show that the ensembles emit too little over the windy oceans.</li>
+</ul>
+<h2 id="app">Appendix</h2>
+<h3>A&ensp;Rain, AE and extinction per gram as predictors</h3>
+<figure>
+<figcaption>Figure @A:life. Sea-salt lifetime against rainfall, AE and extinction per gram, South Atlantic (log scale)</figcaption>
+<div class="key"><span><i class="dot" style="background:var(--aer)"></i>AeroCom model</span><span><i class="sw" style="background:var(--s2);opacity:.5"></i>ECHAM 2010</span><span><i class="sw" style="background:var(--ham);opacity:.5"></i>ECHAM 2024–25</span><span><i class="sw" style="background:var(--s1);opacity:.5"></i>ICON 2024–25</span><span><i class="bar" style="background:var(--obs)"></i>lifetime used: POLDER (solid), SPEXone (dashed)</span></div>
+<div class="facets"><div><h3>Rainfall</h3><div id="lf0"></div></div><div><h3>AE</h3><div id="lf1"></div></div><div><h3>Extinction per gram</h3><div id="lf2"></div></div></div>
+<p class="note">Shaded areas are the density of ensemble members. ECHAM 2010 has no rainfall output. The dotted vertical line is the ATom extinction per gram. Figure @A:mec shows extinction per gram for all boxes.</p>
+</figure>
+
+<figure>
+<figcaption>Table @A:skill. Can the lifetime of a model be predicted from the others?</figcaption>
+<div class="scroll"><table id="lfs"></table></div>
+<p class="note">Each of 14 AeroCom models is left out in turn. Root-mean-square error as a factor; 1× is perfect. Rain and AE do no better than the plain median of the other models. The gain from extinction per gram does not hold up in the simulated-observation test (Table @A:pred).</p>
+</figure>
+
+<figure>
+<figcaption>Figure @A:mec. Lifetime against extinction per gram, all boxes (log scales)</figcaption>
+<div class="key"><span><i class="dot" style="background:var(--aer)"></i>AeroCom model</span><span><i class="sw" style="background:var(--s2);opacity:.5"></i>ECHAM 2010</span><span><i class="sw" style="background:var(--ham);opacity:.5"></i>ECHAM 2024–25</span><span><i class="sw" style="background:var(--s1);opacity:.5"></i>ICON 2024–25</span><span><i class="bar" style="background:var(--obs)"></i>lifetime used: POLDER (solid), SPEXone (dashed)</span></div>
+<div class="facets" id="lfm"></div>
+<p class="note">Dotted line: extinction per gram from ATom. In the windy boxes it lies at the lower edge of the models. The burden document shows lifetime against rainfall for each box.</p>
+</figure>
+
+<h4>Can extinction per gram or particle size replace rain and AE?</h4>
+<p>We tested this with the simulated observations. Only the lifetime step changes; all other steps and errors stay the same.</p>
+<figure>
+<figcaption>Table @A:pred. Typical emission error for each way of predicting the lifetime</figcaption>
+<div class="scroll"><table id="lpt" class="bt"></table></div>
+<p class="note">Root-mean-square error as a factor over all truths and noise realisations, so values are slightly larger than in Figure @B:osse, which uses one median per truth. Extinction per gram: relation fitted in the box, with IFS as dry mass. At ATom: relation fitted with the models sampled at the ATom profiles, the same way as the measurement.</p>
+</figure>
+<ul>
+<li><strong>In the windy boxes extinction per gram helps,</strong> but only for truths that resemble the ensembles. For AeroCom-like truths it is slightly worse than rain and AE.</li>
+<li><strong>In the other boxes it fails for ICON.</strong> ICON has a high extinction per gram but not a long lifetime, so the estimated emission is 3.5 times wrong.</li>
+<li><strong>The relation leaned on the IFS mass.</strong> With IFS as reported, at 80 % humidity, the correlation is 0.75 to 0.81. As dry mass it is 0.15 to 0.46, which is not significant in any box.</li>
+<li><strong>Particle size is the likely cause, but we cannot observe it this way.</strong> Models that remove salt faster by dry deposition have shorter lifetimes (correlation −0.81 to −0.88). This is partly by definition, because dry removal is part of the total. Few models report a sea-salt size, and no satellite product used here measures it.</li>
+</ul>
+<p><strong>Decision.</strong> The chain keeps rain and AE. For the windy boxes the choice hardly matters: at the ATom extinction per gram the lifetime would be 0.20 to 0.30 days instead of 0.26 to 0.34.</p>
+
+
+<h3 class="sp">B&ensp;Lifetime with a known truth, and sea salt with height</h3>
+<figure>
+<figcaption>Figure @B:osse. Simulated observations: estimate against truth, three windiest boxes (log scales)</figcaption>
+<div class="key"><span><i class="dot" style="background:var(--aer)"></i>AeroCom model</span><span><i class="sw" style="background:var(--ham);opacity:.5"></i>ECHAM 2024–25</span><span><i class="sw" style="background:var(--s1);opacity:.5"></i>ICON 2024–25</span><span>line: estimate = truth</span></div>
+<div class="facets"><div><h3>Burden</h3><div id="lo0"></div></div><div><h3>Lifetime</h3><div id="lo1"></div></div><div><h3>Emission</h3><div id="lo2"></div></div></div>
+<p class="note">One point per truth model and box. The estimated burden follows the truth. The estimated lifetime is nearly constant whatever the truth is, so the estimated emission does not rank the AeroCom models, although its size is right within a factor of 1.8. For the emission of an AeroCom-like model the plain model median is closer (1.5 against 1.7). For a truth like the ensembles the chain is 3 to 4 times closer.</p>
+</figure>
+
+<figure>
+<figcaption>Figure @B:vert. Mean sea-salt mass with height along the ATom flights, µg m⁻³ (log scale)</figcaption>
+<div class="key"><span><i class="bar" style="background:var(--obs)"></i>ATom</span><span><i class="bar" style="background:var(--aer)"></i>one AeroCom model (hover for the name)</span></div>
+<div id="vert"></div>
+<p class="note">95 ocean profiles, 62–8°S. Models are monthly means of 2010, read at the aircraft’s position, month and pressure. ATom profiles avoid cloud, so some of the difference aloft may come from sampling.</p>
+</figure>
+
+
+<h2 id="refs">References</h2>
+<ol class="refs">
+<li id="r1">Rémy et al. (2019), Description and evaluation of the tropospheric aerosol scheme in the European Centre for Medium-Range Weather Forecasts (ECMWF) Integrated Forecasting System (IFS-AER, cycle 45R1), <i>Geosci. Model Dev.</i> 12, 4627–4659. <a href="https://gmd.copernicus.org/articles/12/4627/2019/">link</a></li>
+<li id="r2">Tegen et al. (2019), The global aerosol–climate model ECHAM6.3–HAM2.3 – Part 1: Aerosol evaluation, <i>Geosci. Model Dev.</i> 12, 1643–1677. <a href="https://gmd.copernicus.org/articles/12/1643/2019/">link</a></li>
+<li id="r3">Croft et al. (2010), Influences of in-cloud aerosol scavenging parameterizations on aerosol concentrations and wet deposition in ECHAM5-HAM, <i>Atmos. Chem. Phys.</i> 10, 1511–1543. <a href="https://doi.org/10.5194/acp-10-1511-2010">doi</a></li>
+<li id="r4">Croft et al. (2009), Aerosol size-dependent below-cloud scavenging by rain and snow in the ECHAM5-HAM, <i>Atmos. Chem. Phys.</i> 9, 4653–4675. <a href="https://doi.org/10.5194/acp-9-4653-2009">doi</a></li>
+<li id="r5">Long et al. (2011), A sea-state based source function for size- and composition-resolved marine aerosol production, <i>Atmos. Chem. Phys.</i> 11, 1203–1216. <a href="https://acp.copernicus.org/articles/11/1203/2011/">link</a></li>
+</ol>
+<p class="note" style="margin-top:28px">Analysis updated 17 December 2026.</p>
+</main>
+<div id="tip" role="status"></div>
+<!--SCRIPT from seasalt_page_template.html-->
+</body>
+</html>

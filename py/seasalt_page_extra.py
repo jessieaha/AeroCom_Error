@@ -12,6 +12,7 @@ import numpy as np
 import pandas as pd
 
 import ae_pair as ap
+import ifs_dry
 
 ROOT = Path(__file__).resolve().parents[1]
 O = ap.OUT
@@ -60,7 +61,7 @@ def exact() -> list:
     out = []
     for b, nm in COR.items():
         p, s = x.loc[(b, "POLDER")], x.loc[(b, "SPEXone")]
-        t = pd.read_parquet(ROOT / f"Data/cache/dashboard/polygons/{b}_seasonal.parquet").groupby("ppe_id").loadss.median() * 1e6
+        t = ifs_dry.to_dry(pd.read_parquet(ROOT / f"Data/cache/dashboard/polygons/{b}_seasonal.parquet")).groupby("ppe_id").loadss.median() * 1e6
         out.append([nm, int(p.profiles), int(p.flight_days), [p.B_atom, p.B_atom_lo, p.B_atom_hi], [p.B, p.B_lo, p.B_hi], [s.B, s.B_lo, s.B_hi], [t[k] for k in SETS], m.loc[b, [.5, .16, .84]].tolist(),
                     [p.AOD_atom, p.AOD, s.AOD], [p.sdB, s.sdB]])
     return out
@@ -87,7 +88,12 @@ def attribution() -> dict:
     a = pd.read_csv(O / "ss_attribution_atom.csv")
     a = a.loc[a.obs_aod == KEY].replace([np.inf, -np.inf], np.nan).dropna(subset=["dE", "dtau", "dMEC"])
     a["windy"] = a.region.isin(WINDY)
-    v = ["dE", "dtau", "dMEC"]
+    # v = ["dE", "dtau", "dMEC"]  # [2026-12-17, old]
+    from seasalt_so4_joint import wind_term  # emission error = wind (ERA5 on 2 degrees / CCMP) + source function
+    a["period"] = np.where(a.obs == "POLDER", "2010", "2024-25")
+    a = a.merge(wind_term().reset_index()[["region", "period", "wind"]], on=["region", "period"])
+    a["source"] = a.dE - a.wind
+    v = ["wind", "source", "dtau", "dMEC"]
     ens = [[SETS[s], *[a.loc[(a.ppe_id == s) & (a.windy == w)].groupby("region")[v].mean().mean().tolist() for w in (True, False)]] for s in SETS]
     g = a.loc[(a.ppe_id == "AeroCom") & a.windy].groupby("model")[v].mean()
     g = g.loc[g.sum(axis=1).sort_values().index]
@@ -145,6 +151,12 @@ def build(boxes: dict) -> dict:
     d = dict(val=validation(boxes), exact=exact(), osse=osse(), attr=attribution(), atom=atom(), inv=inventory(), met=met(boxes), osd=osse_detail(boxes))
     import seasalt_page_regions as pr  # it imports this module
     d |= dict(reg=pr.regions(boxes), wind=pr.wind(boxes), pair=pr.pairs(boxes), sat=pr.satellite())
+    import seasalt_page_lifetime as pl  # [2026-12-16] lifetime section
+    d["life"] = pl.build(boxes)
+    import seasalt_page_burden as pb  # [2026-12-17] burden alone, VIIRS, IFS, dry / wet, SO4, smoke
+    d["nw"] = pb.build(boxes)
+    import seasalt_page_joint as pj  # [2026-12-17] sea salt + sulfate, wind in the split, source functions, profile test
+    d["jt"] = pj.build(boxes)
     for c in d["sat"]["cells"]:
         c[0] = boxes[c[0]]
     print("EXTRA", json.dumps({k: d[k] for k in ("exact", "osse", "attr")}, default=lambda v: round(float(v), 3), ensure_ascii=False))

@@ -57,7 +57,8 @@ def atom_boxes():
         for k in ("MEC_SS", "MEC_SS_dry", "f_SS", "f_H2O", "growth_SS", "ssfrac_ft"):
             r[k], r[k + "_lo"], r[k + "_hi"] = am.boot(g, *am.RATIOS[k])
         rows.append(r)
-        m = pd.read_parquet(POLY / f"{b}_monthly.parquet")
+        # m = pd.read_parquet(POLY / f"{b}_monthly.parquet")  # [2026-12-17, old] IFS sea salt at 80 % RH
+        m = fcc.ifs_dry.to_dry(pd.read_parquet(POLY / f"{b}_monthly.parquet"))
         m = m.loc[pd.to_datetime(m.time).dt.month.isin(spec["season_months"])]
         cols = [c for c in ("od550aer", "od550ss", "loadss", "od440aer", "od865aer", "od870aer", "emiss", "ANG_440nm_670nm_f", "ANG_550nm_865nm_f") if c in m]
         s = m.groupby(["ppe_id", "model"])[cols].mean().reset_index()

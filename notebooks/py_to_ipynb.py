@@ -43,6 +43,23 @@ def split_cells(text: str):
     return cells
 
 
+def shrink_images(nb, width: int) -> None:
+    """Embed the displayed PNGs at most ``width`` px wide with 256 colours; the saved figure files are not touched."""
+    import base64
+    import io
+
+    from PIL import Image
+
+    for out in (o for c in nb["cells"] for o in c.get("outputs", [])):
+        png = out.get("data", {}).get("image/png")
+        if png:
+            im = Image.open(io.BytesIO(base64.b64decode(png))).convert("RGB")
+            im.thumbnail((width, 10 * width))
+            buf = io.BytesIO()
+            im.quantize(256).save(buf, "PNG", optimize=True)
+            out["data"]["image/png"] = base64.b64encode(buf.getvalue()).decode()
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -50,6 +67,7 @@ def main(argv=None) -> int:
     p.add_argument("--out", type=Path, default=None)
     p.add_argument("--execute", action="store_true",
                    help="Execute in place (cwd = notebooks/) so outputs are stored")
+    p.add_argument("--image-width", type=int, default=0, help="Shrink embedded figures to this width (px); 0 keeps them")
     args = p.parse_args(argv)
 
     nb = nbf.v4.new_notebook()
@@ -67,6 +85,8 @@ def main(argv=None) -> int:
         ExecutePreprocessor(timeout=-1, kernel_name="python3").preprocess(
             nb, {"metadata": {"path": str(args.script.resolve().parent)}}
         )
+    if args.image_width:
+        shrink_images(nb, args.image_width)
     nbf.write(nb, out)
     print(f"Wrote {out} ({len(nb['cells'])} cells{', executed' if args.execute else ''})")
     return 0

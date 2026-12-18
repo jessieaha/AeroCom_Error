@@ -60,6 +60,7 @@ def monthly():
     for b in COR:
         t = pd.read_parquet(POLY / f"{b}_monthly.parquet")
         t["region"], t["model"], t["month"] = b, t["model"].astype(str), pd.to_datetime(t["time"]).dt.month
+        t = fcc.ifs_dry.to_dry(t)                                         # [2026-12-17] IFS sea salt is reported at 80 % RH
         parts.append(fcc.derive(ppe_io.add_budget_columns(t, mask_outflow_lifetimes=False)))
     return pd.concat(parts, ignore_index=True, sort=False)
 

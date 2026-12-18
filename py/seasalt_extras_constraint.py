@@ -35,7 +35,8 @@ REGIONS = sc.REGIONS
 
 
 def extras():
-    e = pd.read_parquet(ROOT / "Data/tables/aerocom_extra_regional_monthly.parquet")
+    # e = pd.read_parquet(ROOT / "Data/tables/aerocom_extra_regional_monthly.parquet")  # [2026-12-17, old] IFS sea salt at 80 % RH
+    e = fcc.ifs_dry.to_dry(pd.read_parquet(ROOT / "Data/tables/aerocom_extra_regional_monthly.parquet"))
     e["month"] = pd.to_datetime(e.time).dt.month
     e = pd.concat([e.loc[(e.region == r) & e.month.isin(reg.REGIONS[r]["season_months"])] for r in REGIONS])
     return e.groupby(["model", "region"]).mean(numeric_only=True).drop(columns="month").reset_index()

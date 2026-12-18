@@ -189,6 +189,11 @@ def main():
     js = json.dumps(D, default=lambda v: float(v), ensure_ascii=False)
     (O / "page").mkdir(exist_ok=True)
     (O / "page/index.html").write_text(t.replace("/*DATA*/null", js))
+    # second page, the lifetime story: own text, same data, style and script
+    css, scr = t[t.index("<style>") + 7:t.index("</style>")], t[t.index("<script>"):t.index("</script>") + 9]
+    q = extra.number((ROOT / "docs/lifetime_page_template.html").read_text())
+    q = q.replace("/*CSS from seasalt_page_template.html*/", css).replace("<!--SCRIPT from seasalt_page_template.html-->", scr)
+    (O / "page/lifetime.html").write_text(q.replace("/*DATA*/null", js))
 
 
 if __name__ == "__main__":

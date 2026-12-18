@@ -41,6 +41,7 @@ import pandas as pd  # noqa: E402
 
 import PPE_set as cfg  # noqa: E402
 import figure_book as fb  # noqa: E402
+import ifs_dry  # noqa: E402
 import ppe_io  # noqa: E402
 import ppe_plots as pp  # noqa: E402
 import regions as reg  # noqa: E402
@@ -149,6 +150,7 @@ def load_monthly(regions=None) -> pd.DataFrame:
         t = t.loc[t["region"].isin(REGIONS_)].copy()
         if pid:
             t["ppe_id"] = pid
+            t = ifs_dry.to_dry(t)  # [2026-12-17] IFS sea salt is reported at 80 % RH
         parts.append(t)
     m = pd.concat(parts, ignore_index=True, sort=False)
     m = ppe_io.add_budget_columns(m, mask_outflow_lifetimes=False)

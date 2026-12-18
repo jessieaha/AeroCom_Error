@@ -60,6 +60,7 @@ from matplotlib.gridspec import GridSpec  # noqa: E402
 from scipy.stats import gaussian_kde, linregress  # noqa: E402
 
 import PPE_set as cfg  # noqa: E402
+import ifs_dry  # noqa: E402
 import ppe_io  # noqa: E402
 import ppe_plots as pp  # noqa: E402
 import regions as reg  # noqa: E402
@@ -401,6 +402,7 @@ def load(regions: Sequence[str]):
         t = t.loc[t["region"].isin(regions)].copy()
         if path == AEROCOM_SEASONAL:
             t["ppe_id"] = "AeroCom"
+            t = ifs_dry.to_dry(t)  # [2026-12-17] IFS sea salt is reported at 80 % RH
         parts.append(t)
     df = pd.concat(parts, ignore_index=True, sort=False)
     # df = ppe_io.add_lifetime_drivers(ppe_io.add_budget_columns(df))  # [2026-11-30, old]
@@ -645,6 +647,8 @@ def density_figure(df, obs, regions, x, ycol, path: Path, title: str, xlabel: st
                 ax.axvline(v["raw"], color=oc, lw=1.3, zorder=3)
                 ax_t.axvline(v["raw"], color=oc, lw=1.3)
                 per = {"pd2024": "Aug 2024–Jul 2025", "icon2025": "Sep 2024–Aug 2025"}.get(pid, "2010")
+                if v["obs"] == "ATom":            # [2026-12-16] aircraft value, not tied to the model year
+                    per = "2016–2018"
                 lines.append((f"{v['obs']} raw ({per} months) = {v['raw']:.3g} ± {v['unc']:.2g}", oc))
             if np.isfinite(v["homog"]):
                 ax.axvline(v["homog"], color=_style(pid)["color"], lw=1.0, ls=":", zorder=3)
@@ -733,7 +737,8 @@ def plane_figure(df, obs, regions, ae, ycol, path, title, records, fig_id):
                 if np.isfinite(cm["y"]) and cm["median"] > 0:
                     ax.axhspan(cm["lo"], cm["hi"], color=st["color"], alpha=0.10)
                     ax.axhline(cm["median"], color=st["color"], ls=":", lw=1.2)
-                    weak = "  [weak: R²<0.3, ≈ ensemble mean]" if plane["r2"] < 0.3 else ""
+                    # weak = "  [weak: R²<0.3, ≈ ensemble mean]" if plane["r2"] < 0.3 else ""  # [2026-12-16, old] ran into the next panel
+                    weak = "\n    [weak: R²<0.3, ≈ ensemble mean]" if plane["r2"] < 0.3 else ""
                     line += (f"\n    → GPCP {v_pr['used']:.2f} mm/d, {v_ae['obs']} AE {v_ae['used']:.2f}: "
                              f"1/τ={cm['median']:.3g} [{cm['lo']:.3g}, {cm['hi']:.3g}] (τ={1 / cm['median']:.2f} d){weak}")
                     rec.update(pr_obs=v_pr["used"], ae_obs=v_ae["used"], y_constrained=cm["median"],

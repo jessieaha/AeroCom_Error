@@ -135,7 +135,7 @@ def viirs() -> xr.Dataset:
             lat, lon = (next(c for c in ds.variables if c.lower().startswith(k) and ds[c].ndim == 1) for k in ("latitude", "longitude"))
             d = {v: (("lat", "lon"), ds[k].where(ds[k] > -900).to_numpy()) for k, v in names.items() if k in ds}
             p = xr.Dataset(d, dict(lat=np.round(ds[lat].to_numpy().ravel(), 2), lon=np.round(ds[lon].to_numpy().ravel(), 2)))
-        parts.append(p.expand_dims(time=[t], platform=["SNPP" if "SNPP" in f.name else "NOAA20"]))
+        parts.append(p.expand_dims(time=[t], platform=[re.search(r"SNPP|NOAA2\d", f.name).group()]))
     return xr.combine_by_coords(parts).sortby("lat")
 
 

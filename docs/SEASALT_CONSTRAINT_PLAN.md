@@ -745,3 +745,211 @@ with `py/export_page_figures.js` (needs Playwright).
 
 **12.5 Open.** (a) POLDER compresses AE, so one constant shift is right only near the AE of the matches. (b) The share relation: test FMF and AE
 together, or weight the AeroCom models. (c) Water per size mode, ICON-HAM rerun: as in section 10.
+
+## 13. Notebook rebuilt, lifetime added (2026-12-16)
+
+**13.1 Files.** `notebooks/AOD_SS_ERROR.py` is the source and `notebooks/AOD_SS_ERROR.ipynb` the executed notebook. The old one is
+`legacy/notebooks/AOD_SS_ERROR_2026-10.ipynb`. The notebook calls existing functions only. Its figures are `figure/seasalt_constraint/NB_*.png`.
+On the page, lifetime has its own results section and Appendix K (`py/seasalt_page_lifetime.py`).
+
+**13.2 Method unchanged.** The error split is still the logarithmic one, emission + lifetime + MEC, which is exact and has no cross term.
+Only the look follows the notebooks: density for ensembles, stacked columns, same colours for the three terms.
+
+**13.3 Lifetime.**
+- AeroCom: 0.28 to 0.38 d in the windy boxes, 0.60 to 0.82 d elsewhere; models differ by a factor 3 to 5. Dry removal is 63 to 73 %.
+- Rain and AE hardly predict it: r(1/lifetime, rain) 0.14 to 0.42, |r| with AE at most 0.17, none significant.
+  Leave-one-out error 1.77x, against 1.74x for the plain model median.
+- It follows MEC better (r 0.72 to 0.77 in all boxes, leave-one-out 1.56x). This is a check only, not part of the chain.
+- OSSE, windy boxes: for an AeroCom-like truth the emission error is 1.73x, against 1.47x for the model median. The burden is 1.45x against 1.79x.
+  For ensemble-like truths the chain is much better (ICON 2.21x against 8.71x, ECHAM 3.08x against 8.86x).
+
+So the burden is the firm result, and the emission is only as good as the lifetime.
+
+**13.4 MEC or particle size as lifetime predictor: tested, not adopted.** Script `py/seasalt_lifetime_predictor.py`, tables `lifetime_predictor_*.csv`,
+notebook section 5.7, page Table K2. OSSE, emission error (RMS over all noise realisations, so slightly larger than in 13.3):
+
+| Lifetime from | Windy AeroCom | Windy ECHAM | Windy ICON | Other AeroCom | Other ECHAM | Other ICON |
+|---|---|---|---|---|---|---|
+| Rain + AE (chain) | 1.82 | 4.52 | 2.85 | 1.91 | 1.66 | 2.07 |
+| Model median | 1.72 | 4.93 | 3.02 | 1.82 | 1.74 | 2.94 |
+| MEC | 1.75 | 3.06 | 2.14 | 1.59 | 1.95 | 6.74 |
+| MEC at ATom profiles | 1.59 | 3.92 | 2.47 | 1.85 | 1.71 | 3.10 |
+
+- Dry removal rate (stand-in for size) follows lifetime, r -0.81 to -0.88, but it is part of 1/lifetime and cannot be observed here.
+- For the real observations in the windy boxes MEC would give 0.22 to 0.31 d instead of 0.26 to 0.34 d.
+
+**13.5 IFS.** Particles up to 20 um (user; Remy et al. 2019: bins to 20 um radius at 80 % RH) explain the lifetime of 3 to 6 h.
+IFS expresses sea-salt mass at 80 % RH, 4.3 times the dry mass. If CY45R1/CY46R1 were not converted for AeroCom, MEC is 4.3 times too low and
+burden and emission 4.3 times too high. Then r(MEC, lifetime) falls from 0.75-0.81 to 0.23-0.45. Not confirmed; ask the IFS group.
+These two models have no rain in the files, so they are not in the lifetime plane.
+
+**13.6 Colours.** The page uses the notebook colours for the ensembles; observations changed from blue to purple because ECHAM 2010 is blue.
+
+## 14. IFS as dry mass, dry/wet removal, sulfate, smoke, burden alone, VIIRS (2026-12-16)
+
+**14.1 IFS.** `py/ifs_dry.py` divides IFS sea-salt mass, emission and deposition by 4.29 when tables are read (updated 2026-12-17).
+Source: CAMEO D1.6, Table 3 (https://www.cameo-project.eu/sites/default/files/2024-08/CAMEO-D1-6-V1.0.pdf). Its 0.503 at 80 % RH is taken as dry/wet radius: 1183/2165/0.503^3 = 4.29, the same as 4.3 in Remy et al. 2019. Read as a mass ratio it would be 1.99.
+Stored files are not changed; the dashboard has one sentence about it. Outputs as reported: `figure/seasalt_constraint/before_ifs_dry/`; with the first factor, 3.36 (kappa 1.28): `figure/seasalt_constraint/ifs_factor_3.36/`.
+- Observed burden, lifetime and emission are the same as before.
+- Windy boxes, CY45R1/CY46R1: MEC 1.11/1.03 -> 4.76/4.41 (other models 3.52); burden 3.6/3.0 -> 0.85/0.70 times the median; emission 9.1 -> 2.1 times.
+- CY42R1 becomes too low (burden 1.38 -> 0.32 times the median, MEC 10), so its file may already be dry. Treated like the others; ask Samuel Remy.
+- Supersedes 13.4 and 13.5: r(MEC, lifetime) falls from 0.75-0.81 to 0.15-0.46, not significant in any box.
+
+**14.2 Dry and wet removal apart** (`py/seasalt_drywet.py`). Not adopted.
+- AE predicts the dry rate only without CY45R1/CY46R1 (r 0.55 to 0.81, error 1.78x against 2.11x). With them there is no gain (2.38x against 2.35x).
+- The rate rises with AE. Size would give the opposite sign, so AE is not a size signal here.
+- Humidity (r -0.51, 8 models) and the surface fraction (6 to 8 models) do not beat the mean. Wet removal hardly follows rain (r 0.20). ERA5 rain was not tested apart.
+- Inside each model the wet rate follows rain (monthly r 0.56 to 0.85). Across models the same 3 mm/day removes 0.5 to 1.9 burdens per day: the scavenging schemes differ.
+- IFS: rain formation x cloud fraction x fixed 0.9 (sulfate 0.7), fixed washout efficiency. HAM: depends on particle size and cloud type. Wave height is in neither.
+
+**14.3 Sulfate** (`py/seasalt_so4.py`; composition in 14.8). Median share 10 to 18 % of AOD in AeroCom, 20 to 52 % in the ensembles (windy boxes); 1 % of AeroCom deposition.
+Doubling it changes the retrieved sea-salt AOD by -5 to +2 % (AeroCom), up to 10 % (ensembles). With AE of SO4 at 1.3 to 2.1: -13 to +7 %, ICON -38 to +24 %.
+
+**14.4 Smoke and sea salt** (`py/smoke_salt_screen.py`, `py/smoke_salt_split.py`). AE with 1-SSA does not lower the error in the SE or SW Atlantic,
+because 1-SSA of the smoke itself differs by a factor of 3 between models. It needs measured smoke absorption.
+
+**14.5 VIIRS, satellite by satellite** (`py/get_viirs_l2.py`, `py/viirs_l2_check.py`). 649 to 673 matches each, against 55 for SPEXone.
+
+| Equal weight per site | AOD ratio | AE bias (550-865) | AOD ratio without La Reunion (all matches) |
+|---|---|---|---|
+| SNPP v2.0 | 1.38 (1.29-1.49) | -0.20 | 1.21 |
+| NOAA-20 v2.1 | 1.25 (1.18-1.33) | -0.17 | 1.12 |
+| NOAA-21 v2.1 | 1.22 (1.14-1.31) | -0.29 | 1.08 |
+
+- Same days: NOAA-21/SNPP 0.85 (0.83-0.88), NOAA-21/NOAA-20 0.97 (0.95-1.00), NOAA-20/SNPP 0.96 (0.93-0.99). NOAA-20 v2.1/v2.0 0.99.
+- Corrected one by one, the satellites agree within 4 to 8 % in the boxes (8 to 9 % before).
+- La Reunion reads about 2x high on SPEXone and all VIIRS, not on POLDER 2010. Without it SPEXone is 1.19 instead of 1.32, burden +11 %. Chain unchanged.
+- Two Amsterdam Island days with photometer AOD above 1 are left out (3.3 and 1.1; VIIRS sees 0.11 to 0.18).
+- SNPP has no daily v2.1 files, so its v2.0 correction is applied to v2.1 monthly means.
+
+**14.6 Burden alone** (`py/seasalt_burden_only.py`). POLDER, SPEXone, VIIRS and ships combined: 18.2 to 22.0 mg m-2 in all boxes, sd of ln 0.28 to 0.30, windy 0.46.
+- Windy boxes, members below the 5-95 % range: ECHAM 2010 86-100 %, ECHAM 2024-25 66-85 %, ICON 83-94 %, AeroCom 8-16 %.
+- All six boxes inside: AeroCom 40 %, ICON 3 %, ECHAM 0 %.
+- It narrows the AeroCom spread by 48 to 58 % outside the windy boxes, hardly inside them (-2 to +12 %).
+- OSSE error, chain against model median: windy AeroCom 1.53/1.70, ICON 2.21/5.90, ECHAM 2.42/4.26; other 1.23/2.18, 2.09/3.67, 1.41/2.04.
+
+**14.7 Open.** CY42R1 already dry? Smoke absorption from aircraft. Cause of the La Reunion bias.
+
+
+**14.8 AOD composition and AOD error split** (`py/seasalt_composition.py`, 2026-12-17).
+- AeroCom, mean share of AOD: sea salt 62 to 77 %, sulfate 14 to 19 %, together 78 to 92 %. Ensembles: sulfate 22 to 52 % in the windy boxes. Satellites through AE: sea salt 35 to 64 %.
+- AE does not predict sulfate (error 55 to 90 % of its value). Sum of sea salt and sulfate: 10 to 19 %; sea salt alone: 13 to 29 %.
+- Perfectly known sulfate lowers the windy burden uncertainty only from 1.58 to 1.53. Use the sum for AOD, keep sea-salt burden as the headline, no separate sulfate constraint.
+- AOD split, windy boxes, ensembles: +0.08 to +0.12 from MEC, -0.09 to -0.11 from emission, net +0.01 to +0.05. About 80 % of the single errors cancel (AeroCom 65 %).
+
+## 15. Sea salt with sulfate, wind in the error split, source functions, vertical profiles (2026-12-17)
+
+Code: `py/seasalt_so4_joint.py`, `py/seasalt_source_functions.py`, page data `py/seasalt_page_joint.py`, notebook `notebooks/AOD_SS_SO4_ERROR.ipynb` (figures `NB4_*.png`).
+
+**15.1 Sum of sea salt and sulfate.** Leave-one-out error, sum / sea salt alone: AOD 0.90 (0.86-0.95), burden 0.93 (0.91-0.96), emission 0.94 (0.90-0.98).
+- The gain is not from AE: in the windy boxes r(AE, share of the sum) is -0.25 to -0.41, not significant. The share is high and similar in most models.
+- Use the sum for AOD, sea salt alone for the burden, both for emission. The emissions agree within 15 % in 9 of 12 cases; the sum is up to 1.5 times higher for SPEXone (SPO, SIO).
+- The split of mass into salt and sulfate comes from ATom (13 % sulfate). Lifetime limits the emission (factor 1.8). The median model is closer (1.84 against 2.02) when the truth is AeroCom-like.
+
+**15.2 Wind.** Emission error = wind (ERA5 on 2 degrees / CCMP, U^3.41) + source function. Wind: -8 to -10 % windy, -13 to -15 % other; below 0.02 in AOD. Source function: 7 to 8 times too low in the windy boxes. ERA5 stands in for the wind of every model.
+
+**15.3 Source functions with CCMP wind and SST against B / tau** (dry diameter up to 10 um, 12 cases inside the 16-84 % range).
+- Grythe 2014 12; Smith & Harrison 10; Andreas, Gong x Jaegle 9; Gong, Sofiev at 25 C 8; Monahan 5; Sofiev 1; Salter, Smith 1993, Long, Long x Sofiev (ECHAM-HAM default) 0.
+- Depends on the size limit: at 20 um Gong and Gong x Jaegle 12, Smith 1993 11, Grythe 5. The ECHAM-HAM default is 0 everywhere.
+- Open: our global totals are 61 to 81 % of the published ones (Andreas 41 %, Salter 35 %). Third-mode amplitude 6.8 (Smith & Harrison, Grythe) taken as 6.8e-3, probably a misprint, not checked in the original.
+- Replacing the source without tuning gives 0.8 to 1.1 of the constrained emission with Smith 1993 or Salter, 2.7 to 3.3 with Grythe. Choose the function by its wind and temperature dependence, then scale to the burden.
+
+**15.4 Vertical profiles.** Layer depth and share above 2 km do not predict the lifetime of sea salt or of the sum. Sulfate lifetime follows its depth (ln error 0.75 -> 0.47), partly because both contain the burden. The link with MEC disappears without IFS. [2026-12-17: the 3-D sulfate fields do exist on the met.no server; tested in section 16.]
+
+**15.5 To do**
+- [ ] La Reunion: SPEXone and VIIRS read about 2x the photometer, POLDER 2010 not. Check station height, cloud, volcanic plumes, open water upwind.
+- [ ] IFS CY42R1 already dry? The user recalls that the humidity table came around cycle 45 and is asking Samuel Remy. Confirmed by the user: Table 3 is a radius ratio, the mass is at 80 % RH.
+- [ ] Source-function totals and the coefficient 6.8.
+- [x] Wind part with the models' own 10 m wind (16.5).
+
+## 16. What could constrain the lifetime (2026-12-17)
+
+Code: `py/ap3_lifetime_vars.py`, `py/echam_lwp_regional.py`, `py/seasalt_lifetime_screen.py`, `py/seasalt_viirs_value.py`, `py/seasalt_model_wind.py`, `py/smoke_salt_mixed.py`. Notebook sections 8 to 10 (NB4_11 to NB4_18). Download list `jobs/ap3_lifetime_files.txt`, 111 files.
+
+**16.1 Level and pattern: the main result.** The lifetime differs between models mostly by one factor that is the same in all boxes.
+
+| Quantity (models) | Level, factor | Pattern, factor |
+|---|---|---|
+| sea-salt lifetime (23) | 1.77 (90 % of the variance) | 1.21 |
+| sea-salt emission (23) | 1.88 | 1.28 |
+| sea-salt burden (25) | 1.75 | 1.32 |
+| deposition velocity (14) | 2.79 | 1.24 |
+
+- Lifetime known in one box: error in the other five 1.85 -> 1.32.
+- 1/tau = v_d/H + k_wet, 11 models: nothing known 1.74, H 1.70, H + rain 1.67, wet rate 1.62, v_d 1.34, v_d + H 1.23. This ranks what to measure; it is no constraint, and part of the v_d gain is built in.
+
+**16.2 Predictors with the models' own meteorology.**
+- Sea salt and the sum: none of 14 passes. Best is stability (gain 9 %, family-wise p 0.36). H of sea salt changes sign without IFS (-0.10 -> +0.42).
+- Sulfate: H passes (21 models, r 0.74, error 1.89 -> 1.56, p 0.009), but the mean height of the profile, which does not contain the burden, gives nothing (10 models). Supporting only.
+- Inside each model the lifetime follows water vapour (+0.93), cloud cover (-0.93) and H (+0.88). This is mostly the contrast between six boxes.
+- ECHAM 2024-25, 250 members: cloud water moves the lifetime by 3 to 8 %, with the opposite sign to the box contrast. No constraint.
+- The range of rain + AE holds the hidden lifetime in 69 / 90 % of the cases, so the chain keeps it.
+
+**16.3 ATom.** Share above 2 km: salt 1.7 %, models about 9 % in the boxes. Sulfate profiles agree between 2 and 10 km; below 1 km 24 % in the models, 33 % in ATom.
+
+**16.4 VIIRS.** Narrows the burden range by about 4 % (median), in 4 of 6 boxes; no new bias. Appendix.
+
+**16.5 Wind of the models.** 25 ECHAM members differ by 1 to 4 % in emission. ECHAM against ERA5: -12 to +8 % in the windy boxes, 0 in the mid-latitude South Pacific, +36 and +40 % in the tropical Pacific boxes. Appendix.
+
+**16.6 Smoke with sea salt**, South-east Atlantic, Aug-Oct. POLDER shares: salt 24 % (16-38), smoke 52 % (36-63). Coverage 67 / 89 % and 72 / 94 %. Wide but honest. Appendix.
+
+**16.7 Data problems found.** Left out: GISS sea-salt profile (column 1.17 times its burden), GFDL `ta` (upside down), TM5 and EC-Earth temperature and humidity (levels misplaced), rain of IFS CY42R1 and SALSA2.0 (units unknown). ECHAM `xlvi_echam.nc` is about 300 times too small; `xlvi_hifreq.nc` is used.
+
+**16.8 Page (replaced by section 17).** Section 3 follows: same AOD, MEC, burden, lifetime, emission target, AOD error split, cold water. Everything else from the old section 3 is in Appendix R; nothing was deleted.
+
+**16.9 To do**
+- [ ] Deposition velocity of sea salt over the ocean: flux measurements with a size range.
+- [ ] Open points of 15.5.
+
+## 17. Two documents (2026-12-17)
+
+User decision: the existing document carries the **burden** as its main story; the lifetime gets its own document, built on three questions.
+
+| Document | Template | Link | Figures |
+|---|---|---|---|
+| Burden | `docs/seasalt_page_template.html` | https://claude.ai/artifact/BnaboZ4tbEKBr56DwtgbBA | `PG_*.png` |
+| Lifetime | `docs/lifetime_page_template.html` | https://claude.ai/artifact/TM8wWXzaMUvF4WdnEyVRDP | `LT_*.png` |
+
+- `py/seasalt_page.py` builds both (`page/index.html`, `page/lifetime.html`) from the same data. Style and script live only in the burden template.
+- Burden, section 3: same AOD, MEC, satellite bias, burden per estimate, four estimates combined (with target table), burden error split, known-truth test. Emission is Appendix N, supporting results Appendix P. Letters K to P changed.
+- Lifetime questions: (1) can dry and wet removal be predicted separately, (2) what does wet removal depend on, (3) can the vertical profile constrain it. Common answer: one number per model.
+- The single document before the split is kept in `legacy/seasalt_page_template_2026-12-17_one_doc.html`.
+- Known-truth test: for ensemble-like truths the 68 % burden range holds the truth in only 24 to 46 % of the cases; now stated in the text.
+
+## 18. Deposition velocity, AeroCom-only truth, journal (2026-12-18)
+
+**18.1 Truth in the OSSE (user decision).** Only AeroCom models play the truth. Members of a perturbed ensemble are variants of one model. Removed from both documents and from `AOD_SS_ERROR`; the code still writes the old cases. Old templates: `legacy/*_2026-12-18_ensemble_truth.html`.
+- Consequence: the dry/wet split now lowers the emission error (1.82 -> 1.63 windy, 1.91 -> 1.60 other). Not adopted: it rests on the three models with the TM5 module (AE -> v_d without them and IFS: 1.53 against 1.55).
+- Consequence: with AeroCom truths the test hardly shows a value of ATom for the burden (1.59 without, 1.53 with).
+
+**18.2 Deposition velocity** (`py/seasalt_vd.py`, `notebooks/SS_LIFETIME_VD.ipynb`, figures `NB5_*`, lifetime document Section 6).
+- Models 0.6 to 4 cm/s, IFS CY45/46 13. Break-even accuracy is a factor of 2; within 1.35 the lifetime error falls from 1.74 to 1.42 (with H 1.32). Coverage 69-70 / 92 %.
+- ATom sizes (25 flight days, 62-8 S) with three schemes: 0.50 (Emerson), 0.54 (Zhang), 0.87 (Slinn) cm/s; 0.8 to 1.3 with four times the mass above 5 um.
+- Lifetime 0.58-0.68 d windy, 0.74-1.07 d other (chain 0.26-0.55). Emission targets halve. Ensembles 3-7 times too low in the windy boxes instead of 6-17. Burden unchanged.
+- The chain keeps rain + AE until the points below are done; both values are shown.
+
+**18.3 To do**
+- [ ] Check the three scheme formulas against the papers (written from memory).
+- [ ] ATom inlet cut and the gradient between the lowest flight level and the surface.
+- [ ] Emission, burden and deposition below 10 um dry from the modelling groups.
+- [ ] ICON rerun: new source, daily output, dry deposition perturbed, pre-industrial pair for the forcing.
+
+**18.4 Journal.** Target npj Climate and Atmospheric Science once the rerun and a forcing number exist; ACP with the present content.
+
+## 19. ICON and TM5 runs (proposal, 2026-12-18)
+
+- ICON-HAM set-up as Jia et al. 2026 (ACP 26, 16067): R2B4, winds nudged to ERA5, Aug 2024 to Jul 2025 after 3 months of spin-up, PD and PI. Forcing only from ICON.
+- Jia et al.: sea salt is not a leading term of the forcing uncertainty (SO2, DMS and emitted size about 25 % each). Bhatti et al. 2026: sea salt 6 % of the ERF uncertainty, large for AOD. Read through summaries, check the tables.
+- Source function against the two emission targets (mean of 12 cases, function / target, chain lifetime and ATom lifetime, 10 um cut): Gong 2003 with SST (Jaegle) 0.58 and 1.19; Grythe 2014 0.98 and 2.00; ECHAM default (Long 2011 with Sofiev SST) 0.07 and 0.15, the same without SST 0.19 and 0.38. Gong with SST lies between both targets; Grythe is the upper case. This replaces "Grythe only" as the choice.
+- TM5: high v_d (3 to 4 cm/s); test v_d and size range there. No forcing.
+- Gate after the first ICON pairs: does burden improve with AOD still right, and does the forcing change by more than its noise?
+
+## 20. ATom profiles and CCN (2026-12-18)
+
+`py/atom_vertical.py`, `notebooks/ATOM_PROFILES.ipynb`, figures `NB6_*`. Ocean 62-8 S, 95 profiles.
+- AOD 0.043: sea salt 64 %, sulfate and organics 14 %, smoke 15 %; water 56 %. Below 1 km: 79 % of the coarse salt mass, 32 % of the sulfate.
+- Particles above 0.14 um below 1 km: sea salt 15 % (62-40 S) and 8 % (40-8 S) of the number. CCN at 0.2 % against sulfate r 0.90, fine salt 0.52, coarse 0.61 (29 flight days; CCN are calculated from the same size distributions).
+- Hypothesis for the paper: models with too little salt reach the AOD with sulfate and water, so tuning to AOD gives wrong CCN and forcing. Test with the ICON pairs; save CCN and cloud droplet number.
+- Notebook rewritten on the two downloaded files only (no `py/` import, no internet, coastline included); the version with `py/atom_vertical.py` is in `legacy/ATOM_PROFILES_2026-12-18_with_py_modules.*`.
+- Found while repeating the derivation: the file's sea-salt mass is dry volume x 1.8 g cm-3 (fine and coarse, exact). MEC 2.13 m2 g-1 rests on it; with 2.17 (dry NaCl) MEC is 1.77 and the burden from AOD is 20 % higher. **Open decision:** ask the ATom team what 1.8 stands for, and check the dry density each model uses. Chain not changed.
+- The file's CCN use the real air temperature; kappa-Koehler with 0.068 N/m (found by trying) repeats 94 to 95 % of the minutes within 1 %.

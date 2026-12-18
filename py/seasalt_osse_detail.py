@@ -22,7 +22,8 @@ def ms(x):
 
 def cross(V: pd.DataFrame) -> pd.DataFrame:
     rows = []
-    for s in FAM:
+    # for s in FAM:  # [2026-12-18, old: fails when only AeroCom models are the truth]
+    for s in [f for f in FAM if f in set(V.set)]:
         for lab, w in (("windy", True), ("other", False)):
             g = V.loc[(V.set == s) & (V.region.isin(WINDY) == w)]
             B = g.groupby("case").eB.apply(ms)

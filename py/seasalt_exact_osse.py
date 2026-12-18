@@ -21,6 +21,7 @@ import pandas as pd
 import ae_pair as ap
 
 import atom_marine as am
+import ifs_dry
 import regions as reg
 import seasalt_constraint_run as sc
 import seasalt_sensitivity as ss
@@ -51,7 +52,8 @@ def exact(S, O, T, s_tau):
     P = pd.read_parquet(ss.ROOT / "Data/ATom/atom_profile_columns.parquet")
     P = P.loc[P.full & P.ocean]
     A = pd.read_csv(OUT / "atom_boxes.csv").set_index("box")
-    at = pd.read_parquet(ss.ROOT / "Data/ATom/aerocom_at_atom.parquet")
+    # at = pd.read_parquet(ss.ROOT / "Data/ATom/aerocom_at_atom.parquet")  # [2026-12-17, old] IFS sea salt at 80 % RH
+    at = ifs_dry.to_dry(pd.read_parquet(ss.ROOT / "Data/ATom/aerocom_at_atom.parquet"))
     rows, mods = [], []
     for b in COR:
         g = P.loc[reg.ring_contains(P.lon.values, P.lat.values, ss.SPEC[b]["ring"])]
@@ -97,7 +99,7 @@ def exact(S, O, T, s_tau):
 def truth_mec(S):
     """Per truth: flight-day sums (AOD_SS, burden) at the profiles, or corridor-box means for PPE members."""
     P = pd.read_parquet(ss.ROOT / "Data/ATom/atom_profile_columns.parquet")
-    a = pd.read_parquet(ss.ROOT / "Data/ATom/aerocom_at_atom.parquet").merge(P[["date"]], left_on="p", right_index=True)
+    a = ifs_dry.to_dry(pd.read_parquet(ss.ROOT / "Data/ATom/aerocom_at_atom.parquet")).merge(P[["date"]], left_on="p", right_index=True)
     out = {("AeroCom", m): g.groupby("date")[["od550ss", "loadss"]].sum().to_numpy() for m, g in a.dropna(subset=["od550ss", "loadss"]).groupby("model")}
     c = S.loc[S.region.isin(COR) & (S.ppe_id != "AeroCom")].dropna(subset=["AOD_SS", "loadss"])
     out.update({k: g[["AOD_SS", "loadss"]].to_numpy() for k, g in c.groupby(["ppe_id", "model"]) if len(g) == 4})
